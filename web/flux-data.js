@@ -488,7 +488,113 @@
     return d;
   };
 
-  PAGES.explore = function () { return { work: workText() }; };
+  // One release in a search answer, with Copy and Open for the magnet.
+  function hitRow(h, key) {
+    return {
+      title: h.title, res: h.resolution || '', seeds: h.kind === 'torrent' ? nice(h.seeders) : '·',
+      meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
+      magnet: h.magnet || '', link: !h.magnet && h.link ? h.link : '',
+      copyLabel: S.copied === key ? 'Copied' : 'Copy',
+      copy: function () {
+        var done = function () { set({ copied: key }); setTimeout(function () { if (S.copied === key) set({ copied: null }); }, 2000); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(h.magnet).then(done);
+        else { var t = document.createElement('textarea'); t.value = h.magnet; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) { } t.remove(); done(); }
+      }
+    };
+  }
+
+  // ---------- Explore and wishlist ----------
+  function loadExplore() {
+    return api('/api/explore').then(function (v) { set({ explore: v, exploreErr: '' }); })
+      .catch(function (e) { set({ exploreErr: e.message }); });
+  }
+  function loadWish() {
+    return api('/api/wishlist').then(function (v) { set({ wish: v }); }).catch(function () { });
+  }
+  function wishAct(t, state) {
+    S.open = '';
+    var done = function () { return page === 'explore' ? loadExplore() : loadWish(); };
+    if (state === 'remove') return api('/api/wishlist/' + t.wish.id, { method: 'DELETE' }).then(done);
+    if (t.wish) return api('/api/wishlist/' + t.wish.id, { method: 'PATCH', body: { state: state } }).then(done);
+    return api('/api/wishlist', { method: 'POST', body: { item: t, state: state } }).then(done);
+  }
+  function shortDay(s) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
+  var RIB = { add: 'M12 6v12M6 12h12', on: 'M6.5 12.5l4 4 7-8.5', saved: 'M8 5h8v14l-4-3-4 3z' };
+  function exploreCard(t, row) {
+    var key = 'ex:' + row + ':' + t.key;
+    var inLib = t.library_id != null;
+    var state = t.wish ? t.wish.state : '';
+    var future = t.date && new Date(t.date) > new Date();
+    var meta = [row === 'soon' || future ? shortDay(t.date) : t.year, t.episode || '', t.kind === 'show' ? 'Show' : 'Film'].filter(Boolean).join(' · ');
+    var opts = state ? [
+      state === 'get' ? { label: 'Save for later instead', note: 'Flux stops looking for it', go: function () { wishAct(t, 'saved'); } }
+        : { label: 'Get it', note: 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      { label: 'Remove from wishlist', note: '', go: function () { wishAct(t, 'remove'); } }
+    ] : [
+      { label: 'Get it', note: future ? 'Flux looks for it once it\'s out' : 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      { label: 'Save for later', note: 'On your wishlist, nothing downloads', go: function () { wishAct(t, 'saved'); } }
+    ];
+    return {
+      title: t.title, bg: art(t.poster, t.title), noart: !t.poster, rating: t.rating ? Number(t.rating).toFixed(1) : '', meta: meta,
+      href: inLib ? href({ kind: t.kind, id: t.library_id }) : t.link || '#', target: inLib ? '_self' : '_blank',
+      inLib: inLib, canWish: !inLib,
+      ribCls: state === 'get' ? 'on' : state, ribPath: state === 'get' ? RIB.on : state === 'saved' ? RIB.saved : RIB.add,
+      ribAria: state === 'get' ? 'On your wishlist' : state === 'saved' ? 'Saved for later' : 'Add to wishlist',
+      ribGo: function () { set({ open: S.open === key ? '' : key }); },
+      menu: S.open === key, opts: opts
+    };
+  }
+  PAGES.wishlist = function () {
+    var d = { work: workText() };
+    var list = S.wish || [];
+    S.finds = S.finds || {};
+    function row(w) {
+      var f = S.finds[w.id];
+      var rmKey = 'wish' + w.id;
+      var o = {
+        title: w.title, bg: art(w.poster, w.title),
+        meta: [w.year, w.kind === 'show' ? 'Show' : 'Film', w.library_id != null ? 'Already in your library' : ''].filter(Boolean).join(' · '),
+        rmLabel: S.confirm === rmKey ? 'Remove? Click again' : 'Remove', rmCls: 'rm' + (S.confirm === rmKey ? ' on' : ''),
+        remove: confirmClick(rmKey, function () { wishAct(w, 'remove'); }),
+        get: function () { wishAct(w, 'get'); }, later: function () { wishAct(w, 'saved'); }
+      };
+      o.note = !f ? 'Added ' + ago(w.added_at) : f.busy ? 'Searching your indexers…' : f.err ? f.err
+        : (f.res.hits.length ? plural(f.res.hits.length, 'release', 'releases') + ' found' : 'No releases found yet') +
+          (f.res.sources.length ? ' · ' + f.res.sources.map(function (x) { return x.name + ': ' + (x.problem || x.found); }).join(' · ') : ' · no indexers are on');
+      o.noteCls = f && f.err ? 'warn' : '';
+      o.open = !!(f && f.open && f.res);
+      o.hits = o.open ? f.res.hits.slice(0, 25).map(function (h, i) { return hitRow(h, 'w' + w.id + ':' + i); }) : [];
+      o.findLabel = f && f.busy ? 'Searching…' : o.open ? 'Hide releases' : 'Find releases';
+      o.find = function () {
+        if (f && f.busy) return;
+        if (f && f.res) { f.open = !f.open; redraw(); return; }
+        var q = w.title + (w.kind === 'movie' && w.year ? ' ' + w.year : '');
+        var url = '/api/search?q=' + encodeURIComponent(q) + '&kind=' + w.kind + (w.ids && w.ids.imdb ? '&imdb=' + w.ids.imdb : '');
+        S.finds[w.id] = { busy: true }; redraw();
+        api(url).then(function (r) { S.finds[w.id] = { res: r, open: true }; redraw(); })
+          .catch(function (e) { S.finds[w.id] = { err: e.message }; redraw(); });
+      };
+      return o;
+    }
+    d.get = list.filter(function (w) { return w.state === 'get'; }).map(row);
+    d.saved = list.filter(function (w) { return w.state === 'saved'; }).map(row);
+    d.anyGet = d.get.length > 0; d.noGet = !!S.wish && !d.anyGet;
+    d.anySaved = d.saved.length > 0; d.noSaved = !!S.wish && !d.anySaved;
+    return d;
+  };
+
+  PAGES.explore = function () {
+    var d = { work: workText() };
+    var v = S.explore;
+    d.tip = !!v && v.source !== 'tmdb';
+    d.msgTitle = S.exploreErr ? 'Explore can\'t load right now' : 'Loading what\'s new…';
+    d.msg = S.exploreErr ? S.exploreErr : !v ? 'This takes a few seconds the first time.' : '';
+    if (v && !v.sections.some(function (x) { return x.items.length; })) { d.msgTitle = 'Nothing to show yet'; d.msg = 'The lists came back empty. Flux asks again in a few hours.'; }
+    d.rows = v ? v.sections.filter(function (x) { return x.items.length; }).map(function (sec) {
+      return { title: sec.title, sub: sec.sub, left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
+    }) : [];
+    return d;
+  };
 
   PAGES.server = function () {
     var st = S.status, d = {};
@@ -849,20 +955,7 @@
     var res = S.sqRes;
     d.sqNote = !res ? (cfg.sources.some(function (x) { return x.enabled; }) ? '' : 'Turn on an indexer or add a source first.')
       : (res.hits.length ? plural(res.hits.length, 'release', 'releases') : 'Nothing found') + ' · ' + res.sources.map(function (x) { return x.name + ': ' + (x.problem ? x.problem : x.found); }).join(' · ');
-    d.hits = res ? res.hits.slice(0, 60).map(function (h, i) {
-      var key = 'hit' + i;
-      return {
-        title: h.title, res: h.resolution || '', seeds: h.kind === 'torrent' ? nice(h.seeders) : '·',
-        meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
-        magnet: h.magnet || '', link: !h.magnet && h.link ? h.link : '',
-        copyLabel: S.copied === key ? 'Copied' : 'Copy',
-        copy: function () {
-          var done = function () { set({ copied: key }); setTimeout(function () { if (S.copied === key) set({ copied: null }); }, 2000); };
-          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(h.magnet).then(done);
-          else { var t = document.createElement('textarea'); t.value = h.magnet; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) { } t.remove(); done(); }
-        }
-      };
-    }) : [];
+    d.hits = res ? res.hits.slice(0, 60).map(function (h, i) { return hitRow(h, 'hit' + i); }) : [];
     d.sources = cfg.sources.filter(function (src) { return src.kind !== 'builtin'; }).map(function (src) {
       var testing = S.testing === src.id;
       return {
@@ -1029,6 +1122,8 @@
       loadData().then(redraw).catch(function () { });
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
+      if (page === 'explore') loadExplore();
+      if (page === 'wishlist') loadWish();
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
       if (page === 'index') {

@@ -525,6 +525,70 @@ html.flight .fi{stroke:#5E6268}
 .lc{min-width:0}
 .page:not(.on) .lc .pst{height:auto!important;aspect-ratio:2/3;background-size:cover!important;background-position:center!important}
 
+/* live data (flux-data.js) */
+.scr{height:auto!important;min-height:100vh;padding-bottom:120px;display:flow-root}
+.found .fb{flex:none}
+.ferr{font-size:14px;color:#FF8A73;padding:4px 4px 10px}
+.fxt .hdesc{width:560px}
+.hreal .himg{position:absolute;inset:0;background-size:cover;background-position:center 20%;transition:background-image .6s}
+.hrt{position:relative!important;top:auto!important;left:auto!important;margin-left:64px;padding-top:300px;min-height:870px;box-sizing:border-box;width:720px}
+.hrt .htitle{font-size:84px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hmeta{font-size:16px;color:var(--lfC9CBD0,#C9CBD0)}
+.hrt .hdesc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.rows{position:relative;z-index:3;margin:40px 64px 0}
+.rows .wsec:first-child{margin-top:0}
+.rows .wsec{margin-top:96px}
+.rows .cards::-webkit-scrollbar{display:none}
+.rows .nav2 div:first-child svg{stroke:var(--lfF2F2F2,#F2F2F2)}
+.wc .cm .mt{color:var(--lf9A9DA3,#9A9DA3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.wc .cm{gap:12px}
+.wc .ttl{font-size:18px;text-transform:none;letter-spacing:0}
+.hwork{margin-top:22px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0);display:flex;align-items:center;gap:10px}
+.hwork i{width:8px;height:8px;border-radius:50%;background:#F5A524;animation:hw 1.4s ease-in-out infinite}
+@keyframes hw{50%{opacity:.3}}
+/* hero: taller art that melts into the page, text in the flow so long titles push the rows down */
+.hreal{height:1000px!important}
+.hreal .himg{background-position:center 25%}
+.hreal .fadeB{background:linear-gradient(180deg,rgba(14,15,17,.55) 0%,rgba(14,15,17,0) 14%,rgba(14,15,17,0) 38%,rgba(14,15,17,.35) 55%,rgba(14,15,17,.75) 70%,rgba(14,15,17,.95) 82%,#0E0F11 88%,#0E0F11 100%)}
+html.flight .hreal .fadeB{background:linear-gradient(180deg,rgba(246,245,242,.55) 0%,rgba(246,245,242,0) 14%,rgba(246,245,242,0) 38%,rgba(246,245,242,.35) 55%,rgba(246,245,242,.75) 70%,rgba(246,245,242,.95) 82%,#F6F5F2 88%,#F6F5F2 100%)}
+.hrt .htitle{line-height:1}
+/* rows: whole cards only, the arrows move a full page */
+.rows .wm{left:50%;transform:translateX(-50%)}
+.rows .nav2{right:0}
+.rows .cards{--n:6;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1) * 16px) / var(--n));gap:16px;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;padding:8px;margin-top:18px!important;margin-left:-8px;margin-right:-8px!important;scrollbar-width:none}
+.rows .cards::-webkit-scrollbar{display:none}
+@media (min-width:1300px){.rows .cards{--n:7}}
+@media (min-width:1500px){.rows .cards{--n:8}}
+.rows .cards>.wc{width:auto!important;flex:none!important;min-width:0;transition:transform .18s ease}
+.rows .cards>.wc:hover{transform:translateY(-4px)}
+.rows .wc .pst{height:auto;aspect-ratio:2/3}
+.hrt .htitle.tl{font-size:64px}
+.hrt .htitle.txl{font-size:52px}
+/* no backdrop: the poster itself, sharp, beside the text (never blurred) */
+.hpost{position:absolute;z-index:1;right:calc(var(--gut,0px) + 64px);top:170px;height:580px;aspect-ratio:2/3;border-radius:16px;background-size:cover!important;background-position:center!important;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.hreal .himg.pz{background:radial-gradient(120% 90% at 75% 30%,#24272C 0%,#14151A 55%,#0E0F11 100%)!important}
+html.flight .hreal .himg.pz{background:radial-gradient(120% 90% at 75% 30%,#EAE8E3 0%,#F1EFEA 55%,#F6F5F2 100%)!important}
+
+/* Explore (flux-data.js) */
+.exp{position:relative;margin:0 0 0;padding-top:300px}
+.exp .rows{margin:0 64px}
+.exp .extip{margin:0 64px 0}
+.exp .explore0{margin:0 64px}
+.exp .rows .wsec:first-child{margin-top:0}
+.exp .extip+.explore0,.exp .extip+.rows{margin-top:96px}
+.exp .tipr .fb{align-self:flex-start}
+.pst{position:relative}
+.xrib{position:absolute;top:0;left:10px;width:34px;height:44px;cursor:pointer;z-index:3;background:rgba(14,15,17,.72);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);display:flex;justify-content:center;padding-top:9px;box-sizing:border-box;transition:background .18s}
+.xrib:hover{background:rgba(14,15,17,.92)}
+.xrib svg{width:18px;height:18px;fill:none;stroke:#F2F2F2;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.xrib.on svg{stroke:#F5A524}
+.xrib.saved svg{stroke:#C9CBD0}
+.xlib{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#F2F2F2;background:rgba(14,15,17,.78);padding:5px 10px 5px 8px;border-radius:14px}
+.xlib svg{width:14px;height:14px;fill:none;stroke:#3FBF7F;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.xmenu{top:50px;left:10px;right:auto;min-width:0;width:calc(100% - 20px);z-index:4}
+.xmenu .dmi{display:block;padding:10px 12px;line-height:1.3}
+.xmenu .dmi small{display:block;margin:2px 0 0;font-size:12px}
+
 </style>
 </helmet>
 <div class="scr {{rootCls}}" style="zoom: {{z}}">
@@ -541,10 +605,25 @@ html.flight .fi{stroke:#5E6268}
 
 
 <div class="wmF">Explore</div>
-<div class="explore0 fpan">
- <h3>Explore is coming.</h3>
- <p>This is where you'll find new films and shows, see what's popular and add them to your wishlist. It needs download sources first, so it arrives with the Wishlist. Your own files are in the Library.</p>
- <div class="lbtns"><a class="fb pri" href="library.html">Open your library</a></div>
+<div class="exp">
+ <sc-if value="{{d.tip}}"><div class="tip ktip fpan extip"><div class="tipl"><div class="tipk">TMDB · free · about 2 minutes</div><b>See what's trending</b><p>Without a key, Explore shows the shows with a new episode today, from TVmaze. A free TMDB key adds trending and popular films and shows, and what's coming soon.</p>
+  <ol><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a></li><li>Open <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings › API</a>, ask for a key and pick Personal</li><li>Paste it in <a href="settings.html#metadata">Settings › Metadata</a></li></ol></div>
+  <div class="tipr"><a class="fb pri" href="settings.html#metadata">Add a TMDB key</a><div class="fnote">Free, and only your server uses it.</div></div></div></sc-if>
+ <sc-if value="{{d.msg}}"><div class="explore0 fpan"><h3>{{d.msgTitle}}</h3><p>{{d.msg}}</p></div></sc-if>
+ <div class="rows">
+ <sc-for list="{{d.rows}}" as="r"><div class="wsec" data-row="1">
+  <div class="nav2"><div><button class="hx" onClick="{{r.left}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div><button class="hx" onClick="{{r.right}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div>
+  <div class="sh"><div class="dot"></div><h2>{{r.title}}</h2></div>
+  <div class="sub">{{r.sub}}</div>
+  <div class="cards rowx"><sc-for list="{{r.items}}" as="t"><div class="wc"><div class="pst" style="{{t.bg}}"><a class="hit" href="{{t.href}}" target="{{t.target}}" rel="noopener" aria-label="Open {{t.title}}"></a><sc-if value="{{t.noart}}"><div class="ttl" style="color:#F2F2F2">{{t.title}}</div></sc-if>
+   <sc-if value="{{t.inLib}}"><div class="xlib"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>In library</div></sc-if>
+   <sc-if value="{{t.canWish}}"><div class="xrib {{t.ribCls}}" data-dd="1"><button class="hx" onClick="{{t.ribGo}}" aria-label="{{t.ribAria}}"></button><svg viewBox="0 0 24 24"><path d="{{t.ribPath}}"></path></svg></div></sc-if>
+   <sc-if value="{{t.menu}}"><div class="dmenu xmenu"><sc-for list="{{t.opts}}" as="o"><div class="dmi {{o.cls}}"><button class="hx" onClick="{{o.go}}" aria-label="{{o.label}}"></button>{{o.label}}<small>{{o.note}}</small></div></sc-for></div></sc-if>
+  </div>
+<div class="ct">{{t.title}}</div>
+<div class="cm"><sc-if value="{{t.rating}}"><span class="s"><svg viewBox="0 0 24 24" fill="#F5A524"><use href="#star"></use></svg>{{t.rating}}</span></sc-if><span class="s mt">{{t.meta}}</span><span class="info"><a class="hx" href="{{t.href}}" target="{{t.target}}" rel="noopener" aria-label="More info"></a><svg viewBox="0 0 24 24" fill="#9A9DA3"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01" stroke="#1A1C20" stroke-width="2" stroke-linecap="round"></path></svg></span></div></div></sc-for></div>
+ </div></sc-for>
+ </div>
 </div>
 <sc-if value="{{miniOpen}}" hint-placeholder-val="{{ true }}"></sc-if>
 

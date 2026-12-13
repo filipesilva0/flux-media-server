@@ -70,6 +70,9 @@ pub fn routes(state: State) -> Router {
         .route("/api/indexers", get(indexers))
         .route("/api/indexers/{id}", post(add_indexer))
         .route("/api/search", get(search))
+        .route("/api/explore", get(explore))
+        .route("/api/wishlist", get(wishlist).post(add_wish))
+        .route("/api/wishlist/{id}", axum::routing::delete(remove_wish).patch(move_wish))
         .with_state(state)
 }
 
@@ -250,6 +253,7 @@ async fn set_tmdb(St(s): St<State>, Json(b): Json<Key>) -> Response {
             // Films matched before get their posters and backdrops from TMDB now.
             s.db.reset_matches(Some("movie"));
             s.db.reset_art();
+            crate::explore::forget();
             s.worker.kick();
             Json(json!({ "ok": true })).into_response()
         }
@@ -277,6 +281,7 @@ async fn set_key(St(s): St<State>, UrlPath(name): UrlPath<String>, Json(b): Json
                 "tmdb" => {
                     s.db.reset_matches(Some("movie"));
                     s.db.reset_art();
+                    crate::explore::forget();
                 }
                 "fanart" => s.db.reset_art(),
                 _ => {}
@@ -292,11 +297,13 @@ async fn set_key(St(s): St<State>, UrlPath(name): UrlPath<String>, Json(b): Json
 async fn clear_key(St(s): St<State>, UrlPath(name): UrlPath<String>) -> Response {
     let Some(spec) = crate::keys::spec(&name) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that service.") };
     s.db.set_setting(spec.setting, None);
+    crate::explore::forget();
     Json(json!({ "ok": true, "keys": crate::keys::list(&s.db) })).into_response()
 }
 
 async fn clear_tmdb(St(s): St<State>) -> StatusCode {
     s.db.set_setting("tmdb_key", None);
+    crate::explore::forget();
     StatusCode::NO_CONTENT
 }
 
@@ -432,6 +439,69 @@ async fn remove_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response 
     } else {
         err(StatusCode::NOT_FOUND, "No such source.")
     }
+}
+
+// ---------- explore and wishlist ----------
+
+async fn explore(St(s): St<State>) -> Response {
+    let key = s.db.setting("tmdb_key");
+    match crate::explore::lists(&s.meta, key.as_deref()).await {
+        Ok(mut v) => {
+            let lib = s.db.library_index();
+            let wish = s.db.wishlist();
+            for sec in v["sections"].as_array_mut().into_iter().flatten() {
+                if let Some(items) = sec["items"].as_array_mut() {
+                    crate::explore::mark(items, &lib, &wish);
+                }
+            }
+            Json(v).into_response()
+        }
+        Err(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't load Explore right now ({e}). Flux tries again when you come back.")),
+    }
+}
+
+async fn wishlist(St(s): St<State>) -> Json<Value> {
+    let mut items = s.db.wishlist();
+    crate::explore::mark(&mut items, &s.db.library_index(), &[]);
+    Json(json!(items))
+}
+
+#[derive(Deserialize)]
+struct Wish {
+    item: Value,
+    state: String,
+}
+
+async fn add_wish(St(s): St<State>, Json(b): Json<Wish>) -> Response {
+    if !matches!(b.state.as_str(), "get" | "saved") {
+        return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
+    }
+    let ok = b.item["key"].as_str().map(|k| k.starts_with("tmdb:") || k.starts_with("tvmaze:")).unwrap_or(false)
+        && matches!(b.item["kind"].as_str(), Some("movie" | "show"))
+        && b.item["title"].as_str().map(|t| !t.trim().is_empty()).unwrap_or(false);
+    if !ok {
+        return err(StatusCode::BAD_REQUEST, "That isn't a title Flux knows.");
+    }
+    match s.db.wish(&b.item, &b.state) {
+        Ok(id) => Json(json!({ "id": id })).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+struct WishState {
+    state: String,
+}
+
+async fn move_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>, Json(b): Json<WishState>) -> Response {
+    if !matches!(b.state.as_str(), "get" | "saved") {
+        return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
+    }
+    if s.db.set_wish_state(id, &b.state) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
+}
+
+async fn remove_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    if s.db.unwish(id) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
 }
 
 // ---------- indexers and search ----------

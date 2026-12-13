@@ -63,11 +63,13 @@ type R<T> = Result<T, MetaError>;
 
 impl Client {
     pub fn new() -> Client {
+        // FLUX_TVMAZE_URL / FLUX_TMDB_URL point at stand-ins when testing the web UI offline.
+        let host = |var: &str, default: &str| std::env::var(var).unwrap_or_else(|_| default.to_string());
         Client::with_hosts(
-            "https://api.tvmaze.com",
+            &host("FLUX_TVMAZE_URL", "https://api.tvmaze.com"),
             "https://www.wikidata.org",
             "https://en.wikipedia.org",
-            "https://api.themoviedb.org",
+            &host("FLUX_TMDB_URL", "https://api.themoviedb.org"),
             Duration::from_millis(1),
         )
     }
@@ -87,12 +89,6 @@ impl Client {
             pause,
             next_at: Default::default(),
         }
-    }
-
-    #[cfg(test)]
-    pub fn with_fanart(mut self, host: &str) -> Client {
-        self.fanart = host.into();
-        self
     }
 
     async fn wait_turn(&self, url: &str) {
@@ -210,6 +206,24 @@ impl Client {
         let Some(id) = id else { return Ok(None) };
         let (u, b) = self.tmdb_url(&format!("movie/{id}?append_to_response=credits"), key);
         Ok(self.get(&u, b.as_deref()).await?.map(|m| tmdb_meta(&m)))
+    }
+
+    // ---------------- discovery (Explore) ----------------
+
+    /// A TMDB list such as trending/all/week or movie/popular (own key).
+    pub async fn tmdb_list(&self, key: &str, path: &str) -> R<Option<Value>> {
+        let (u, b) = self.tmdb_url(path, key);
+        self.get(&u, b.as_deref()).await
+    }
+
+    /// Episodes airing on a day (TVmaze, free). `web` = streaming services.
+    pub async fn tvmaze_schedule(&self, web: bool, country: &str, date: &str) -> R<Option<Value>> {
+        let u = if web {
+            format!("{}/schedule/web?date={date}", self.tvmaze)
+        } else {
+            format!("{}/schedule?country={country}&date={date}", self.tvmaze)
+        };
+        self.get(&u, None).await
     }
 
     // ---------------- sharper art (own keys) ----------------

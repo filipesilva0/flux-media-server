@@ -1,0 +1,305 @@
+//! Explore: what's trending, popular and coming soon (TMDB with the person's
+//! own key, or what airs today from TVmaze without one), marked with what is
+//! already in the library or on the wishlist. Also the wishlist itself.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+use rusqlite::params;
+use serde_json::{json, Value};
+
+use crate::db::{self, Db};
+use crate::meta::{Client, MetaError};
+use crate::parse;
+
+/// Lists change slowly; ask the sites at most this often.
+const KEEP_FOR: Duration = Duration::from_secs(6 * 60 * 60);
+const TMDB_IMG: &str = "https://image.tmdb.org/t/p/";
+
+static CACHE: Mutex<Option<(Instant, String, Value)>> = Mutex::new(None);
+
+pub const WISHLIST_SCHEMA: &str = r#"
+CREATE TABLE IF NOT EXISTS wishlist (
+  id INTEGER PRIMARY KEY,
+  key TEXT NOT NULL UNIQUE,      -- tmdb:movie:603 | tmdb:tv:1396 | tvmaze:169
+  kind TEXT NOT NULL,            -- movie | show
+  title TEXT NOT NULL,
+  year INTEGER,
+  poster TEXT,
+  backdrop TEXT,
+  overview TEXT,
+  ids TEXT NOT NULL DEFAULT '{}',
+  state TEXT NOT NULL,           -- get | saved
+  added_at INTEGER NOT NULL
+);
+"#;
+
+fn year(s: &Value) -> Option<i64> {
+    s.as_str().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
+}
+
+/// One TMDB result as an Explore item.
+pub fn from_tmdb(v: &Value, forced: Option<&str>) -> Option<Value> {
+    let media = forced.or(v["media_type"].as_str())?;
+    let (kind, title, date) = match media {
+        "movie" => ("movie", v["title"].as_str()?, &v["release_date"]),
+        "tv" => ("show", v["name"].as_str()?, &v["first_air_date"]),
+        _ => return None,
+    };
+    let id = v["id"].as_i64()?;
+    let img = |k: &str, size: &str| v[k].as_str().map(|p| format!("{TMDB_IMG}{size}{p}"));
+    Some(json!({
+        "key": format!("tmdb:{media}:{id}"), "kind": kind, "title": title, "year": year(date),
+        "date": date.as_str().filter(|d| !d.is_empty()),
+        "poster": img("poster_path", "w500"), "backdrop": img("backdrop_path", "w1280"),
+        "overview": v["overview"].as_str().filter(|s| !s.is_empty()),
+        "rating": v["vote_average"].as_f64().filter(|r| *r > 0.0).map(|r| (r * 10.0).round() / 10.0),
+        "ids": {"tmdb": id},
+        "link": format!("https://www.themoviedb.org/{media}/{id}"),
+    }))
+}
+
+/// Shows with an episode in a TVmaze schedule, most followed first.
+pub fn from_schedule(lists: &[Value]) -> Vec<Value> {
+    let mut seen = HashMap::new();
+    let mut out: Vec<(i64, Value)> = vec![];
+    for list in lists {
+        for e in list.as_array().into_iter().flatten() {
+            let show = if e["show"].is_object() { &e["show"] } else { &e["_embedded"]["show"] };
+            let Some(id) = show["id"].as_i64() else { continue };
+            if seen.insert(id, ()).is_some() {
+                continue;
+            }
+            let poster = show["image"]["original"].as_str().or(show["image"]["medium"].as_str());
+            let Some(poster) = poster else { continue };
+            let mut ids = json!({"tvmaze": id});
+            if let Some(i) = show["externals"]["imdb"].as_str() {
+                ids["imdb"] = json!(i);
+            }
+            if let Some(t) = show["externals"]["thetvdb"].as_i64() {
+                ids["tvdb"] = json!(t);
+            }
+            let weight = show["weight"].as_i64().unwrap_or(0);
+            out.push((
+                weight,
+                json!({
+                    "key": format!("tvmaze:{id}"), "kind": "show", "title": show["name"], "year": year(&show["premiered"]),
+                    "poster": poster, "backdrop": Value::Null,
+                    "overview": show["summary"].as_str().map(|s| s.replace("<p>", "").replace("</p>", "").replace("<b>", "").replace("</b>", "").replace("<i>", "").replace("</i>", "")),
+                    "rating": show["rating"]["average"],
+                    "ids": ids, "link": show["url"],
+                    "episode": format!("S{:02}E{:02}", e["season"].as_i64().unwrap_or(0), e["number"].as_i64().unwrap_or(0)),
+                }),
+            ));
+        }
+    }
+    out.sort_by_key(|x| std::cmp::Reverse(x.0));
+    out.into_iter().map(|x| x.1).take(40).collect()
+}
+
+fn today() -> String {
+    // UTC date, good enough for "today's episodes".
+    let days = db::now().div_euclid(86400);
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+async fn fetch_lists(meta: &Client, key: Option<&str>) -> Result<Value, MetaError> {
+    let mut sections = vec![];
+    if let Some(k) = key {
+        for (id, title, sub, path, forced) in [
+            ("trending", "Trending this week", "What everyone is watching right now", "trending/all/week", None),
+            ("films", "Popular films", "The films people are looking at most", "movie/popular", Some("movie")),
+            ("shows", "Popular shows", "The shows people are looking at most", "tv/popular", Some("tv")),
+            ("soon", "Coming soon", "Films about to reach cinemas", "movie/upcoming", Some("movie")),
+        ] {
+            let list = meta.tmdb_list(k, path).await?.unwrap_or(Value::Null);
+            let items: Vec<Value> = list["results"].as_array().into_iter().flatten().filter_map(|v| from_tmdb(v, forced)).collect();
+            sections.push(json!({"id": id, "title": title, "sub": sub, "items": items}));
+        }
+    } else {
+        let day = today();
+        let web = meta.tvmaze_schedule(true, "", &day).await?.unwrap_or(Value::Null);
+        let tv = meta.tvmaze_schedule(false, "US", &day).await?.unwrap_or(Value::Null);
+        sections.push(json!({"id": "today", "title": "New episodes today", "sub": "Shows with an episode out today, most followed first", "items": from_schedule(&[web, tv])}));
+    }
+    Ok(json!({ "source": if key.is_some() { "tmdb" } else { "tvmaze" }, "sections": sections }))
+}
+
+/// The lists, from the cache when fresh. Errors only when nothing is cached.
+pub async fn lists(meta: &Client, key: Option<&str>) -> Result<Value, String> {
+    let tag = if key.is_some() { "tmdb" } else { "tvmaze" }.to_string();
+    if let Some((at, t, v)) = CACHE.lock().unwrap().as_ref() {
+        if *t == tag && at.elapsed() < KEEP_FOR {
+            return Ok(v.clone());
+        }
+    }
+    match fetch_lists(meta, key).await {
+        Ok(v) => {
+            *CACHE.lock().unwrap() = Some((Instant::now(), tag, v.clone()));
+            Ok(v)
+        }
+        Err(e) => match CACHE.lock().unwrap().as_ref() {
+            Some((_, t, v)) if *t == tag => Ok(v.clone()),
+            _ => Err(e.to_string()),
+        },
+    }
+}
+
+/// Forget the cached lists (a key was added or removed).
+pub fn forget() {
+    *CACHE.lock().unwrap() = None;
+}
+
+impl Db {
+    /// For "In library" marks: (title id, kind, normalised title, year, ids).
+    pub fn library_index(&self) -> Vec<(i64, String, String, Option<i64>, Value)> {
+        let c = self.conn();
+        let mut st = c.prepare("SELECT id, kind, title, year, ids FROM titles").unwrap();
+        st.query_map([], |r| {
+            Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, Option<i64>>(3)?, r.get::<_, String>(4)?))
+        })
+        .unwrap()
+        .flatten()
+        .map(|(id, k, t, y, ids)| (id, k, parse::norm(&t), y, serde_json::from_str(&ids).unwrap_or(Value::Null)))
+        .collect()
+    }
+
+    pub fn wishlist(&self) -> Vec<Value> {
+        let c = self.conn();
+        let mut st = c
+            .prepare("SELECT id, key, kind, title, year, poster, backdrop, overview, ids, state, added_at FROM wishlist ORDER BY added_at DESC")
+            .unwrap();
+        st.query_map([], |r| {
+            Ok(json!({
+                "id": r.get::<_, i64>(0)?, "key": r.get::<_, String>(1)?, "kind": r.get::<_, String>(2)?,
+                "title": r.get::<_, String>(3)?, "year": r.get::<_, Option<i64>>(4)?, "poster": r.get::<_, Option<String>>(5)?,
+                "backdrop": r.get::<_, Option<String>>(6)?, "overview": r.get::<_, Option<String>>(7)?,
+                "ids": serde_json::from_str::<Value>(&r.get::<_, String>(8)?).unwrap_or(Value::Null),
+                "state": r.get::<_, String>(9)?, "added_at": r.get::<_, i64>(10)?,
+            }))
+        })
+        .unwrap()
+        .flatten()
+        .collect()
+    }
+
+    /// Add (or move) a title on the wishlist.
+    pub fn wish(&self, item: &Value, state: &str) -> rusqlite::Result<i64> {
+        let c = self.conn();
+        c.execute(
+            "INSERT INTO wishlist (key, kind, title, year, poster, backdrop, overview, ids, state, added_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+             ON CONFLICT(key) DO UPDATE SET state = excluded.state",
+            params![
+                item["key"].as_str(),
+                item["kind"].as_str(),
+                item["title"].as_str(),
+                item["year"].as_i64(),
+                item["poster"].as_str(),
+                item["backdrop"].as_str(),
+                item["overview"].as_str(),
+                item["ids"].to_string(),
+                state,
+                db::now()
+            ],
+        )?;
+        c.query_row("SELECT id FROM wishlist WHERE key = ?1", [item["key"].as_str()], |r| r.get(0))
+    }
+
+    pub fn unwish(&self, id: i64) -> bool {
+        self.conn().execute("DELETE FROM wishlist WHERE id = ?1", [id]).unwrap_or(0) > 0
+    }
+
+    pub fn set_wish_state(&self, id: i64, state: &str) -> bool {
+        self.conn().execute("UPDATE wishlist SET state = ?2 WHERE id = ?1", params![id, state]).unwrap_or(0) > 0
+    }
+}
+
+/// Mark each item: in the library (with its title id) or on the wishlist.
+pub fn mark(items: &mut [Value], lib: &[(i64, String, String, Option<i64>, Value)], wish: &[Value]) {
+    for it in items.iter_mut() {
+        let kind = it["kind"].as_str().unwrap_or("").to_string();
+        let ids = it["ids"].clone();
+        let name = parse::norm(it["title"].as_str().unwrap_or(""));
+        let y = it["year"].as_i64();
+        let same_id = |o: &Value| {
+            ["tmdb", "tvmaze", "imdb"].iter().any(|k| !ids[*k].is_null() && ids[*k] == o[*k])
+        };
+        let found = lib.iter().find(|(_, k, t, ly, o)| {
+            *k == kind && (same_id(o) || (*t == name && (y.is_none() || ly.is_none() || (y.unwrap() - ly.unwrap()).abs() <= 1)))
+        });
+        if let Some(f) = found {
+            it["library_id"] = json!(f.0);
+        }
+        if let Some(w) = wish.iter().find(|w| w["key"] == it["key"]) {
+            it["wish"] = json!({"id": w["id"], "state": w["state"]});
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tmdb_results_become_items() {
+        let v = json!({"media_type": "tv", "id": 1396, "name": "Breaking Bad", "first_air_date": "2008-01-20", "poster_path": "/p.jpg", "vote_average": 8.91});
+        let it = from_tmdb(&v, None).unwrap();
+        assert_eq!(it["key"], "tmdb:tv:1396");
+        assert_eq!(it["kind"], "show");
+        assert_eq!(it["year"], 2008);
+        assert_eq!(it["rating"], 8.9);
+        assert!(from_tmdb(&json!({"media_type": "person", "id": 1}), None).is_none());
+        assert_eq!(from_tmdb(&json!({"id": 603, "title": "The Matrix"}), Some("movie")).unwrap()["key"], "tmdb:movie:603");
+    }
+
+    #[test]
+    fn schedule_lists_each_show_once_by_weight() {
+        let web = json!([
+            {"season": 1, "number": 3, "_embedded": {"show": {"id": 1, "name": "Small", "weight": 10, "image": {"medium": "s.jpg"}}}},
+            {"season": 2, "number": 1, "_embedded": {"show": {"id": 2, "name": "Big", "weight": 99, "premiered": "2020-01-01", "image": {"original": "b.jpg"}, "externals": {"imdb": "tt1"}}}}
+        ]);
+        let tv = json!([{"season": 2, "number": 2, "show": {"id": 2, "name": "Big", "weight": 99, "image": {"original": "b.jpg"}}}]);
+        let items = from_schedule(&[web, tv]);
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[0]["title"], "Big");
+        assert_eq!(items[0]["episode"], "S02E01");
+        assert_eq!(items[0]["ids"]["imdb"], "tt1");
+    }
+
+    #[test]
+    fn marks_library_and_wishlist() {
+        let db = Db::memory();
+        let lib = db.add_library("/m", "mixed").unwrap();
+        db.upsert_file(lib, "/m/a.mkv", 1, 1, "movie", "The Matrix", Some(1999), None, None, None).unwrap();
+        let mut items = vec![
+            json!({"key": "tmdb:movie:603", "kind": "movie", "title": "The Matrix", "year": 1999, "ids": {"tmdb": 603}}),
+            json!({"key": "tmdb:movie:604", "kind": "movie", "title": "The Matrix Reloaded", "year": 2003, "ids": {"tmdb": 604}}),
+        ];
+        let id = db.wish(&items[1], "saved").unwrap();
+        assert_eq!(db.wish(&items[1], "get").unwrap(), id);
+        mark(&mut items, &db.library_index(), &db.wishlist());
+        assert!(items[0]["library_id"].is_i64());
+        assert!(items[1]["library_id"].is_null());
+        assert_eq!(items[1]["wish"]["state"], "get");
+        assert!(db.unwish(id));
+        assert!(db.wishlist().is_empty());
+    }
+
+    #[test]
+    fn today_is_a_date() {
+        let t = today();
+        assert_eq!(t.len(), 10);
+        assert!(t.starts_with("20"));
+    }
+}

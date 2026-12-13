@@ -5,6 +5,7 @@
 
 mod api;
 mod db;
+mod explore;
 mod indexers;
 mod keys;
 mod meta;

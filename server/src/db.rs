@@ -164,6 +164,7 @@ impl Db {
     pub fn open(path: &Path) -> rusqlite::Result<Db> {
         let conn = Connection::open(path)?;
         conn.execute_batch(SCHEMA)?;
+        conn.execute_batch(crate::explore::WISHLIST_SCHEMA)?;
         migrate(&conn);
         Ok(Db(Arc::new(Mutex::new(conn))))
     }
@@ -172,6 +173,7 @@ impl Db {
     pub fn memory() -> Db {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(SCHEMA).unwrap();
+        conn.execute_batch(crate::explore::WISHLIST_SCHEMA).unwrap();
         migrate(&conn);
         Db(Arc::new(Mutex::new(conn)))
     }
