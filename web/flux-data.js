@@ -184,7 +184,8 @@
     });
   }
   function loadSettings() {
-    return api('/api/settings').then(function (v) { S.cfg = v; redraw(); });
+    return Promise.all([api('/api/settings'), api('/api/indexers').catch(function () { return { catalog: [] }; })])
+      .then(function (r) { r[0].catalog = r[1].catalog || []; S.cfg = r[0]; redraw(); });
   }
   function loadSuggest() {
     api('/api/folders/suggest').then(function (f) { set({ suggest: f }); }).catch(function () { set({ suggest: [] }); });
@@ -812,7 +813,57 @@
     };
 
     // Downloads
-    d.sources = cfg.sources.map(function (src) {
+    var byId = {};
+    cfg.sources.forEach(function (src) { byId[src.id] = src; });
+    S.ixBusy = S.ixBusy || {}; S.ixErr = S.ixErr || {};
+    d.ix = (cfg.catalog || []).map(function (x) {
+      var src = x.source_id != null ? byId[x.source_id] : null;
+      var on = !!x.enabled, busy = !!S.ixBusy[x.id], e = S.ixErr[x.id];
+      var note = busy ? 'Checking it answers…' : e ? e : on && src && src.problem ? src.problem : on ? 'On · Flux searches it' : x.needs_imdb ? 'Off · finds shows by their IMDb id' : 'Off';
+      return {
+        name: x.name, good: x.good_for, about: x.about, site: x.site, note: note,
+        noteCls: e || (on && src && src.problem) ? 'warn' : on ? 'ok' : '',
+        cls: on ? 'on' : '', onCls: on || busy ? 'on' : '', aria: (on ? 'Turn off ' : 'Turn on ') + x.name,
+        toggle: function () {
+          if (S.ixBusy[x.id]) return;
+          S.ixErr[x.id] = '';
+          if (on) { api('/api/sources/' + x.source_id, { method: 'PATCH', body: { enabled: false } }).then(loadSettings); x.enabled = false; redraw(); return; }
+          S.ixBusy[x.id] = true; redraw();
+          api('/api/indexers/' + x.id, { method: 'POST' }).then(loadSettings)
+            .then(function () { S.ixBusy[x.id] = false; redraw(); })
+            .catch(function (er) { S.ixBusy[x.id] = false; S.ixErr[x.id] = er.message; redraw(); });
+        }
+      };
+    });
+    d.sq = S.sq || ''; d.sqErr = S.sqErr || '';
+    d.sqLabel = S.sqBusy ? 'Searching…' : 'Search';
+    d.typeSq = function (e) { S.sq = e.target.value; };
+    d.runSearch = function () {
+      var q = (S.sq || '').trim();
+      if (S.sqBusy || !q) return;
+      set({ sqBusy: true, sqErr: '' });
+      api('/api/search?q=' + encodeURIComponent(q)).then(function (r) { set({ sqBusy: false, sqRes: r }); })
+        .catch(function (e) { set({ sqBusy: false, sqErr: e.message, sqRes: null }); });
+    };
+    d.sqKey = function (e) { if (e.key === 'Enter') { S.sq = e.target.value; d.runSearch(); } };
+    var res = S.sqRes;
+    d.sqNote = !res ? (cfg.sources.some(function (x) { return x.enabled; }) ? '' : 'Turn on an indexer or add a source first.')
+      : (res.hits.length ? plural(res.hits.length, 'release', 'releases') : 'Nothing found') + ' · ' + res.sources.map(function (x) { return x.name + ': ' + (x.problem ? x.problem : x.found); }).join(' · ');
+    d.hits = res ? res.hits.slice(0, 60).map(function (h, i) {
+      var key = 'hit' + i;
+      return {
+        title: h.title, res: h.resolution || '', seeds: h.kind === 'torrent' ? nice(h.seeders) : '·',
+        meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
+        magnet: h.magnet || '', link: !h.magnet && h.link ? h.link : '',
+        copyLabel: S.copied === key ? 'Copied' : 'Copy',
+        copy: function () {
+          var done = function () { set({ copied: key }); setTimeout(function () { if (S.copied === key) set({ copied: null }); }, 2000); };
+          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(h.magnet).then(done);
+          else { var t = document.createElement('textarea'); t.value = h.magnet; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) { } t.remove(); done(); }
+        }
+      };
+    }) : [];
+    d.sources = cfg.sources.filter(function (src) { return src.kind !== 'builtin'; }).map(function (src) {
       var testing = S.testing === src.id;
       return {
         name: src.name, kind: src.kind === 'addon' ? 'Add-on' : 'Torznab / Newznab feed', shown: src.shown,

@@ -593,6 +593,21 @@ html.flight .fi{stroke:#5E6268}
 .ktip p{font-size:15px;margin-top:8px}
 .ktip p.klater{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:6px}
 .ktip ol{margin-top:12px;line-height:1.9}
+.ixgrid{margin-top:44px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ixc{padding:20px 22px;border-radius:16px;display:flex;flex-direction:column;gap:8px}
+.ixt{display:flex;align-items:center;gap:10px}
+.ixt b{font-size:18px;font-weight:600}
+.ixc p{font-size:14px;line-height:1.45;color:var(--lfC9CBD0,#C9CBD0);flex:1}
+.ixs{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--lf9A9DA3,#9A9DA3)}
+.ixs .warn{color:#FF8A73}.ixs .ok{color:#3FBF7F}
+.sadd.sfirst{border-top:0}
+.srw.rhit{padding:12px 0}
+.srw.rhit .st b{font-size:14px}
+.srw.rhit .st span{font-size:12px}
+.hseed{width:64px;text-align:right;flex:none}
+.hseed b{display:block;font-size:14px;font-weight:600}
+.hseed span{font-size:11px;color:var(--lf9A9DA3,#9A9DA3)}
+a.rm{text-decoration:none;display:inline-block}
 
 </style>
 </helmet>
@@ -652,8 +667,15 @@ html.flight .fi{stroke:#5E6268}
 
 <sc-if value="{{d.t.downloads}}">
   <div class="blk">
-   <div class="sh"><div class="dot"></div><h2>Sources</h2></div>
-   <div class="sub">Where releases come from. Flux ships with none, so you choose.</div>
+   <div class="sh"><div class="dot"></div><h2>Indexers</h2></div>
+   <div class="sub">Public sites Flux already knows how to search, like Prowlarr. All off until you turn one on.</div>
+   <div class="ixgrid"><sc-for list="{{d.ix}}" as="x"><div class="ixc fpan {{x.cls}}">
+    <div class="ixt"><b>{{x.name}}</b><span class="pill">{{x.good}}</span><div class="sp2"></div><div class="tg {{x.onCls}}"><button class="hx" onClick="{{x.toggle}}" aria-label="{{x.aria}}"></button><i></i></div></div>
+    <p>{{x.about}}</p><div class="ixs"><span class="fmono">{{x.site}}</span><span class="{{x.noteCls}}">{{x.note}}</span></div></div></sc-for></div>
+  </div>
+  <div class="blk">
+   <div class="sh"><div class="dot"></div><h2>Your own sources</h2></div>
+   <div class="sub">Private trackers through Prowlarr or Jackett, usenet indexers, and Stremio-style add-ons.</div>
    <div class="sp fpan">
     <sc-for list="{{d.sources}}" as="s"><div class="srw"><div class="si"><span class="sd {{s.dot}}"></span></div><div class="st"><b>{{s.name}}<em>{{s.kind}}</em></b><span class="fmono">{{s.shown}}</span><span class="{{s.noteCls}}">{{s.note}}</span></div>
      <button class="rm" onClick="{{s.test}}">{{s.testLabel}}</button><div class="tg {{s.onCls}}"><button class="hx" onClick="{{s.toggle}}" aria-label="Use this source"></button><i></i></div><button class="{{s.removeCls}}" onClick="{{s.remove}}">{{s.removeLabel}}</button></div></sc-for>
@@ -663,7 +685,17 @@ html.flight .fi{stroke:#5E6268}
      <div class="fnote">From Prowlarr or Jackett, copy a feed's Torznab address with its API key. For an add-on, paste the link that ends in manifest.json. Flux tests each one before saving it, and only your server ever uses them.</div>
     </div>
    </div>
-   <div class="fnote snote">Flux starts searching these when downloading arrives in a later update. Until then, sources are only saved and tested.</div>
+  </div>
+  <div class="blk">
+   <div class="sh"><div class="dot"></div><h2>Try a search</h2></div>
+   <div class="sub">Searches every indexer and source that is turned on, best seeded first.</div>
+   <div class="sp fpan">
+    <div class="sadd sfirst"><div class="r"><input class="fin" placeholder="A film or show, e.g. Frieren 1080p" value="{{d.sq}}" onChange="{{d.typeSq}}" onKeyDown="{{d.sqKey}}"><button class="fb pri" onClick="{{d.runSearch}}">{{d.sqLabel}}</button></div>
+     <sc-if value="{{d.sqNote}}"><div class="fnote">{{d.sqNote}}</div></sc-if><sc-if value="{{d.sqErr}}"><div class="ferr">{{d.sqErr}}</div></sc-if></div>
+    <sc-for list="{{d.hits}}" as="h"><div class="srw rhit"><div class="st"><b title="{{h.title}}">{{h.title}}</b><span>{{h.meta}}</span></div><sc-if value="{{h.res}}"><span class="pill">{{h.res}}</span></sc-if><div class="hseed"><b>{{h.seeds}}</b><span>seeders</span></div>
+     <sc-if value="{{h.magnet}}"><button class="rm" onClick="{{h.copy}}">{{h.copyLabel}}</button><a class="rm" href="{{h.magnet}}">Open</a></sc-if><sc-if value="{{h.link}}"><a class="rm" href="{{h.link}}" target="_blank" rel="noopener">Open</a></sc-if></div></sc-for>
+   </div>
+   <div class="fnote snote">Flux can't download yet; that arrives with the download engine. Until then, Copy or Open hands a release to the torrent app on your computer.</div>
   </div>
   <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Quality</h2></div>

@@ -85,10 +85,11 @@ CREATE INDEX IF NOT EXISTS episodes_title ON episodes(title_id);
 /// Columns added after the first release. Adding one that is already there fails
 /// harmlessly, so this runs on every start.
 fn migrate(conn: &Connection) {
-    for sql in [
+    let added: &[&str] = &[
         // 1 once Flux looked for sharper posters and backdrops with the person's keys.
         "ALTER TABLE titles ADD COLUMN art_checked INTEGER NOT NULL DEFAULT 0",
-    ] {
+    ];
+    for sql in added {
         let _ = conn.execute(sql, []);
     }
 }
