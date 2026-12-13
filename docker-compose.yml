@@ -1,28 +1,26 @@
 # Flux Media Server - Docker Compose
 #
-# STATUS: PLACEHOLDER. There is no published image yet, so `docker compose up`
-# will fail to pull until the first server build is released. This file shows
-# the planned shape of the install so it can be reviewed and tested early.
+# STATUS: early preview. The server runs and serves the web UI, but the pages
+# still show sample titles. Libraries and playback come next.
 
 name: flux
 
 services:
   flux:
-    image: ghcr.io/filipesilva0/flux-media-server:latest   # not published yet
+    image: ghcr.io/filipesilva0/flux-media-server:latest
     container_name: flux
     restart: unless-stopped
     ports:
       - "8484:8484"            # Flux web UI and API
     environment:
       - TZ=Etc/UTC       # change to your time zone
-      - PUID=1000
-      - PGID=1000
     volumes:
       - ./config:/config       # Flux database (SQLite), settings, logs
       - /DATA:/DATA            # your media and downloads (ZimaOS default)
       - /DATA/Backup/Flux:/backup   # nightly backups (keeps the last 5)
-    devices:
-      - /dev/dri:/dev/dri      # optional: Intel QuickSync hardware transcoding. Remove if you have no iGPU.
+    # Later, for Intel QuickSync hardware transcoding (only if your box has /dev/dri):
+    # devices:
+    #   - /dev/dri:/dev/dri
 
   # Optional, later: Flux ML (vibe search, auto-tagging, recommendations).
   # flux-ml:

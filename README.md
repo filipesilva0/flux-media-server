@@ -10,7 +10,7 @@
 <p align="center">Films and TV, your whole home media stack in one self-hosted app.</p>
 
 > [!WARNING]
-> **Pre-alpha. Not installable yet.** Flux is in design and prototyping. There is no server build or published Docker image, so the install steps below will not work until the first release. Star or watch the repo to hear when it does.
+> **Pre-alpha preview.** Flux installs and opens its web UI, but the pages still show sample titles, and nothing scans, plays or downloads yet. It's here so the install can be tested early. Star or watch the repo to follow along.
 
 ## What Flux is
 
@@ -38,9 +38,6 @@ Flux ships with **no content sources**. Like Stremio, you add your own.
 
 ## Install (Docker)
 
-> [!NOTE]
-> Placeholder until the first image is published to `ghcr.io/filipesilva0/flux-media-server`.
-
 ```bash
 git clone https://github.com/filipesilva0/flux-media-server.git
 cd flux-media-server
@@ -49,12 +46,9 @@ docker compose up -d
 
 Then open `http://<your-server>:8484` and follow the setup wizard.
 
-See [`docker-compose.yml`](docker-compose.yml) for the ports, volumes and optional Intel QuickSync transcoding.
+See [`docker-compose.yml`](docker-compose.yml) for the ports and volumes. The image is `ghcr.io/filipesilva0/flux-media-server:latest` (x86-64).
 
 ## Install on ZimaOS
-
-> [!NOTE]
-> Placeholder until the first image is published.
 
 1. Open the ZimaOS dashboard and go to **App Store**.
 2. Click **+** in the top right, then **Install a customized app**.
@@ -62,6 +56,24 @@ See [`docker-compose.yml`](docker-compose.yml) for the ports, volumes and option
 4. Open Flux from the dashboard and follow the setup wizard.
 
 Flux mounts `/DATA`, so its folder picker shows the same folders as ZimaOS Files.
+
+## Development
+
+| Folder | What's in it |
+|---|---|
+| `server/` | The Flux server (Rust, axum). Serves the web UI and the API on port 8484. |
+| `web/` | The web UI. For now these are the design prototype's pages, run by a tiny runtime in `flux-ui.js`. |
+| `zimaos/` | The compose file for installing on ZimaOS. |
+
+Run it locally:
+
+```bash
+cd server
+FLUX_WEB_DIR=../web cargo run
+# open http://localhost:8484
+```
+
+Every push to `main` builds the Docker image and publishes it to `ghcr.io/filipesilva0/flux-media-server:latest`. A tag like `v0.1.0` also publishes `0.1.0` and `0.1`.
 
 ## Roadmap
 

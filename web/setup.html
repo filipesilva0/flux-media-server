@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flux · First-run setup</title>
+<link rel="icon" href="/favicon.ico">
+<script src="/flux-ui.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#0E0F11;overflow:hidden}
+*{box-sizing:border-box;margin:0;padding:0}
+.scr{width:1600px;height:1000px;background:#0E0F11;font-family:Inter,sans-serif;color:#F2F2F2;overflow:hidden;position:relative;margin:0 auto}
+svg{display:block}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+a{color:inherit;text-decoration:none}
+.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.hdr{position:absolute;left:64px;right:64px;top:0;height:80px;display:flex;align-items:center;gap:16px;z-index:5}
+.logo{width:36px;height:36px}
+.wordm{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.prog{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:14px;color:#9A9DA3}
+.segs{display:flex;gap:6px}
+.segs i{display:block;width:28px;height:3px;border-radius:2px;background:#24272C}
+.segs i.done{background:#F5A524}
+.segs i.cur{background:#F2F2F2}
+.wm{position:absolute;left:50%;transform:translateX(-50%);top:76px;font-size:200px;font-weight:800;letter-spacing:-.03em;color:#1A1B1F;line-height:1;white-space:nowrap;z-index:0}
+.body{position:absolute;left:50%;transform:translateX(-50%);width:1040px;top:300px;z-index:2}
+.sh{display:flex;align-items:center;gap:10px}
+.dot{width:4px;height:4px;background:#F5A524;border-radius:1px}
+.sh h2{font-size:28px;font-weight:400;letter-spacing:-.01em}
+.sub{font-size:12px;color:#9A9DA3;margin:6px 0 0 14px;max-width:760px;line-height:1.45}
+.mt{margin-top:44px}
+.pan{background:#1A1C20;border-radius:16px;padding:24px}
+.foot{position:absolute;left:0;right:0;bottom:0;height:96px;padding:0 64px;display:flex;align-items:center;gap:16px;z-index:5;border-top:1px solid #1A1C20;background:#0E0F11}
+.hint{flex:1;text-align:center;font-size:14px;color:#9A9DA3}
+.bpri{height:52px;padding:0 28px;border-radius:26px;background:#F5A524;color:#0E0F11;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px}
+.bpri svg{width:18px;height:18px;stroke:#0E0F11;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bpri.off{background:#24272C;color:#5C6066;cursor:default}
+.bpri.off svg{stroke:#5C6066}
+.bghost{height:52px;padding:0 22px;border-radius:26px;font-weight:600;font-size:14px;color:#C9CBD0;display:flex;align-items:center;gap:8px}
+.bghost svg{width:18px;height:18px;stroke:#C9CBD0;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bsec{height:40px;padding:0 16px;border-radius:10px;background:#24272C;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.bsec svg{width:16px;height:16px;stroke:#F2F2F2;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.spacer{width:120px}
+/* welcome */
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.choice{display:block;width:100%;background:#1A1C20;border-radius:16px;padding:28px;min-height:220px;position:relative;box-shadow:inset 0 0 0 1px #24272C}
+.choice.sel{box-shadow:inset 0 0 0 2px #F5A524}
+.choice .ic{width:48px;height:48px;border-radius:10px;background:#24272C;display:flex;align-items:center;justify-content:center}
+.choice .ic svg{width:24px;height:24px;stroke:#F2F2F2;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.choice.sel .ic svg{stroke:#F5A524}
+.ct{font-size:20px;font-weight:600;margin-top:24px}
+.cd{font-size:14px;color:#9A9DA3;margin-top:8px;line-height:1.5}
+.cm{font-size:12px;color:#C9CBD0;margin-top:16px}
+.radio{position:absolute;right:24px;top:24px;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #5C6066}
+.sel .radio{box-shadow:inset 0 0 0 6px #F5A524}
+.host{display:flex;gap:18px;align-items:center;font-size:14px;color:#9A9DA3;margin-top:28px;justify-content:center}
+.host i{width:3px;height:3px;border-radius:50%;background:#5C6066}
+/* form */
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:stretch}
+.fld{display:block;margin-bottom:18px}
+.fld:last-child{margin-bottom:0}
+.lbl{display:block;font-size:12px;color:#9A9DA3;margin-bottom:8px}
+.in{width:100%;height:48px;border-radius:10px;background:#0E0F11;border:1px solid #24272C;color:#F2F2F2;font:inherit;font-size:14px;padding:0 14px;outline:none}
+.in:focus{border-color:#FFB84D}
+.in::placeholder{color:#5C6066}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.meter{display:flex;gap:4px;margin-top:8px}
+.meter i{flex:1;height:3px;border-radius:2px;background:#24272C}
+.meter i.on{background:#4CC38A}
+.mtx{font-size:12px;color:#9A9DA3;margin-top:6px}
+.note{background:#1A1C20;border-radius:16px;padding:24px;display:flex;flex-direction:column}
+.note .nfoot{margin-top:auto;padding-top:16px;border-top:1px solid #24272C;font-size:14px;color:#9A9DA3}
+.note h3{font-size:16px;font-weight:600}
+.note p{font-size:14px;color:#9A9DA3;line-height:1.5;margin-top:8px}
+.note ul{list-style:none;margin-top:14px}
+.note li{display:flex;gap:10px;font-size:14px;color:#C9CBD0;padding:6px 0;line-height:1.4}
+.note li svg{width:18px;height:18px;flex:none;stroke:#9A9DA3;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.tog{display:flex;width:100%;align-items:center;gap:14px;margin-top:18px;padding-top:18px;border-top:1px solid #24272C}
+.tog .tx{flex:1;font-size:14px;font-weight:600}
+.tog .tx span{display:block;font-size:12px;color:#9A9DA3;font-weight:400;margin-top:3px}
+.sw{width:44px;height:26px;border-radius:13px;background:#24272C;position:relative;flex:none}
+.sw i{position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#9A9DA3;transition:left .18s}
+.sw.on{background:#F5A524}
+.sw.on i{left:21px;background:#0E0F11}
+/* libraries */
+.lrow{display:flex;width:100%;align-items:center;gap:18px;padding:16px 0;border-top:1px solid #24272C}
+.lrow:first-child{border-top:0}
+.cb{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 2px #5C6066;flex:none;display:flex;align-items:center;justify-content:center}
+.cb svg{width:16px;height:16px;stroke:#0E0F11;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.cb.on{background:#F5A524;box-shadow:none}
+.cb.on svg{opacity:1}
+.lp{flex:1;min-width:0}
+.lp .p{font-size:14px;color:#F2F2F2}
+.lp .m{font-size:12px;color:#9A9DA3;margin-top:4px}
+.ty{font-size:12px;font-weight:600;padding:4px 10px;border-radius:6px;background:#24272C;color:#C9CBD0}
+.ok{display:flex;align-items:center;gap:8px;font-size:14px;color:#C9CBD0;margin-top:16px}
+.ok i{width:8px;height:8px;border-radius:50%;background:#4CC38A}
+.addf{display:flex;align-items:center;gap:10px;padding:16px 0 4px;border-top:1px solid #24272C;font-size:14px;color:#C9CBD0;font-weight:600}
+.addf svg{width:18px;height:18px;stroke:#C9CBD0;fill:none;stroke-width:1.8;stroke-linecap:round}
+.dlrow{display:flex;align-items:center;gap:18px;margin-top:16px}
+.dlrow .ic{width:40px;height:40px;border-radius:10px;background:#24272C;display:flex;align-items:center;justify-content:center;flex:none}
+.dlrow .ic svg{width:20px;height:20px;stroke:#F2F2F2;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.alt{font-size:14px;color:#9A9DA3;margin-top:18px}
+.alt b{color:#F2F2F2;font-weight:600}
+/* apps */
+.apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.app{display:flex;width:100%;gap:18px;background:#1A1C20;border-radius:16px;padding:22px;align-items:flex-start;box-shadow:inset 0 0 0 1px #24272C}
+.app.sel{box-shadow:inset 0 0 0 2px #F5A524}
+.ap{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.at{flex:1}
+.at .n{font-size:16px;font-weight:600}
+.at .n span{font-size:12px;font-weight:400;color:#9A9DA3;margin-left:8px}
+.at .d{font-size:14px;color:#9A9DA3;margin-top:6px;line-height:1.5}
+.shared{display:flex;gap:14px;margin-top:16px;background:#121316;border-radius:10px;padding:16px 18px;font-size:14px;color:#9A9DA3;line-height:1.5}
+.shared svg{width:18px;height:18px;flex:none;stroke:#9A9DA3;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.shared b{color:#F2F2F2;font-weight:600}
+/* tmdb */
+.tip{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;background:#1A1C20;border-radius:16px;overflow:hidden}
+.tl{padding:28px}
+.tr{padding:28px;background:#16181B;border-left:1px solid #24272C}
+.why{font-size:16px;line-height:1.5}
+.steps{list-style:none;margin-top:22px;counter-reset:s}
+.steps li{display:flex;gap:14px;font-size:14px;color:#C9CBD0;line-height:1.45;padding:8px 0}
+.steps li b{color:#F2F2F2;font-weight:600}
+.steps li:before{counter-increment:s;content:counter(s);width:24px;height:24px;border-radius:50%;background:#24272C;color:#F2F2F2;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.free{font-size:12px;color:#9A9DA3;margin-top:18px}
+.res{margin-top:14px;font-size:14px;display:flex;align-items:center;gap:8px;min-height:20px;color:#9A9DA3}
+.res.good{color:#4CC38A}
+.res.good svg{width:16px;height:16px;stroke:#4CC38A;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.trow{display:flex;gap:10px;margin-top:8px}
+.trow .in{flex:1}
+/* taste */
+.imp{display:flex;gap:10px;align-items:center;margin-bottom:22px}
+.imp .t{font-size:14px;color:#9A9DA3;margin-right:6px}
+.cnt{margin-left:auto;font-size:14px;color:#9A9DA3}
+.cnt b{color:#F2F2F2;font-weight:600;font-feature-settings:"tnum"}
+.posters{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+.po{display:block;width:100%;position:relative;aspect-ratio:2/3;border-radius:6px;overflow:hidden}
+.po .pt{position:absolute;left:10px;right:10px;bottom:10px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;line-height:1.1;text-align:left;color:#F2F2F2}
+.po .pk{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:#F5A524;display:flex;align-items:center;justify-content:center;opacity:0}
+.po .pk svg{width:14px;height:14px;stroke:#0E0F11;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.po.sel{box-shadow:0 0 0 2px #F5A524}
+.po.sel .pk{opacity:1}
+.po.dim{opacity:.55}
+/* profiles */
+.profs{display:flex;gap:20px;flex-wrap:wrap}
+.pf{width:120px;text-align:center}.pav{width:120px;height:120px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:600;position:relative}
+.pn{font-size:14px;font-weight:600;margin-top:12px}
+.pr{font-size:12px;color:#9A9DA3;margin-top:4px}
+.badge{position:absolute;left:10px;top:10px;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px;background:rgba(14,15,17,.6);color:#F2F2F2}
+.padd{display:flex;width:120px;height:120px;border-radius:16px;box-shadow:inset 0 0 0 2px #24272C;align-items:center;justify-content:center;flex-direction:column;gap:10px;font-size:14px;font-weight:600;color:#C9CBD0}
+.padd svg{width:32px;height:32px;stroke:#C9CBD0;fill:none;stroke-width:1.6;stroke-linecap:round}
+.pform{margin-top:24px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:24px;align-items:start;padding:20px 24px}
+.frow{display:flex;gap:16px;align-items:flex-end}
+.seg3{display:flex;background:#0E0F11;border-radius:10px;padding:4px;border:1px solid #24272C}
+.seg3 button{flex:1;padding:10px 0;border-radius:6px;font-size:14px;color:#9A9DA3;font-weight:600;text-align:center}
+.seg3 button.on{background:#24272C;color:#F2F2F2}
+.tdesc{font-size:12px;color:#9A9DA3;margin-top:8px;line-height:1.45;min-height:34px}
+.sws{display:flex;gap:10px}
+.swc{width:32px;height:32px;border-radius:50%}
+.swc.on{box-shadow:0 0 0 2px #0E0F11,0 0 0 4px #F2F2F2}.prev{width:150px;height:150px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:600;margin:0 auto}
+.fa{display:flex;gap:10px;margin-top:22px}
+.bsm{height:40px;padding:0 18px;border-radius:20px;background:#F5A524;color:#0E0F11;font-weight:600;font-size:14px;display:inline-flex;align-items:center}
+/* ready */
+.ready{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.sum{background:#1A1C20;border-radius:16px;padding:8px 24px}
+.sr{display:flex;align-items:center;gap:16px;padding:16px 0;border-top:1px solid #24272C}
+.sr:first-child{border-top:0}
+.sr .si{width:36px;height:36px;border-radius:10px;background:#24272C;display:flex;align-items:center;justify-content:center;flex:none}
+.sr .si svg{width:18px;height:18px;stroke:#F5A524;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sr .t{flex:1;font-size:14px;font-weight:600}
+.sr .t span{display:block;font-size:14px;color:#9A9DA3;font-weight:400;margin-top:3px}
+.later li{justify-content:space-between}
+.later li span{color:#9A9DA3}
+.scan{margin-top:16px;background:#1A1C20;border-radius:16px;padding:20px 24px}
+.scan .t{display:flex;justify-content:space-between;font-size:14px;font-weight:600}
+.scan .t span{color:#9A9DA3;font-weight:400}
+.pbar{height:4px;background:#24272C;border-radius:3px;margin-top:12px}
+.pbar i{display:block;height:4px;background:#F5A524;border-radius:3px}
+</style>
+</helmet>
+<div class="scr {{rootCls}}" style="zoom: {{z}}">
+
+<div class="hdr"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg><div class="wordm">flux</div>
+ <div class="prog"><span>{{stepLabel}}</span><div class="segs"><i class="{{s0}}"></i><i class="{{s1}}"></i><i class="{{s2}}"></i><i class="{{s3}}"></i><i class="{{s4}}"></i><i class="{{s5}}"></i><i class="{{s6}}"></i></div></div>
+</div>
+<div class="wm">{{wm}}</div>
+<div class="body">
+
+<sc-if value="{{st0}}" hint-placeholder-val="{{ true }}">
+ <div class="sh"><div class="dot"></div><h2>Welcome to Flux</h2></div>
+ <div class="sub">Your films and shows, the downloads that fill them, and the server that runs it all, in one place. How do you want to start?</div>
+ <div class="choices mt">
+  <button class="choice {{freshSel}}" onClick="{{pickFresh}}"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></div><div class="ct">Start fresh</div><div class="cd">Set up Flux from scratch. You can bring in Jellyfin, Plex, Radarr and Sonarr along the way.</div><div class="cm">About 5 minutes</div></button>
+  <button class="choice {{restoreSel}}" onClick="{{pickRestore}}"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v4.5h4.5"></path><path d="M12 8v4l3 2"></path></svg></div><div class="ct">Restore from a backup</div><div class="cd">Moving to a new server? Pick a .fluxbackup file and everything comes back: libraries, history, ratings and profiles.</div><div class="cm mono">Found 1 in /DATA/Backup/Flux · 3 Dec, 04:00 · 38 MB</div></button>
+ </div>
+ <div class="host"><span>Running on zima-cube</span><i></i><span>ZimaOS 1.4</span><i></i><span>3 disks, 4.1 TB free</span><i></i><span>Flux 1.0.3</span></div>
+</sc-if>
+
+<sc-if value="{{st1}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Create your admin account</h2></div>
+ <div class="sub">The first account runs the server. Profiles for everyone else come later in setup.</div>
+ <div class="two mt">
+  <div class="pan">
+   <div class="row2"><label class="fld"><span class="lbl">Your name</span><input class="in" value="{{aName}}" onChange="{{setAName}}" placeholder="Name"></label>
+   <label class="fld"><span class="lbl">Username</span><input class="in" value="{{aUser}}" onChange="{{setAUser}}" placeholder="Used to sign in"></label></div>
+   <label class="fld"><span class="lbl">Password</span><input class="in" type="password" value="{{aPw}}" onChange="{{setAPw}}" placeholder="At least 10 characters">
+    <div class="meter"><i class="{{m0}}"></i><i class="{{m1}}"></i><i class="{{m2}}"></i><i class="{{m3}}"></i></div><div class="mtx">{{pwText}}</div></label>
+   <button class="tog" onClick="{{toggle2fa}}"><div class="tx">Two-step sign-in<span>Ask for a code from an authenticator app when signing in from a new device</span></div><div class="sw {{twoFa}}"><i></i></div></button>
+  </div>
+  <div class="note"><svg style="width:28px;height:28px;stroke:#F5A524;fill:none;stroke-width:1.6;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg><h3 style="margin-top:14px">You're the admin</h3><p>Only this account can:</p>
+   <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Change the server and its storage</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Add download sources and keys</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Approve what others ask for</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Restart services and restore backups</li></ul><p class="nfoot">Nobody else will see the server controls.</p></div>
+ </div>
+</sc-if>
+
+<sc-if value="{{st2}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Where's your media?</h2></div>
+ <div class="sub">Flux looked through /DATA and found these. Untick anything that isn't films or TV.</div>
+ <div class="pan mt">
+  <button class="lrow" onClick="{{tl0}}"><div class="cb {{l0}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Movies</div></div><span class="ty">Films</span></button>
+  <button class="lrow" onClick="{{tl1}}"><div class="cb {{l1}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Shows</div></div><span class="ty">TV</span></button>
+  <button class="lrow" onClick="{{tl2}}"><div class="cb {{l2}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Anime</div></div><span class="ty">TV</span></button>
+  <div class="addf"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add another folder</div>
+ </div>
+ <div class="pan" style="margin-top:16px">
+  <div class="dlrow" style="margin-top:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></div><div class="lp"><div class="p">Downloads go to <span class="mono">/DATA/Media/Downloads</span></div><div class="m">Same drive as your libraries, so finished downloads move in instantly</div></div><span class="bsec">Change</span></div>
+ </div>
+ <div class="alt">No media yet? <b>Let Flux make the folders</b></div>
+</sc-if>
+
+<sc-if value="{{st3}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Coming from another app?</h2></div>
+ <div class="sub">Flux found these running on this server. Pick what to bring over. Nothing is copied: Flux reads the same folders.</div>
+ <div class="apps mt">
+  <button class="app {{a0}}" onClick="{{ta0}}"><div class="ap" style="background:#2a2346;color:#b8a6ff">J</div><div class="at"><div class="n">Jellyfin<span>10.10 · port 8096</span></div><div class="d">3 users become profiles, with 1,204 watched, resume points, favourites and ratings</div></div><div class="cb {{a0}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
+  <button class="app {{a1}}" onClick="{{ta1}}"><div class="ap" style="background:#3a2a12;color:#f0b44a">R</div><div class="at"><div class="n">Radarr<span>port 7878</span></div><div class="d">27 wanted films go on your wishlist. 2 quality profiles map to Flux presets</div></div><div class="cb {{a1}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
+  <button class="app {{a2}}" onClick="{{ta2}}"><div class="ap" style="background:#13303a;color:#5fc8e8">S</div><div class="at"><div class="n">Sonarr<span>port 8989</span></div><div class="d">12 monitored shows keep getting new episodes</div></div><div class="cb {{a2}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
+  <button class="app {{a3}}" onClick="{{ta3}}"><div class="ap" style="background:#13263a;color:#6aa8f0">q</div><div class="at"><div class="n">qBittorrent<span>port 8080</span></div><div class="d">5 active torrents carry on and keep seeding, with nothing downloaded again</div></div><div class="cb {{a3}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
+ </div>
+ <div class="shared"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><div><b>Your old apps keep working.</b> While they still use these folders, Flux won't rename or move anything. When you're ready, the Server page has <b>Let Flux take over</b>, with a preview and undo.</div></div>
+</sc-if>
+
+<sc-if value="{{st4}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Posters, cast and trailers</h2></div>
+ <div class="sub">Flux already uses free open data. A TMDB key adds better posters, trailers and cast. It's recommended, and free.</div>
+ <div class="tip mt">
+  <div class="tl">
+   <div class="why">TMDB gives you posters, trailers and cast for films and shows.</div>
+   <ol class="steps"><li><span>Create a free account at themoviedb.org and confirm your email</span></li><li><span>Go to <b>Profile → Settings → API</b></span></li><li><span>Choose <b>Create → Developer</b>, and fill in the form (personal use, app "Flux")</span></li><li><span>Copy the <b>API Key</b> and paste it here</span></li></ol>
+   <div class="free">Is this free? Yes, for personal use. Flux never sees your account.</div>
+  </div>
+  <div class="tr">
+   <a class="bsec" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Open themoviedb.org<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+   <label class="fld" style="margin-top:28px"><span class="lbl">API key</span>
+    <div class="trow"><input class="in mono" value="{{tmdb}}" onChange="{{setTmdb}}" placeholder="Paste your key"><button class="bsec" onClick="{{testKey}}">Test</button></div></label>
+   <div class="res {{resCls}}"><sc-if value="{{keyOk}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>{{resText}}</div>
+  </div>
+ </div>
+</sc-if>
+
+<sc-if value="{{st5}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Teach Flux your taste</h2></div>
+ <div class="sub">Pick 10 you love. This shapes Home and Explore from day one.</div>
+ <div class="mt">
+  <div class="imp"><div class="cnt" style="margin-left:0"><b>{{picked}}</b> of 10 picked</div></div>
+  <div class="posters"><button class="po {{p0}}" onClick="{{t0}}" aria-label="Dune" style="background:linear-gradient(170deg,#c9874a,#3b2412 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Dune</div></button><button class="po {{p1}}" onClick="{{t1}}" aria-label="Past Lives" style="background:linear-gradient(170deg,#3d5a73,#14202b 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Past Lives</div></button><button class="po {{p2}}" onClick="{{t2}}" aria-label="Arrival" style="background:linear-gradient(170deg,#6f7c86,#1c2126 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Arrival</div></button><button class="po {{p3}}" onClick="{{t3}}" aria-label="Paddington 2" style="background:linear-gradient(170deg,#b5533a,#3a1a12 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Paddington 2</div></button><button class="po {{p4}}" onClick="{{t4}}" aria-label="Spirited Away" style="background:linear-gradient(170deg,#4f8a7a,#142a24 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Spirited Away</div></button><button class="po {{p5}}" onClick="{{t5}}" aria-label="The Bear" style="background:linear-gradient(170deg,#8a3a2e,#200d0a 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">The Bear</div></button><button class="po {{p6}}" onClick="{{t6}}" aria-label="Severance" style="background:linear-gradient(170deg,#2f5f78,#0c1a22 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Severance</div></button><button class="po {{p7}}" onClick="{{t7}}" aria-label="Aftersun" style="background:linear-gradient(170deg,#c99a5b,#30220f 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Aftersun</div></button><button class="po {{p8}}" onClick="{{t8}}" aria-label="Parasite" style="background:linear-gradient(170deg,#4a5d3a,#141a10 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Parasite</div></button><button class="po {{p9}}" onClick="{{t9}}" aria-label="Heat" style="background:linear-gradient(170deg,#2a3d5c,#0b111c 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Heat</div></button><button class="po {{p10}}" onClick="{{t10}}" aria-label="In the Mood for Love" style="background:linear-gradient(170deg,#9c2f2f,#240909 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">In the Mood for Love</div></button><button class="po {{p11}}" onClick="{{t11}}" aria-label="Andor" style="background:linear-gradient(170deg,#5b5548,#161410 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Andor</div></button><button class="po {{p12}}" onClick="{{t12}}" aria-label="Whiplash" style="background:linear-gradient(170deg,#a0782f,#261b08 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Whiplash</div></button><button class="po {{p13}}" onClick="{{t13}}" aria-label="Normal People" style="background:linear-gradient(170deg,#5f7a8c,#141b20 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Normal People</div></button><button class="po {{p14}}" onClick="{{t14}}" aria-label="Mad Max: Fury Road" style="background:linear-gradient(170deg,#c4682d,#2e1608 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Mad Max: Fury Road</div></button><button class="po {{p15}}" onClick="{{t15}}" aria-label="Shogun" style="background:linear-gradient(170deg,#7a3a2a,#1c0d08 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Shogun</div></button></div>
+ </div>
+</sc-if>
+
+<sc-if value="{{st6}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Who else watches?</h2></div>
+ <div class="sub">Optional. Everyone gets their own Continue watching, ratings and picks. You can add people later from the profile menu.</div>
+ <div class="mt">
+  <div class="profs">
+   <div class="pf"><div class="pav" style="background:#3a2f22;color:#F5A524">{{adminInitial}}<span class="badge">Admin</span></div><div class="pn">{{adminName}}</div><div class="pr">You</div></div>
+   <sc-for list="{{profiles}}" as="p" hint-placeholder-count="0">
+    <div class="pf"><div class="pav" style="background:{{p.bg}};color:{{p.fg}}">{{p.initial}}<sc-if value="{{p.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge">{{p.kind}}</span></sc-if></div><div class="pn">{{p.name}}</div><div class="pr">{{p.kindLong}}</div></div>
+   </sc-for>
+   <sc-if value="{{canAdd}}" hint-placeholder-val="{{ true }}"><div class="pf"><button class="padd" onClick="{{openForm}}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add profile</button></div></sc-if>
+  </div>
+  <sc-if value="{{formOpen}}" hint-placeholder-val="{{ false }}">
+   <div class="pan pform">
+    <div class="prev" style="width:120px;height:120px;font-size:40px;background:{{fBg}};color:{{fFg}}">{{fInitial}}</div>
+    <div>
+     <div class="frow"><label class="fld" style="flex:1;margin:0"><span class="lbl">Name</span><input class="in" value="{{fName}}" onChange="{{setFName}}" placeholder="Who is this?"></label>
+      <div class="fld" style="width:380px;margin:0"><span class="lbl">Type</span><div class="seg3"><button class="{{k0}}" onClick="{{pk0}}">Normal</button><button class="{{k1}}" onClick="{{pk1}}">Kids</button><button class="{{k2}}" onClick="{{pk2}}">Guest</button></div></div></div>
+     <div class="tdesc" style="min-height:0;text-align:right">{{kDesc}}</div>
+     <div class="frow" style="align-items:center;margin-top:14px"><div class="sws">
+      <sc-for list="{{swatches}}" as="c" hint-placeholder-count="6"><button class="swc {{c.cls}}" style="background:{{c.bg}}" onClick="{{c.pick}}" aria-label="{{c.label}}"></button></sc-for>
+     </div><div style="flex:1"></div><button class="bghost" style="height:40px" onClick="{{closeForm}}">Cancel</button><button class="bsm" onClick="{{addProfile}}">Add profile</button></div>
+    </div>
+   </div>
+  </sc-if>
+ </div>
+</sc-if>
+
+<sc-if value="{{st7}}" hint-placeholder-val="{{ false }}">
+ <div class="sh"><div class="dot"></div><h2>Flux is ready</h2></div>
+ <div class="sub">Here's what's set up. Your library fills in while you browse.</div>
+ <div class="ready mt">
+  <div>
+   <div class="sum">
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{libSummary}}<span>Auto-organize waits until you let Flux take over</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{appSummary}}<span>{{appSub}}</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{metaSummary}}<span>{{metaSub}}</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{profSummary}}<span>{{tasteSub}}</span></div></div>
+   </div>
+   <div class="scan"><div class="t">Scanning your library<span>1,208 of 2,302 files</span></div><div class="pbar"><i style="width:52%"></i></div></div>
+  </div>
+  <div class="note"><h3>Whenever you want</h3><p>These are optional and live in Settings.</p>
+   <ul class="later"><li>Download sources <span>Add your own</span></li><li>AI picks <span>Off</span></li><li>Remote access <span>Tailscale</span></li><li>Accent colour <span>Amber</span></li><li>Nightly backup <span>04:00, keeps 5</span></li></ul></div>
+ </div>
+</sc-if>
+</div>
+
+<div class="foot">
+ <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button class="bghost" onClick="{{back}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back</button></sc-if>
+ <sc-if value="{{noBack}}" hint-placeholder-val="{{ true }}"><div class="spacer"></div></sc-if>
+ <div class="hint">{{hint}}</div>
+ <sc-if value="{{showSkip}}" hint-placeholder-val="{{ false }}"><button class="bghost" onClick="{{next}}">Skip for now</button></sc-if>
+ <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}"><button class="bpri {{nextCls}}" onClick="{{next}}">{{nextLabel}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></sc-if>
+ <sc-if value="{{isLast}}" hint-placeholder-val="{{ false }}"><a class="bpri" href="index.html">Go to Home<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></sc-if>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this._fit = () => this.setState({ z: Math.min(window.innerWidth / 1600, window.innerHeight / 1000) });
+    window.addEventListener('resize', this._fit);
+    this._fit();
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this._fit); }
+  renderVals() {
+    const s = this.state || {};
+    const set = (o) => this.setState(o);
+    const step = s.step || 0;
+    const WM = ['Welcome', 'Admin', 'Media', 'Move in', 'Posters', 'Taste', 'Who', 'Ready'];
+    const HINT = ['', '', 'You can add or change libraries anytime in Settings', 'You can also do this later from Settings', '', '', 'Kids profiles only see what you allow', ''];
+    const restore = s.mode === 'restore';
+    const libs = [s.l0 !== false, s.l1 !== false, !!s.l2];
+    const apps = [!!s.a0, !!s.a1, !!s.a2, !!s.a3];
+    const POSTERS = 16;
+    const picks = s.picks || [0, 2, 7];
+    const pw = s.aPw == null ? 'flux-at-home-2026' : s.aPw;
+    const strength = Math.min(4, Math.floor(pw.length / 4));
+    const name = s.aName == null ? 'Filipe' : s.aName;
+    const profiles = s.profiles || [];
+    const COLS = [['#3a2f22', '#F5A524', 'Amber'], ['#2b3a3f', '#7fd0e0', 'Teal'], ['#3a2234', '#f09ad8', 'Pink'], ['#25323a', '#9cc0ff', 'Blue'], ['#2f3a24', '#b8e07a', 'Green'], ['#3a2a24', '#ff9a7a', 'Coral']];
+    const fc = s.fColor == null ? 1 : s.fColor;
+    const kind = s.fKind || 0;
+    const KINDS = ['Normal', 'Kids', 'Guest'];
+    const KDESC = ['Their own history, ratings and picks. They can ask you for titles.', 'Only titles rated for kids, a simpler Home, and no Server or Settings.', 'Watches without saving history or ratings. Good for visitors.'];
+    const fName = s.fName || '';
+    const goto = (n) => set({ step: Math.max(0, Math.min(7, n)) });
+    const v = {
+      z: s.z || 0.9, rootCls: '', wm: WM[step], hint: HINT[step],
+      stepLabel: step === 0 ? 'Setup' : 'Step ' + step + ' of 7',
+      showBack: step > 0, noBack: step === 0,
+      showSkip: step === 4 || step === 5 || step === 6,
+      notLast: step < 7, isLast: step === 7,
+      nextLabel: step === 0 ? (restore ? 'Choose backup' : 'Get started') : 'Continue',
+      nextCls: (step === 1 && (!name || pw.length < 10)) ? 'off' : '',
+      next: () => { if (step === 1 && (!name || pw.length < 10)) return; if (step === 0 && restore) return; goto(step + 1); },
+      back: () => goto(step - 1),
+      freshSel: restore ? '' : 'sel', restoreSel: restore ? 'sel' : '',
+      pickFresh: () => set({ mode: 'fresh' }), pickRestore: () => set({ mode: 'restore' }),
+      aName: name, aUser: s.aUser == null ? 'filipe' : s.aUser, aPw: pw,
+      setAName: (e) => set({ aName: e.target.value }), setAUser: (e) => set({ aUser: e.target.value }), setAPw: (e) => set({ aPw: e.target.value }),
+      pwText: pw.length < 10 ? 'Too short, use at least 10 characters' : (strength >= 4 ? 'Strong password' : 'Good, a little longer is better'),
+      twoFa: s.twoFa === false ? '' : 'on', toggle2fa: () => set({ twoFa: s.twoFa === false }),
+      libCount: libs.filter(Boolean).length + 1,
+      tmdb: s.tmdb || '', setTmdb: (e) => set({ tmdb: e.target.value, tested: false }),
+      testKey: () => set({ tested: true }),
+      picked: picks.length,
+      profiles: profiles.map((p) => ({ ...p, initial: (p.name || '?').charAt(0).toUpperCase(), hasBadge: p.kind !== 'Normal', kindLong: p.kind === 'Normal' ? 'Profile' : p.kind + ' profile' })),
+      canAdd: profiles.length < 4 && !s.formOpen,
+      formOpen: !!s.formOpen,
+      openForm: () => set({ formOpen: true, fName: '', fKind: 0, fColor: (profiles.length + 1) % 6 }),
+      closeForm: () => set({ formOpen: false }),
+      setFName: (e) => set({ fName: e.target.value }),
+      fBg: COLS[fc][0], fFg: COLS[fc][1], fInitial: (fName || '?').charAt(0).toUpperCase(), fName: fName,
+      kDesc: KDESC[kind],
+      swatches: COLS.map((c, i) => ({ bg: c[1], label: c[2], cls: i === fc ? 'on' : '', pick: () => set({ fColor: i }) })),
+      addProfile: () => { if (!fName.trim()) return; set({ profiles: profiles.concat([{ name: fName.trim(), kind: KINDS[kind], bg: COLS[fc][0], fg: COLS[fc][1] }]), formOpen: false }); },
+      adminName: name || 'You', adminInitial: (name || 'Y').charAt(0).toUpperCase(),
+    };
+    for (let i = 0; i < 8; i++) v['st' + i] = step === i;
+    for (let i = 0; i < 7; i++) v['s' + i] = i < step - 1 ? 'done' : (i === step - 1 ? 'cur' : '');
+    for (let i = 0; i < 4; i++) v['m' + i] = i < strength && pw.length >= 10 ? 'on' : '';
+    for (let i = 0; i < 3; i++) { v['l' + i] = libs[i] ? 'on' : ''; v['tl' + i] = ((k, cur) => () => set({ ['l' + k]: !cur }))(i, libs[i]); }
+    for (let i = 0; i < 4; i++) { v['a' + i] = apps[i] ? 'sel on' : ''; v['ta' + i] = ((k, cur) => () => set({ ['a' + k]: !cur }))(i, apps[i]); }
+    for (let i = 0; i < POSTERS; i++) {
+      const on = picks.indexOf(i) >= 0;
+      v['p' + i] = on ? 'sel' : (picks.length >= 10 ? 'dim' : '');
+      v['t' + i] = ((k, sel) => () => set({ picks: sel ? picks.filter((x) => x !== k) : (picks.length >= 10 ? picks : picks.concat([k])) }))(i, on);
+    }
+    for (let i = 0; i < 3; i++) { v['k' + i] = i === kind ? 'on' : ''; v['pk' + i] = ((k) => () => set({ fKind: k }))(i); }
+    const keyOk = !!(s.tested && (s.tmdb || '').trim().length >= 16);
+    v.keyOk = keyOk;
+    v.resCls = keyOk ? 'good' : '';
+    v.resText = !s.tested ? 'Paste a key, then press Test' : (keyOk ? 'Working: found "Dune: Part Two"' : 'That key didn\'t work. Check you copied the API Key, not the Read Access Token.');
+    const nl = libs.filter(Boolean).length;
+    v.libSummary = nl + (nl === 1 ? ' library' : ' libraries') + ': ' + [libs[0] ? '412 films' : null, libs[1] ? '38 shows' : null, libs[2] ? '9 anime shows' : null].filter(Boolean).join(', ');
+    const an = ['Jellyfin', 'Radarr', 'Sonarr', 'qBittorrent'].filter((x, i) => apps[i]);
+    v.appSummary = an.length ? 'Brought over from ' + an.join(', ') : 'Starting without other apps';
+    v.appSub = apps[0] ? '1,204 watched and 3 users' + (apps[1] ? ', 27 on your wishlist' : '') : (apps[1] ? '27 on your wishlist' : 'You can import later from Settings');
+    v.metaSummary = keyOk ? 'TMDB connected' : 'Free open data for posters and cast';
+    v.metaSub = keyOk ? 'Posters, trailers and cast' : 'Add a TMDB key anytime in Settings';
+    v.profSummary = (profiles.length + 1) + (profiles.length ? ' profiles' : ' profile') + ': ' + [name || 'You'].concat(profiles.map((p) => p.name)).join(', ');
+    v.tasteSub = picks.length ? picks.length + ' favourites picked to shape your Home' : 'Home learns as you rate';
+    return v;
+  }
+}
+</script>
+</body>
+</html>
