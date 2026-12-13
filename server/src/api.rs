@@ -26,6 +26,7 @@ pub struct State {
     pub config_dir: PathBuf,
     /// For testing download sources (user-supplied addresses).
     pub http: reqwest::Client,
+    pub started: std::time::Instant,
 }
 
 impl State {
@@ -40,6 +41,7 @@ impl State {
             roots: vec![std::env::temp_dir()],
             config_dir: std::env::temp_dir(),
             http: crate::sources::client(),
+            started: std::time::Instant::now(),
         }
     }
 }
@@ -47,6 +49,7 @@ impl State {
 pub fn routes(state: State) -> Router {
     Router::new()
         .route("/api/status", get(status))
+        .route("/api/system", get(system))
         .route("/api/libraries", get(libraries).post(add_library))
         .route("/api/libraries/{id}", axum::routing::delete(remove_library))
         .route("/api/scan", post(scan_now))
@@ -81,6 +84,26 @@ async fn status(St(s): St<State>) -> Json<Value> {
         "tmdb": s.db.setting("tmdb_key").is_some(),
         "setup_done": s.db.setting("setup_done").is_some(),
         "version": env!("CARGO_PKG_VERSION"),
+    }))
+}
+
+/// Live machine details for the Server page.
+async fn system(St(s): St<State>) -> Json<Value> {
+    let libs = s.db.library_bytes();
+    let cfg = s.config_dir.clone();
+    let (disks, live) = tokio::task::spawn_blocking(move || (crate::system::disks(&libs, &cfg), crate::system::live()))
+        .await
+        .unwrap_or_default();
+    let (sources, sources_on) = s.db.source_count();
+    let db_size = std::fs::metadata(s.config_dir.join("flux.db")).map(|m| m.len()).unwrap_or(0);
+    Json(json!({
+        "disks": disks,
+        "live": live,
+        "uptime": s.started.elapsed().as_secs(),
+        "db_size": db_size,
+        "sources": sources,
+        "sources_on": sources_on,
+        "logs": crate::system::log_lines(),
     }))
 }
 

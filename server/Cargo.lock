@@ -204,6 +204,7 @@ name = "flux-server"
 version = "0.1.0"
 dependencies = [
  "axum",
+ "libc",
  "regex",
  "reqwest",
  "rusqlite",

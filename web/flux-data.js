@@ -81,6 +81,8 @@
   function nice(n) { return Number(n).toLocaleString('en'); }
   function day(ts) { return ts ? new Date(ts * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   function airday(s) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
+  // Long titles get a smaller headline instead of being cut off.
+  function tsize(title) { var n = (title || '').length; return n > 40 ? 'txl' : n > 24 ? 'tl' : ''; }
   function href(t) { return (t.kind === 'show' ? 'series.html' : 'film.html') + '?id=' + t.id; }
   function metaLine(t) {
     if (t.kind === 'show') return [t.year, t.seasons ? plural(t.seasons, 'season', 'seasons') : '', plural(t.episodes, 'episode', 'episodes')].filter(Boolean).join(' · ');
@@ -90,6 +92,16 @@
     return {
       id: t.id, title: t.title, href: href(t), bg: art(t.poster, t.title), noart: !t.poster,
       meta: metaLine(t), year: t.year || '', rating: t.rating ? t.rating.toFixed(1) : ''
+    };
+  }
+
+  // A row of cards scrolls one full page of whole cards per arrow click.
+  function pageRow(dir) {
+    return function (e) {
+      var c = e.currentTarget.closest('[data-row]').querySelector('.rowx');
+      var cs = getComputedStyle(c);
+      var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      c.scrollBy({ left: dir * (c.clientWidth - pad + (parseFloat(cs.columnGap) || 0)), behavior: 'smooth' });
     };
   }
 
@@ -216,7 +228,7 @@
     var h = pool[S.heroAt % pool.length] || {};
     d.hero = {
       bg: art(h.backdrop || h.poster, h.title) + (h.backdrop ? '' : ';filter:blur(28px) brightness(.55);transform:scale(1.15)'),
-      title: h.title, href: href(h),
+      title: h.title, tcls: tsize(h.title), href: href(h),
       kick: h.kind === 'show' ? 'Series in your library' : 'Film in your library',
       meta: [h.year, (h.genres || []).slice(0, 3).join(' · '), h.rating ? '★ ' + h.rating.toFixed(1) : ''].filter(Boolean).join('  ·  '),
       desc: h.overview || ''
@@ -230,8 +242,7 @@
     if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30) });
     if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30) });
     d.rows = rows.map(function (r) {
-      function scroll(dir) { return function (e) { var c = e.currentTarget.closest('.wsec').querySelector('.cards'); c.scrollBy({ left: dir * 980, behavior: 'smooth' }); }; }
-      return { wm: r.wm, title: r.title, sub: r.sub, items: r.items.map(card), left: scroll(-1), right: scroll(1) };
+      return { wm: r.wm, title: r.title, sub: r.sub, items: r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
     });
     return d;
   };
@@ -441,8 +452,12 @@
     var st = S.status, d = {};
     var libs = st ? st.libraries : [];
     var w = st ? st.work : { phase: 'idle' };
+    var sy = S.sys;
     d.noFolders = !!st && !libs.length;
-    d.needsCount = d.noFolders ? '2 things to finish setting up' : '1 thing to finish setting up';
+    var needs = (d.noFolders ? 1 : 0) + (sy && !sy.sources ? 1 : 0);
+    d.needsCount = needs ? plural(needs, 'thing', 'things') + ' to finish setting up' : 'All set';
+    d.allSet = !!sy && !needs;
+    d.sys = sysVals(sy, st);
     d.metaNote = 'TVmaze, Wikidata' + (st && st.tmdb ? ', TMDB (your key)' : '');
     if (!st) { d.jobTitle = 'Library'; d.jobText = 'Checking…'; }
     else if (!libs.length) { d.jobTitle = 'First library scan'; d.jobText = 'Waiting for a media folder.'; d.jobBtn = true; }
@@ -458,11 +473,90 @@
     return d;
   };
 
+  // ---------- server page: live machine details ----------
+  var HIST = { cpu: [], mem: [], rx: [], tx: [] };
+  function loadSys() {
+    return api('/api/system').then(function (v) {
+      var l = v.live;
+      function push(k, x) { HIST[k].push(x || 0); if (HIST[k].length > 13) HIST[k].shift(); }
+      push('cpu', l.cpu.percent);
+      push('mem', l.memory.total ? 100 * l.memory.used / l.memory.total : 0);
+      push('rx', l.net.rx_bits); push('tx', l.net.tx_bits);
+      set({ sys: v });
+    }).catch(function () { });
+  }
+  function spark(list, max) {
+    if (!list.length) return { line: '', area: '' };
+    var m = max || Math.max.apply(null, list.concat([1]));
+    var pts = list.length === 1 ? [list[0], list[0]] : list;
+    var step = 400 / (pts.length - 1);
+    var line = pts.map(function (x, i) { return (i ? 'L' : 'M') + (i * step).toFixed(1) + ' ' + (66 - 56 * Math.min(1, x / m)).toFixed(1); }).join(' ');
+    return { line: line, area: line + ' L400 72 L0 72 Z' };
+  }
+  function gb(b) { return b ? (b / 1073741824).toFixed(1) : '0'; }
+  function mbit(b) { var m = (b || 0) / 1e6; return m >= 10 ? Math.round(m) : m.toFixed(1); }
+  function since(sec) {
+    var m = Math.floor(sec / 60), h = Math.floor(m / 60), dd = Math.floor(h / 24);
+    return dd ? plural(dd, 'day', 'days') : h ? plural(h, 'hour', 'hours') : m ? plural(m, 'minute', 'minutes') : 'less than a minute';
+  }
+  function sysVals(v, st) {
+    if (!v) return { liveSub: 'Reading…', cpu: '–', mem: '–', rx: '–', tx: '–', gpu: '–', diskSub: 'Reading…', disks: [], svcs: [], logs: [] };
+    var l = v.live, o = {};
+    o.noSources = !v.sources;
+    o.liveSub = 'Live, last minute';
+    o.cpuLab = 'CPU' + (l.cpu.name ? ' · ' + l.cpu.name : '');
+    o.cpu = Math.round(l.cpu.percent);
+    o.cpuNote = plural(l.cpu.cores, 'core', 'cores') + (l.cpu.temp ? ' · ' + Math.round(l.cpu.temp) + ' °C' : '');
+    var c = spark(HIST.cpu, 100); o.cpuLine = c.line; o.cpuArea = c.area;
+    o.mem = gb(l.memory.used); o.memOf = 'of ' + Math.round((l.memory.total || 0) / 1073741824) + ' GB';
+    o.memNote = l.memory.flux ? 'Flux uses ' + size(l.memory.flux) : '';
+    var m = spark(HIST.mem, 100); o.memLine = m.line; o.memArea = m.area;
+    o.gpu = l.gpu ? 'Shared with Flux' : 'Not shared';
+    o.gpuNote = l.gpu ? 'Flux can use it for transcoding once playback arrives.' : 'Flux plays files as they are. Transcoding comes later.';
+    o.rx = mbit(l.net.rx_bits); o.tx = mbit(l.net.tx_bits);
+    var top = Math.max.apply(null, HIST.rx.concat(HIST.tx, [1]));
+    var r = spark(HIST.rx, top), t = spark(HIST.tx, top);
+    o.rxLine = r.line; o.rxArea = r.area; o.txLine = t.line;
+
+    var disks = v.disks || [];
+    var free = disks.reduce(function (a, k) { return a + k.free; }, 0);
+    var media = disks.reduce(function (a, k) { return a + k.media; }, 0);
+    o.diskSub = disks.length ? plural(disks.length, 'drive', 'drives') + ' Flux can see, ' + size(free) + ' free' + (media ? ' · ' + size(media) + ' of films and TV' : '') : 'Reading…';
+    o.hasDisks = disks.length > 0;
+    o.noDisks = disks.length ? '' : 'Flux can\'t read the size of its drives.';
+    o.disks = disks.map(function (k) {
+      var used = Math.max(0, k.total - k.free);
+      var mp = k.total ? 100 * Math.min(k.media, used) / k.total : 0;
+      var op = k.total ? Math.max(0, 100 * used / k.total - mp) : 0;
+      var what = k.libraries.length ? k.libraries.join(', ') : '';
+      if (k.flux_data) what = what ? what + ' · Flux settings' : 'Flux settings and database';
+      return { name: k.mount, note: what, media: mp.toFixed(2), other: op.toFixed(2), free: size(k.free) || '0 B', total: size(k.total) };
+    });
+
+    var tmdb = st && st.tmdb;
+    o.svcs = [
+      { name: 'Flux server', note: 'Version ' + (st ? st.version : '') + ' · up ' + since(v.uptime), dot: 'ok' },
+      { name: 'Database', note: 'SQLite · ' + size(v.db_size), dot: 'ok' },
+      { name: 'Library scanner', note: st && st.work.phase !== 'idle' ? workText() : (st && st.libraries.length ? 'Watching ' + plural(st.libraries.length, 'folder', 'folders') : 'No folders yet'), dot: st && st.libraries.length ? 'ok' : 'warn' },
+      { name: 'Metadata', note: 'TVmaze, Wikidata' + (tmdb ? ', TMDB (your key)' : ''), dot: st && st.work.problem ? 'warn' : 'ok' },
+      { name: 'Download sources', note: v.sources ? v.sources_on + ' of ' + plural(v.sources, 'source', 'sources') + ' on' : 'None added yet', dot: v.sources_on ? 'ok' : 'warn' },
+      { name: 'Downloads', note: 'Coming in a later update', dot: 'off' },
+      { name: 'Playback', note: 'Coming in a later update', dot: 'off' },
+      { name: 'Subtitles', note: 'Coming in a later update', dot: 'off' }
+    ];
+    var logs = (v.logs || []).slice(-60).reverse();
+    o.noLogs = !logs.length;
+    o.logs = logs.map(function (x) {
+      return { at: new Date(x.at * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), area: x.area, text: x.text, cls: x.warn ? 'warn' : '' };
+    });
+    return o;
+  }
+
   function detail() {
     var t = S.title;
     if (!t) return { loading: true };
     if (t.missing) return { missing: true, error: t.error };
-    var d = { ok: true, title: t.title, show: t.kind === 'show' };
+    var d = { ok: true, title: t.title, tcls: tsize(t.title), show: t.kind === 'show' };
     d.heroBg = art(t.backdrop || t.poster, t.title) + (t.backdrop ? '' : ';filter:blur(30px) brightness(.5);transform:scale(1.2)');
     d.poster = art(t.poster, t.title);
     d.noart = !t.poster;
@@ -490,27 +584,42 @@
     d.cred = dirs.length ? (dirs.length > 1 ? 'Directors' : 'Director') : '';
     d.credNames = dirs.join(', ');
     d.people = (t.people || []).filter(function (p) { return p.role !== 'Director' || !d.show; }).map(function (p) {
-      return { name: p.name, role: p.role || '', bg: art(p.photo, p.name), initial: p.photo ? '' : (p.name || '?').charAt(0) };
+      // TVmaze has a picture of the character for many roles: show it first and the actor on hover.
+      var ch = p.character_photo && p.photo && p.character_photo !== p.photo ? art(p.character_photo, p.role) : '';
+      return { name: p.name, role: p.role || '', bg: art(p.photo || p.character_photo, p.name), char: ch, cls: ch ? 'dual' : '', initial: (p.photo || p.character_photo) ? '' : (p.name || '?').charAt(0) };
     });
     d.hasPeople = d.people.length > 0;
-    d.castLeft = function (e) { e.currentTarget.closest('.main2').querySelector('.clip2').scrollBy({ left: -700, behavior: 'smooth' }); };
-    d.castRight = function (e) { e.currentTarget.closest('.main2').querySelector('.clip2').scrollBy({ left: 700, behavior: 'smooth' }); };
+    d.castLeft = pageRow(-1);
+    d.castRight = pageRow(1);
     d.source = t.source === 'tmdb' ? 'Details from TMDB' : t.source === 'tvmaze' ? 'Details from TVmaze' : t.source === 'wikidata' ? 'Details from Wikidata and Wikipedia' : 'Not matched yet';
     d.rematch = function () { api('/api/titles/' + t.id + '/rematch', { method: 'POST' }).then(function () { setTimeout(function () { loadData().then(redraw); }, 4000); }); };
 
-    function fileRows(list) {
-      if (!list.length) return [{ k: 'File', v: 'Not on this server', x: '' }];
-      var f = list[0], dir = f.path.slice(0, f.path.length - f.name.length - 1);
-      var rows = [{ k: 'File', v: f.name, x: size(f.size) }];
-      var q = [f.resolution, f.source].filter(Boolean).join(' · ');
-      if (q) rows.push({ k: 'Quality', v: q, x: '' });
-      if (list.length > 1) rows.push({ k: 'Versions', v: plural(list.length, 'copy', 'copies') + ' on this server', x: list.slice(1).map(function (o) { return size(o.size); }).join(', ') });
-      rows.push({ k: 'Added', v: day(f.added), x: '' });
-      rows.push({ k: 'Location', v: dir, x: '' });
-      return rows;
+    function bitrate(bytes, minutes) {
+      if (!bytes || !minutes) return '';
+      var mbps = bytes * 8 / (minutes * 60) / 1e6;
+      return 'about ' + (mbps >= 10 ? Math.round(mbps) : mbps.toFixed(1)) + ' Mb/s';
+    }
+    function copyCard(list, minutes, missing) {
+      if (!list.length) return { none: missing || 'Not on this server.' };
+      var f = list[0], r = f.release || {};
+      var dir = f.path.slice(0, f.path.length - f.name.length - 1);
+      var facts = [];
+      function add(k, v, x) { if (v) facts.push({ k: k, v: v, x: x || '' }); }
+      add('Quality', f.resolution || 'Unknown', [f.source || r.disc, r.container].filter(Boolean).join(' · '));
+      add('Video', [r.codec, r.bits].filter(Boolean).join(' · ') || '', r.hdr || '');
+      add('Audio', [(r.audio || []).join(' + '), r.channels].filter(Boolean).join(' ') || r.languages || '', (r.audio || []).length || r.channels ? (r.languages || '') : '');
+      add('Subtitles', r.subtitles || '');
+      add('Size', size(f.size), bitrate(f.size, minutes));
+      add('Runtime', minutes ? runtime(minutes) : '');
+      add('Release group', r.group || '');
+      add('Added', day(f.added));
+      return {
+        ok: true, name: f.name, size: size(f.size), dir: dir, facts: facts,
+        more: list.slice(1).map(function (o) { return { name: o.name, note: [o.resolution, size(o.size)].filter(Boolean).join(' · ') }; })
+      };
     }
 
-    if (!d.show) { d.copy = fileRows(files); return d; }
+    if (!d.show) { d.cp = copyCard(files, t.runtime); return d; }
 
     // Episodes, one season at a time.
     var seasons = {};
@@ -526,7 +635,7 @@
     d.seasonOpen = S.open === 'season';
     d.seasonToggle = function () { set({ open: S.open === 'season' ? '' : 'season' }); };
     d.seasons = nums.map(function (n) {
-      return { label: sname(n), note: (seasonsOwned[n] || 0) + ' of ' + seasons[n].length, cls: n === cur ? 'on' : '', go: function () { set({ season: n, ep: 0, open: '' }); } };
+      return { label: sname(n), note: (seasonsOwned[n] || 0) + ' of ' + seasons[n].length, cls: n === cur ? 'on' : '', go: function () { set({ season: n, ep: 0, open: '' }); setTimeout(function () { var r = document.querySelector('.erow2'); if (r) r.scrollLeft = 0; }, 0); } };
     });
     d.eps = list.map(function (e, i) {
       var here = e.files.length > 0;
@@ -541,13 +650,11 @@
         here: here
       };
     });
-    d.prev = function () { set({ ep: Math.max(0, at - 1) }); };
-    d.next = function () { set({ ep: Math.min(list.length - 1, at + 1) }); };
-    // Keep the picked episode near the left, like the approved design.
-    d.shift = list.length > 3 ? -Math.max(0, Math.min(at - 1, list.length - 3)) * 396 : 0;
+    d.prev = pageRow(-1);
+    d.next = pageRow(1);
     var e = list[at];
     d.epTag = e ? 'S' + e.season + ' · E' + e.episode + (e.name ? ' ' + e.name : '') : '';
-    d.copy = e ? fileRows(e.files) : [];
+    d.cp = e ? copyCard(e.files, e.runtime || t.runtime, e.airdate && new Date(e.airdate) > new Date() ? 'This episode airs ' + airday(e.airdate) + '.' : 'This episode isn\'t on this server.') : { none: 'Pick an episode above.' };
     d.hasEps = list.length > 0;
     return d;
   }
@@ -723,6 +830,52 @@
   PAGES.film = detail;
   PAGES.series = detail;
 
+  // ---------- top-bar search (every page) ----------
+  var JUMP = [
+    ['Page', 'Home', 'index.html', 'Ctrl 1'], ['Page', 'Library', 'library.html', 'Ctrl 2'], ['Page', 'Explore', 'explore.html', 'Ctrl 3'],
+    ['Page', 'Wishlist', 'wishlist.html', 'Ctrl 4'], ['Page', 'Server', 'server.html', 'Ctrl 5'], ['Page', 'Settings', 'settings.html', ''],
+    ['Action', 'Switch profile', 'profiles.html', ''], ['Action', 'Run first-time setup', 'setup.html', '']
+  ].map(function (x) { return { kind: x[0], name: x[1], href: x[2], note: x[3] }; });
+  function searchList() {
+    var q = (S.q || '').trim().toLowerCase();
+    var titles = (window.FluxPal || []);
+    if (!q) return JUMP.concat(titles.slice(0, 4));
+    var words = q.split(/\s+/);
+    function hit(r) { var t = (r.name + ' ' + r.kind + ' ' + (r.note || '')).toLowerCase(); return words.every(function (w) { return t.indexOf(w) >= 0; }); }
+    function starts(r) { return r.name.toLowerCase().indexOf(q) === 0 ? 0 : 1; }
+    return titles.filter(hit).sort(function (a, b) { return starts(a) - starts(b); }).concat(JUMP.filter(hit)).slice(0, 10);
+  }
+  function searchVals() {
+    var on = S.open === 'search';
+    var list = on ? searchList() : [];
+    var at = Math.min(S.qAt || 0, Math.max(0, list.length - 1));
+    return {
+      text: S.q || '', on: on, none: on && !list.length,
+      res: list.map(function (r, i) { return { kind: r.kind, name: r.name, note: r.note || '', href: r.href, cls: i === at ? 'on' : '' }; }),
+      show: function () { if (!on) set({ open: 'search', qAt: 0 }); },
+      type: function (e) { S.q = e.target.value; set({ open: 'search', qAt: 0 }); },
+      key: function (e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          var n = searchList().length;
+          if (n) set({ open: 'search', qAt: ((S.qAt || 0) + (e.key === 'ArrowDown' ? 1 : n - 1)) % n });
+        } else if (e.key === 'Enter') {
+          var r = searchList()[at];
+          if (r) location.href = r.href;
+        } else if (e.key === 'Escape') {
+          e.target.blur(); set({ open: '', q: '', qAt: 0 });
+        }
+      }
+    };
+  }
+  function focusSearch(e) {
+    var box = document.querySelector('.search .sq');
+    if (!box) return;
+    if (e) e.preventDefault();
+    box.focus(); box.select();
+    set({ open: 'search', qAt: 0 });
+  }
+
   // ---------- hooks for flux-ui.js ----------
   window.FluxPage = {
     mount: function (r) {
@@ -730,6 +883,7 @@
       loadData().then(redraw).catch(function () { });
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
+      if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       if (page === 'index') setInterval(function () {
         if (Date.now() - S.heroHover < 1500) return;
         S.heroAt++; redraw();
@@ -737,10 +891,17 @@
       document.addEventListener('click', function (e) {
         if (S.open && !e.target.closest('.dmenu') && !e.target.closest('[data-dd]')) set({ open: '' });
       });
+      document.addEventListener('keydown', function (e) {
+        var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '');
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) focusSearch(e);
+        else if (e.key === '/' && !typing) focusSearch(e);
+      });
     },
     vals: function () {
       var f = PAGES[page];
-      return f ? f() : {};
+      var d = f ? f() : {};
+      d.q = searchVals();
+      return d;
     }
   };
 })();

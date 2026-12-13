@@ -467,6 +467,18 @@ html.flight .wdash,html.flight .nobody{box-shadow:inset 0 0 0 1.5px #E0DED8}
 html.flight .tline .ln{background:#E0DED8}
 html.flight .tline .mo:after{background:#F6F5F2;box-shadow:inset 0 0 0 1.5px #C9C6BF}
 html.flight .fi{stroke:#5E6268}
+/* top-bar search: type straight into the box (flux-data.js) */
+.search{cursor:text}
+.search .sq{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--lfF2F2F2,#F2F2F2);font:inherit;padding:0;-webkit-appearance:none;appearance:none}
+.search .sq::placeholder{color:var(--lf9A9DA3,#9A9DA3);opacity:1}
+.search .sq::-webkit-search-cancel-button{display:none}
+.search:focus-within{border-color:rgba(245,165,36,.55)!important}
+.search .dpal{top:calc(100% + 8px);padding:6px;max-height:480px;overflow:auto}
+.dpal .pi.on{background:var(--lb24272C,#24272C)}
+.dpal .pi .pn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpal .pi small{flex:none}
+.dpal .dmh{padding:10px;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
+
 /* live data (flux-data.js) */
 .scr{height:auto!important;min-height:100vh;padding-bottom:140px;display:flow-root}
 .page{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:290px 64px 0}
@@ -508,6 +520,10 @@ html.flight .fi{stroke:#5E6268}
 .explore0 h3{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
 .explore0 p{margin-top:14px;font-size:16px;line-height:1.55;color:var(--lfC9CBD0,#C9CBD0);max-width:620px}
 .explore0 .lbtns{margin-top:28px}
+/* every poster the same size, whatever shape the artwork is */
+.page:not(.on) .grid{grid-template-columns:repeat(7,minmax(0,1fr))}
+.lc{min-width:0}
+.page:not(.on) .lc .pst{height:auto!important;aspect-ratio:2/3;background-size:cover!important;background-position:center!important}
 
 </style>
 </helmet>
@@ -518,7 +534,7 @@ html.flight .fi{stroke:#5E6268}
 </defs></svg>
 <div class="top {{topCls}} {{topClear}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
 <nav class="tabs"><a href="index.html">Home</a><a href="library.html">Library</a><a class="on" href="explore.html">Explore</a><a href="wishlist.html">Wishlist</a></nav>
-<div class="search"><button class="hx" onClick="{{h.p1}}" aria-label="Search"></button><sc-if value="{{u.p1o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dpal"><input placeholder="Search titles, people or pages" value="{{u.p1q}}" onChange="{{h.p1Q}}"><sc-for list="{{u.p1res}}" as="r" hint-placeholder-count="6"><a class="pi" href="{{r.href}}"><span class="pk">{{r.kind}}</span>{{r.name}}<small>{{r.note}}</small></a></sc-for><sc-if value="{{u.p1none}}" hint-placeholder-val="{{ false }}"><div class="dmh">Nothing on this server matches. Try Explore to find something new.</div></sc-if></div></sc-if><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>Search or jump anywhere<span class="kbd">Ctrl K</span></div>
+<div class="search" data-dd="1"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg><input class="sq" type="search" placeholder="Search or jump anywhere" aria-label="Search titles and pages" autocomplete="off" spellcheck="false" value="{{d.q.text}}" onChange="{{d.q.type}}" onClick="{{d.q.show}}" onKeyDown="{{d.q.key}}"><span class="kbd">Ctrl K</span><sc-if value="{{d.q.on}}"><div class="dmenu dpal"><sc-for list="{{d.q.res}}" as="r"><a class="pi {{r.cls}}" href="{{r.href}}"><span class="pk">{{r.kind}}</span><span class="pn">{{r.name}}</span><small>{{r.note}}</small></a></sc-for><sc-if value="{{d.q.none}}"><div class="dmh">Nothing on this server matches “{{d.q.text}}”.</div></sc-if></div></sc-if></div>
 <div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div>
 <div class="ib"><button class="hx" onClick="{{h.m2}}" aria-label="Switch light or dark mode"></button><sc-if value="{{u.m2}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></sc-if><sc-if value="{{u.m2n}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if></div>
 <div class="av"><button class="hx" onClick="{{h.d3}}" aria-label="Account menu"></button>F</div></div>

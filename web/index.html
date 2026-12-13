@@ -352,20 +352,31 @@ html.flight .wdash,html.flight .nobody{box-shadow:inset 0 0 0 1.5px #E0DED8}
 html.flight .tline .ln{background:#E0DED8}
 html.flight .tline .mo:after{background:#F6F5F2;box-shadow:inset 0 0 0 1.5px #C9C6BF}
 html.flight .fi{stroke:#5E6268}
+/* top-bar search: type straight into the box (flux-data.js) */
+.search{cursor:text}
+.search .sq{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--lfF2F2F2,#F2F2F2);font:inherit;padding:0;-webkit-appearance:none;appearance:none}
+.search .sq::placeholder{color:var(--lf9A9DA3,#9A9DA3);opacity:1}
+.search .sq::-webkit-search-cancel-button{display:none}
+.search:focus-within{border-color:rgba(245,165,36,.55)!important}
+.search .dpal{top:calc(100% + 8px);padding:6px;max-height:480px;overflow:auto}
+.dpal .pi.on{background:var(--lb24272C,#24272C)}
+.dpal .pi .pn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpal .pi small{flex:none}
+.dpal .dmh{padding:10px;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
+
 /* live data (flux-data.js) */
 .scr{height:auto!important;min-height:100vh;padding-bottom:120px;display:flow-root}
 .found .fb{flex:none}
 .ferr{font-size:14px;color:#FF8A73;padding:4px 4px 10px}
 .fxt .hdesc{width:560px}
 .hreal .himg{position:absolute;inset:0;background-size:cover;background-position:center 20%;transition:background-image .6s}
-.hrt{top:300px;width:720px}
+.hrt{position:relative!important;top:auto!important;left:auto!important;margin-left:64px;padding-top:250px;width:720px}
 .hrt .htitle{font-size:84px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hmeta{font-size:16px;color:var(--lfC9CBD0,#C9CBD0)}
 .hrt .hdesc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.rows{position:relative;z-index:3;margin:700px 0 0 64px}
+.rows{position:relative;z-index:3;margin:88px 64px 0}
 .rows .wsec:first-child{margin-top:0}
 .rows .wsec{margin-top:96px}
-.rows .cards{overflow-x:auto;scrollbar-width:none;padding-right:64px;scroll-padding-left:0}
 .rows .cards::-webkit-scrollbar{display:none}
 .rows .nav2 div:first-child svg{stroke:var(--lfF2F2F2,#F2F2F2)}
 .wc .cm .mt{color:var(--lf9A9DA3,#9A9DA3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -374,6 +385,24 @@ html.flight .fi{stroke:#5E6268}
 .hwork{margin-top:22px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0);display:flex;align-items:center;gap:10px}
 .hwork i{width:8px;height:8px;border-radius:50%;background:#F5A524;animation:hw 1.4s ease-in-out infinite}
 @keyframes hw{50%{opacity:.3}}
+/* hero: taller art that melts into the page, text in the flow so long titles push the rows down */
+.hreal{height:900px!important}
+.hreal .himg{background-position:center 25%}
+.hreal .fadeB{background:linear-gradient(180deg,rgba(14,15,17,.55) 0%,rgba(14,15,17,0) 14%,rgba(14,15,17,0) 40%,rgba(14,15,17,.35) 58%,rgba(14,15,17,.75) 74%,rgba(14,15,17,.94) 88%,#0E0F11 100%)}
+html.flight .hreal .fadeB{background:linear-gradient(180deg,rgba(246,245,242,.55) 0%,rgba(246,245,242,0) 14%,rgba(246,245,242,0) 40%,rgba(246,245,242,.35) 58%,rgba(246,245,242,.75) 74%,rgba(246,245,242,.94) 88%,#F6F5F2 100%)}
+.hrt .htitle{line-height:1}
+/* rows: whole cards only, the arrows move a full page */
+.rows .wm{left:50%;transform:translateX(-50%)}
+.rows .nav2{right:0}
+.rows .cards{--n:6;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--n) - 1) * 16px) / var(--n));gap:16px;overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:8px;margin-left:-8px;margin-right:-8px!important;scrollbar-width:none}
+.rows .cards::-webkit-scrollbar{display:none}
+@media (min-width:1300px){.rows .cards{--n:7}}
+@media (min-width:1500px){.rows .cards{--n:8}}
+.rows .cards>.wc{width:auto!important;flex:none!important;min-width:0;scroll-snap-align:start;transition:transform .18s ease}
+.rows .cards>.wc:hover{transform:translateY(-4px)}
+.rows .wc .pst{height:auto;aspect-ratio:2/3}
+.hrt .htitle.tl{font-size:64px}
+.hrt .htitle.txl{font-size:52px}
 
 </style>
 </helmet>
@@ -406,7 +435,7 @@ html.flight .fi{stroke:#5E6268}
 <div class="hero hreal" onMouseMove="{{d.heroMove}}"><div class="himg" style="{{d.hero.bg}}"></div><div class="fadeL"></div><div class="fadeB"></div><a class="hit" href="{{d.hero.href}}" aria-label="Open {{d.hero.title}}"></a></div>
 <div class="fxt hrt" onMouseMove="{{d.heroMove}}">
  <div class="kick">{{d.hero.kick}}</div>
- <div class="htitle">{{d.hero.title}}</div>
+ <div class="htitle {{d.hero.tcls}}">{{d.hero.title}}</div>
  <div class="hmeta">{{d.hero.meta}}</div>
  <div class="hdesc">{{d.hero.desc}}</div>
  <div class="hbtn">
@@ -418,7 +447,7 @@ html.flight .fi{stroke:#5E6268}
 </sc-if>
 <div class="top {{topCls}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
 <nav class="tabs"><a class="on" href="index.html">Home</a><a href="library.html">Library</a><a href="explore.html">Explore</a><a href="wishlist.html">Wishlist</a></nav>
-<div class="search"><button class="hx" onClick="{{h.p19}}" aria-label="Search"></button><sc-if value="{{u.p19o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dpal"><input placeholder="Search titles, people or pages" value="{{u.p19q}}" onChange="{{h.p19Q}}"><sc-for list="{{u.p19res}}" as="r" hint-placeholder-count="6"><a class="pi" href="{{r.href}}"><span class="pk">{{r.kind}}</span>{{r.name}}<small>{{r.note}}</small></a></sc-for><sc-if value="{{u.p19none}}" hint-placeholder-val="{{ false }}"><div class="dmh">Nothing on this server matches. Try Explore to find something new.</div></sc-if></div></sc-if><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>Search or jump anywhere<span class="kbd">Ctrl K</span></div>
+<div class="search" data-dd="1"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg><input class="sq" type="search" placeholder="Search or jump anywhere" aria-label="Search titles and pages" autocomplete="off" spellcheck="false" value="{{d.q.text}}" onChange="{{d.q.type}}" onClick="{{d.q.show}}" onKeyDown="{{d.q.key}}"><span class="kbd">Ctrl K</span><sc-if value="{{d.q.on}}"><div class="dmenu dpal"><sc-for list="{{d.q.res}}" as="r"><a class="pi {{r.cls}}" href="{{r.href}}"><span class="pk">{{r.kind}}</span><span class="pn">{{r.name}}</span><small>{{r.note}}</small></a></sc-for><sc-if value="{{d.q.none}}"><div class="dmh">Nothing on this server matches “{{d.q.text}}”.</div></sc-if></div></sc-if></div>
 <div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div>
 <div class="ib"><button class="hx" onClick="{{h.m20}}" aria-label="Switch light or dark mode"></button><sc-if value="{{u.m20}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></sc-if><sc-if value="{{u.m20n}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if></div>
 <div class="av"><button class="hx" onClick="{{h.d21}}" aria-label="Account menu"></button>F</div></div>
@@ -430,12 +459,12 @@ html.flight .fi{stroke:#5E6268}
 
 
 <sc-if value="{{d.full}}"><div class="rows">
-<sc-for list="{{d.rows}}" as="r"><div class="wsec">
+<sc-for list="{{d.rows}}" as="r"><div class="wsec" data-row="1">
   <div class="wm">{{r.wm}}</div>
   <div class="nav2"><div><button class="hx" onClick="{{r.left}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div><button class="hx" onClick="{{r.right}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div>
   <div class="sh"><div class="dot"></div><h2>{{r.title}}</h2></div>
   <div class="sub">{{r.sub}}</div>
-  <div class="cards"><sc-for list="{{r.items}}" as="t"><div class="wc"><div class="pst" style="{{t.bg}}"><a class="hit" href="{{t.href}}" aria-label="Open {{t.title}}"></a><sc-if value="{{t.noart}}"><div class="ttl" style="color:#F2F2F2">{{t.title}}</div></sc-if></div>
+  <div class="cards rowx"><sc-for list="{{r.items}}" as="t"><div class="wc"><div class="pst" style="{{t.bg}}"><a class="hit" href="{{t.href}}" aria-label="Open {{t.title}}"></a><sc-if value="{{t.noart}}"><div class="ttl" style="color:#F2F2F2">{{t.title}}</div></sc-if></div>
 <div class="ct">{{t.title}}</div>
 <div class="cm"><sc-if value="{{t.rating}}"><span class="s"><svg viewBox="0 0 24 24" fill="#F5A524"><use href="#star"></use></svg>{{t.rating}}</span></sc-if><span class="s mt">{{t.meta}}</span><span class="info"><a class="hx" href="{{t.href}}" aria-label="More info"></a><svg viewBox="0 0 24 24" fill="#9A9DA3"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01" stroke="#1A1C20" stroke-width="2" stroke-linecap="round"></path></svg></span></div></div></sc-for></div>
 </div></sc-for>

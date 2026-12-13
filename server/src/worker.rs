@@ -80,6 +80,7 @@ impl Worker {
     pub async fn run_once(&self) {
         self.scan_all().await;
         self.match_all().await;
+        self.refresh_casts().await;
         self.set(|s| {
             s.phase = "idle";
             s.folder = None;
@@ -143,6 +144,21 @@ impl Worker {
         let (shows, films): (Vec<Pending>, Vec<Pending>) = pending.into_iter().partition(|p| p.kind == "show");
         // Shows and films come from different sites, so both lists run side by side.
         tokio::join!(self.match_list(shows), self.match_list(films));
+    }
+
+    /// One-off: fetch the cast again for shows matched by older versions, so the
+    /// web UI can show the character's picture and the actor's photo on hover.
+    async fn refresh_casts(&self) {
+        for (id, tvmaze) in self.db.shows_needing_cast() {
+            match self.meta.show_cast(tvmaze).await {
+                Ok(Some(people)) if !people.is_empty() => self.db.set_people(id, &people),
+                Ok(_) => {}
+                Err(e) => {
+                    tracing::warn!("could not refresh the cast of show {tvmaze}: {e}");
+                    return;
+                }
+            }
+        }
     }
 
     async fn match_list(&self, list: Vec<Pending>) {
