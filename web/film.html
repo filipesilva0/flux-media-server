@@ -1,0 +1,597 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flux · Cold Harbour</title>
+<link rel="icon" href="/favicon.ico">
+<script src="/flux-ui.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap">
+<style>
+body{margin:0;background:var(--lb0E0F11,#0E0F11)}
+*{box-sizing:border-box;margin:0;padding:0}
+.scr{width:1600px;height:2230px;background:var(--lb0E0F11,#0E0F11);font-family:Inter,sans-serif;color:var(--lfF2F2F2,#F2F2F2);overflow:hidden;position:relative;margin:0 auto}
+svg{display:block}
+.i{width:24px;height:24px;stroke:var(--lfC9CBD0,#C9CBD0);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.rail{position:absolute;z-index:5;left:0;top:0;bottom:0;width:72px;display:flex;flex-direction:column;align-items:center;padding:20px 0;background:linear-gradient(90deg,var(--lb14-15-17-p75,rgba(14,15,17,.75)),var(--lb14-15-17-0,rgba(14,15,17,0)))}
+.logo{width:40px;height:40px;margin-bottom:32px}
+.nav{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.nav.on{background:var(--lb242-242-242-p08,rgba(242,242,242,.08))}
+.rail .sp{flex:1}
+.av{width:32px;height:32px;border-radius:50%;background:var(--lb3A2F22,#3a2f22);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;margin-top:12px}
+/* hero */
+.hero{position:absolute;left:0;right:0;top:0;height:820px;overflow:hidden}
+.sky{position:absolute;inset:0;background:radial-gradient(60% 70% at 72% 30%,#f1cf8e 0%,#c07c3e 16%,#5d3a26 34%,#22222a 58%,#0E0F11 85%)}
+.sea{position:absolute;left:0;right:0;top:50%;bottom:0;background:linear-gradient(#26343c,#0E0F11 70%)}
+.glint{position:absolute;left:52%;width:40%;top:50%;height:22%;background:radial-gradient(50% 100% at 50% 0%,rgba(241,207,142,.45),rgba(241,207,142,0))}
+.fig{position:absolute;left:66%;top:calc(50% - 92px);width:22px;height:92px;background:#0b0d10;border-radius:11px 11px 3px 3px}
+.fadeL{position:absolute;inset:0;background:linear-gradient(90deg,var(--lb14-15-17-p92,rgba(14,15,17,.92)) 0%,var(--lb14-15-17-p6,rgba(14,15,17,.6)) 32%,var(--lb14-15-17-0,rgba(14,15,17,0)) 60%)}
+.fadeB{position:absolute;inset:0;background:linear-gradient(180deg,var(--lb14-15-17-p55,rgba(14,15,17,.55)) 0%,var(--lb14-15-17-0,rgba(14,15,17,0)) 14%,var(--lb14-15-17-0,rgba(14,15,17,0)) 45%,var(--lb14-15-17-p85,rgba(14,15,17,.85)) 78%,var(--lb0E0F11,#0E0F11) 100%)}
+.top{position:absolute;z-index:4;left:0;right:0;top:0;height:80px;padding:0 64px;display:flex;align-items:center;gap:8px;background:linear-gradient(180deg,var(--lb14-15-17-p7,rgba(14,15,17,.7)),var(--lb14-15-17-0,rgba(14,15,17,0)))}
+.top .logo{width:36px;height:36px;margin:0 32px 0 0}
+.tabs{display:flex;gap:28px}
+.tabs a{font-size:16px;color:var(--lf9A9DA3,#9A9DA3);font-weight:400;padding:6px 0;position:relative}
+.tabs a.on{color:var(--lfF2F2F2,#F2F2F2);font-weight:600}
+.tabs a.on:after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;border-radius:1px;background:#F5A524}
+.ib{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.ib .i{width:20px;height:20px}
+.top .av{width:32px;height:32px;border-radius:50%;background:var(--lb3A2F22,#3a2f22);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 0 0 8px}
+.search{margin-left:auto;margin-right:8px;width:300px;height:40px;background:var(--lb14-15-17-p55,rgba(14,15,17,.55));border:1px solid var(--ld242-242-242-p12,rgba(242,242,242,.12));border-radius:10px;display:flex;align-items:center;padding:0 12px;gap:10px;color:var(--lf9A9DA3,#9A9DA3);font-size:14px}
+.search .i{width:18px;height:18px;stroke:var(--lf9A9DA3,#9A9DA3)}
+.kbd{margin-left:auto;font-size:12px;color:var(--lf9A9DA3,#9A9DA3);border:1px solid var(--ld242-242-242-p16,rgba(242,242,242,.16));border-radius:6px;padding:2px 6px}
+.htxt{position:absolute;z-index:3;left:64px;top:250px;width:560px}
+.kick{font-size:14px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--lfC9CBD0,#C9CBD0)}
+.htitle{font-size:84px;font-weight:800;letter-spacing:-.03em;line-height:.95;margin:14px 0 18px}
+.hmeta{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--lfC9CBD0,#C9CBD0)}
+.hmeta .tag{border:1px solid var(--ld242-242-242-p25,rgba(242,242,242,.25));border-radius:6px;padding:2px 6px;font-size:12px}
+.hdesc{font-size:16px;line-height:1.5;color:var(--lfC9CBD0,#C9CBD0);margin-top:16px;width:480px}
+.hbtn{display:flex;gap:12px;margin-top:28px;align-items:center}
+.bplay{height:52px;padding:0 26px 0 20px;border-radius:26px;background:#F5A524;color:#0E0F11;font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px}
+.bplay svg{width:20px;height:20px}
+.bsec{height:52px;padding:0 22px;border-radius:26px;background:var(--lb242-242-242-p14,rgba(242,242,242,.14));font-weight:600;font-size:16px;display:flex;align-items:center;gap:10px}
+.bsec svg{width:18px;height:18px}
+.bround{width:52px;height:52px;border-radius:50%;border:1px solid var(--ld242-242-242-p3,rgba(242,242,242,.3));display:flex;align-items:center;justify-content:center}
+.bround svg{width:20px;height:20px}
+.feat{position:absolute;z-index:3;right:64px;top:470px;display:flex;gap:12px}
+.ft{width:132px;opacity:.55}
+.ft.on{opacity:1}
+.fi{height:74px;border-radius:6px}
+.ft.on .fi{outline:2px solid var(--ld242-242-242-p9,rgba(242,242,242,.9));outline-offset:2px}
+.fn{font-size:12px;color:var(--lfC9CBD0,#C9CBD0);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fl{height:2px;background:var(--lb242-242-242-p2,rgba(242,242,242,.2));margin-top:6px;border-radius:1px}
+.fl i{display:block;width:40%;height:2px;background:#F2F2F2;border-radius:1px}
+.dots{position:absolute;z-index:3;right:48px;top:600px;display:flex;gap:6px}
+.dots i{width:6px;height:6px;border-radius:3px;background:rgba(242,242,242,.3)}
+.dots i.on{width:22px;background:#F2F2F2}
+/* content */
+.content{position:absolute;z-index:3;left:64px;right:0;top:640px}
+.sh{display:flex;align-items:center;gap:10px}
+.dot{width:4px;height:4px;background:#F5A524;border-radius:1px}
+.sh h2{font-size:28px;font-weight:400;letter-spacing:-.01em}
+.sh .ar{width:22px;height:22px;stroke:var(--lfF2F2F2,#F2F2F2)}
+.sub{font-size:12px;color:var(--lf9A9DA3,#9A9DA3);margin:6px 0 0 14px}
+.cwrow{display:flex;gap:16px;margin-top:16px}
+.cw{width:330px;flex:none}
+.cw .fr{position:relative;height:186px;border-radius:10px;overflow:hidden}
+.pp{position:absolute;left:14px;bottom:18px;width:40px;height:40px;border-radius:50%;background:rgba(242,242,242,.92);display:flex;align-items:center;justify-content:center}
+.pp svg{width:16px;height:16px;margin-left:2px}
+.pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(242,242,242,.18)}
+.pb i{display:block;height:4px;background:#F5A524}
+.cw .ct{font-size:16px;font-weight:600;margin-top:12px}
+.cs{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:4px}
+.wsec{position:relative;margin-top:72px}
+.wm{position:absolute;left:24px;top:-36px;font-size:200px;font-weight:800;letter-spacing:-.02em;color:var(--lf1A1B1F,#1A1B1F);line-height:1;white-space:nowrap}
+.wsec .sh,.wsec .sub,.cards{position:relative}
+.nav2{position:absolute;right:64px;top:30px;display:flex;gap:8px}
+.nav2 div{width:40px;height:40px;border-radius:50%;background:var(--lb1A1C20,#1A1C20);display:flex;align-items:center;justify-content:center}
+.nav2 svg{width:18px;height:18px;stroke:var(--lfF2F2F2,#F2F2F2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav2 div:first-child svg{stroke:var(--lf5C6066,#5C6066)}
+.cards{display:flex;gap:16px;margin-top:44px}
+.wc{width:228px;flex:none;background:var(--lb1A1C20,#1A1C20);border-radius:10px;padding:12px 12px 14px}
+.pst{position:relative;height:306px;border-radius:6px;overflow:hidden}
+.ttl{position:absolute;left:14px;right:14px;bottom:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:20px;line-height:1.05}
+.rib{position:absolute;left:12px;top:0;width:36px;height:46px;background:rgba(14,15,17,.7);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);display:flex;justify-content:center;padding-top:10px}
+.rib svg{width:18px;height:18px}
+.wc .ct{font-size:16px;margin-top:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm{display:flex;align-items:center;gap:18px;margin-top:12px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0)}
+.cm .s{display:flex;align-items:center;gap:6px}
+.cm svg{width:17px;height:17px}
+.cm .info{margin-left:auto}
+.trl{margin-top:14px;height:40px;border-radius:6px;background:var(--lb24272C,#24272C);display:flex;align-items:center;gap:12px;padding:0 14px;font-size:14px}
+.trl svg{width:13px;height:13px}
+.sky2{position:absolute;inset:0;background:radial-gradient(40% 50% at 74% 34%,#9fb6c4 0%,#4d6878 22%,#1d2a33 50%,var(--lb0E0F11,#0E0F11) 82%)}
+.hb{position:absolute;left:0;right:0;top:54%;bottom:0;background:linear-gradient(#141c22,var(--lb0E0F11,#0E0F11) 70%)}
+.crane{position:absolute;left:70%;top:18%;width:6px;height:36%;background:#0c1014}
+.crane:before{content:"";position:absolute;left:-120px;top:0;width:220px;height:6px;background:#0c1014}
+.ship{position:absolute;left:58%;top:calc(54% - 40px);width:360px;height:40px;background:#0b0f13;clip-path:polygon(0 30%,100% 30%,94% 100%,4% 100%)}
+.lamp{position:absolute;left:82%;top:40%;width:10px;height:10px;border-radius:50%;background:#e9d9a6;box-shadow:0 0 40px 12px rgba(233,217,166,.35)}
+.htxt2{position:absolute;z-index:3;left:64px;top:210px;width:620px}
+.htitle2{font-size:84px;font-weight:800;letter-spacing:-.035em;line-height:.92;margin:0 0 20px}
+.meta2{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--lfC9CBD0,#C9CBD0)}
+.meta2 .tag{border:1px solid var(--ld242-242-242-p25,rgba(242,242,242,.25));border-radius:6px;padding:2px 6px;font-size:12px}
+.sc{display:flex;gap:32px;margin-top:22px;align-items:flex-start}
+.sc .lab{font-size:12px;color:var(--lf9A9DA3,#9A9DA3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.sc .v{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}
+.sc .v small{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);font-weight:400}
+.sc svg{width:22px;height:22px}
+.st{display:flex;gap:4px;height:27px;align-items:center}.st svg{width:22px;height:22px}
+.desc2{font-size:16px;line-height:1.55;color:var(--lfC9CBD0,#C9CBD0);margin-top:22px;width:540px}
+.cred{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:14px;line-height:1.7}
+.cred b{color:var(--lfF2F2F2,#F2F2F2);font-weight:600}
+.btn2{display:flex;gap:12px;margin-top:30px;align-items:center}
+.main{position:absolute;z-index:3;left:64px;right:64px;top:730px;display:grid;grid-template-columns:1fr 400px;gap:56px}
+.castrow{display:flex;gap:20px;margin-top:24px}
+.cp{width:116px}
+.cp .ph{width:116px;height:146px;border-radius:10px}
+.cp .n{font-size:14px;font-weight:600;margin-top:10px}
+.cp .r{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:3px}
+.file{margin-top:24px;background:var(--lb1A1C20,#1A1C20);border-radius:16px;padding:6px 24px}
+.fr2{display:grid;grid-template-columns:120px 1fr auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--ld24272C,#24272C);font-size:14px}
+.fr2:last-child{border-bottom:0}
+.fr2 .k{color:var(--lf9A9DA3,#9A9DA3);font-size:14px}
+.fr2 .x{color:var(--lf9A9DA3,#9A9DA3);font-size:14px}
+.chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:15px;background:var(--lb24272C,#24272C);font-size:14px;margin-right:6px}
+.chip.on{box-shadow:inset 0 0 0 1px rgba(245,165,36,.6);background:rgba(245,165,36,.14);color:var(--lfF2F2F2,#F2F2F2)}
+.side{background:var(--lb1A1C20,#1A1C20);border-radius:16px;padding:24px;align-self:start}
+.side h3{font-size:20px;font-weight:600}
+.side .sb{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:4px}
+.prof{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--ld24272C,#24272C)}
+.prof:last-of-type{border-bottom:0}.pa{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+.prof .pn{font-size:14px}
+.prof .pw{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:2px}
+.prof .ps{margin-left:auto;display:flex;gap:2px}
+.prof .ps svg{width:16px;height:16px}
+.quote{font-size:14px;color:var(--lfC9CBD0,#C9CBD0);line-height:1.5;margin-top:4px;font-style:italic}
+.wp{margin-top:18px;height:44px;border-radius:10px;background:var(--lb24272C,#24272C);display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;font-weight:600}
+.wp svg{width:18px;height:18px}
+.more{position:absolute;z-index:3;left:64px;right:0;top:1620px}
+.wm2{position:absolute;left:300px;top:-34px;font-size:200px;font-weight:800;letter-spacing:-.02em;color:var(--lf1A1B1F,#1A1B1F);line-height:1;white-space:nowrap}
+.more .sh,.more .sub,.more .cards{position:relative}
+.main2{position:absolute;z-index:3;left:64px;right:64px;top:730px}
+.two{display:grid;grid-template-columns:1fr 440px;gap:32px;margin-top:56px}
+.side{margin-top:24px;padding:6px 24px 20px}
+.castrow{justify-content:space-between}
+.cp{width:150px}.cp .ph{width:150px;height:180px}
+.ehd{display:flex;align-items:center}.nav3{margin-left:auto;display:flex;gap:8px}.nav3 div{width:40px;height:40px;border-radius:50%;background:var(--lb1A1C20,#1A1C20);display:flex;align-items:center;justify-content:center}.nav3 svg{width:18px;height:18px;stroke:var(--lfF2F2F2,#F2F2F2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.clip2{margin:24px -64px 0 0;overflow:hidden}.crow{display:flex;gap:20px;width:max-content}.crow .cp{width:150px}.crow .cp .ph{width:150px;height:184px}
+.hit{position:absolute;inset:0;z-index:3;display:block;background:transparent;border:0;padding:0;margin:0;cursor:pointer}
+.pst,.fr,.bplay,.th,.b,.crumb,.mth{position:relative}
+.top{position:fixed!important;z-index:30!important;transition:background .25s,height .25s}
+.top.fro{background:var(--lb14-15-17-p62,rgba(14,15,17,.62))!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-bottom:1px solid var(--ld242-242-242-p06,rgba(242,242,242,.06))}
+.top a{color:inherit;text-decoration:none}
+.ib,.top .av{position:relative}
+
+/* type: light text on dark reads heavier, so dark mode thins big titles a touch */
+body{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.top .logo{width:44px!important;height:44px!important}.top .tabs{gap:32px!important}.top .tabs a{font-size:20px!important}.top .search{width:380px!important;height:48px!important;font-size:16px!important;padding:0 14px 0 16px!important;gap:12px!important;border-radius:12px!important;margin-right:12px!important}.top .search .i{width:22px!important;height:22px!important}.top .kbd{font-size:14px!important;padding:3px 8px!important}.top .ib .i{width:26px!important;height:26px!important}.top .ib{width:48px!important;height:48px!important;border-radius:12px!important}.top .av{width:44px!important;height:44px!important;font-size:20px!important;margin-left:12px!important}.top .logo>rect:first-child{fill:transparent!important}.wsec .cards>.wc,.cwrow>.cw{flex:1 1 0!important;width:auto!important;min-width:0}.cwrow,.wsec .cards{margin-right:64px!important;overflow:visible!important}.top .logo{transform:scale(1.1)}
+html:not(.flight) .sh h2,html:not(.flight) h2{font-weight:340}
+/* interactions */
+/* inline panels (no popups) */
+.dmenu.dribx{top:52px;left:8px;right:8px;min-width:0;padding:4px;font-size:14px;border-radius:10px}
+.dribx .dmi{padding:8px 10px}
+.dribx .dmi.rm{color:var(--lf9A9DA3,#9A9DA3)}
+.bround .dmenu.dribx{top:calc(100% + 8px);left:0;right:auto;min-width:200px}
+.rin{display:inline-flex;gap:2px;align-items:center}
+.rin button{width:22px;height:22px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rin svg{width:16px;height:16px;fill:none;stroke:var(--lf5C6066,#5C6066);stroke-width:1.6;stroke-linejoin:round}
+.rin button:hover svg,.rin button.on svg{fill:var(--lfF5A524,#F5A524);stroke:var(--lfF5A524,#F5A524)}
+.rin:hover button:hover~button svg{fill:none;stroke:var(--lf5C6066,#5C6066)}
+.rin:hover button svg{fill:var(--lfF5A524,#F5A524);stroke:var(--lfF5A524,#F5A524)}
+.st{position:relative}.st .sb{position:absolute;top:0;bottom:0;width:20%;z-index:3;background:transparent;border:0;padding:0;cursor:pointer}
+.dmenu{position:absolute;top:calc(100% + 8px);left:0;z-index:30;min-width:240px;padding:6px;border-radius:12px;background:var(--lb1A1C20,#1A1C20);border:1px solid var(--ld24272C,#24272C);box-shadow:0 16px 40px var(--ld0-0-0-p45,rgba(0,0,0,.45));text-align:left;font-size:14px;font-weight:400;color:var(--lfF2F2F2,#F2F2F2);cursor:default;white-space:normal;line-height:1.4}
+.dmore .dmenu,.sort .dmenu,.lb .dmenu,.b .dmenu,.btn .dmenu,.rs .dmenu,.wp .dmenu,.sbtn .dmenu{left:auto;right:0}
+.dmh{padding:8px 10px 6px;font-size:12px;color:var(--lf9A9DA3,#9A9DA3)}
+.dmi{position:relative;padding:9px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:16px;align-items:center}
+.dmi:hover{background:var(--lb24272C,#24272C)}
+.dmi.on{color:var(--lfF5A524,#F5A524)}
+.dmi small{font-size:12px;color:var(--lf5C6066,#5C6066)}
+.dwide{min-width:620px;right:0;left:auto}
+.dwide .rrl{display:grid;grid-template-columns:1fr 70px 70px 40px 80px;gap:12px;align-items:center;padding:10px;border-radius:8px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0)}
+.dwide .rrl:hover{background:var(--lb24272C,#24272C)}
+.dwide .rrl b{display:block;color:var(--lfF2F2F2,#F2F2F2);font-weight:600}
+.dwide .rrl button{height:30px;border-radius:15px;border:0;background:#F5A524;color:#0E0F11;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.dwide .rrl button.done{background:var(--lb24272C,#24272C);color:var(--lf9A9DA3,#9A9DA3)}
+.dupd{width:340px;right:0;left:auto;padding:10px}
+.dupd .ul{margin:4px 0 10px 28px;padding:0;color:var(--lfC9CBD0,#C9CBD0);font-size:14px;line-height:1.7}
+.dupd .upb{height:4px;border-radius:2px;background:var(--lb24272C,#24272C);margin:6px 10px;overflow:hidden}.dupd .upb i{display:block;height:100%;background:#F5A524}
+.dupd .ob{width:100%;height:40px;border-radius:20px;border:0;background:#F5A524;color:#0E0F11;font:600 14px inherit;font-family:inherit;cursor:pointer;margin-top:6px}
+.dpal{left:0;right:0;min-width:0;width:auto}
+.dpal input{width:100%;height:40px;border:0;border-bottom:1px solid var(--ld24272C,#24272C);background:transparent;color:var(--lfF2F2F2,#F2F2F2);font:400 14px inherit;font-family:inherit;padding:0 10px;outline:none;margin-bottom:4px}
+.dpal .pi{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:8px;color:var(--lfF2F2F2,#F2F2F2);text-decoration:none;font-size:14px}
+.dpal .pi:hover{background:var(--lb24272C,#24272C)}
+.dpal .pi small{margin-left:auto;font-size:12px;color:var(--lf5C6066,#5C6066)}
+.dpal .pk{font-size:12px;color:var(--lf9A9DA3,#9A9DA3);width:40px}
+
+.hx{position:absolute;inset:0;z-index:3;display:block;width:100%;height:100%;background:transparent;border:0;padding:0;margin:0;cursor:pointer}
+.cm .s,.cm .info,.trl,.bsec,.bround,.nav2>div,.nav3>div,.seg>div,.sort,.vt>div,.chip2,.chip,.lb,.dmore,.btn,.rs,.lnk,.gt,.wp,.pbtn,.sbtn,.sel,.st,.b,.playb,.search,.ib{position:relative}
+.cm .s,.cm .info{z-index:4}
+.rk{position:relative}
+.rib{z-index:4}
+.chip2.on{background:rgba(245,165,36,.14);color:var(--lfF5A524,#F5A524)}
+.gt.on{box-shadow:inset 0 0 0 2px #F5A524}
+.chip.on{background:rgba(245,165,36,.14);color:var(--lfF5A524,#F5A524)}
+.trl.got{color:var(--lfF5A524,#F5A524)}
+.lb.busy{color:var(--lf9A9DA3,#9A9DA3)}
+.rs.spin svg{animation:spn .9s linear infinite;stroke:var(--lfF5A524,#F5A524)}
+@keyframes spn{to{transform:rotate(360deg)}}
+.s.rated{color:var(--lfF5A524,#F5A524)}
+.ovb{position:fixed;inset:0;z-index:60;background:rgba(8,9,10,.62)}
+.ovp{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:61;width:440px;background:var(--lb1A1C20,#1A1C20);border:1px solid var(--ld242-242-242-p07,rgba(242,242,242,.07));border-radius:16px;padding:24px;box-shadow:0 24px 60px var(--ld0-0-0-p55,rgba(0,0,0,.55));font-family:Inter,sans-serif;color:var(--lfF2F2F2,#F2F2F2)}
+.ovp.osm{width:380px}
+.ovp.owide{width:640px}
+.ovp .oh{font-size:20px;font-weight:600;line-height:1.3;padding-right:28px}
+.ovp .os{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:6px;line-height:1.5}
+.ovp .ox{position:absolute;right:14px;top:14px;width:32px;height:32px;border-radius:6px;border:0;background:transparent;color:var(--lf9A9DA3,#9A9DA3);font-size:20px;line-height:1;cursor:pointer}
+.ovp .ox:hover{background:var(--lb24272C,#24272C);color:var(--lfF2F2F2,#F2F2F2)}
+.ob{display:block;width:100%;text-align:left;margin-top:12px;padding:14px 16px;border-radius:10px;border:0;background:var(--lb24272C,#24272C);color:var(--lfF2F2F2,#F2F2F2);font:600 14px Inter,sans-serif;cursor:pointer}
+.ob small{display:block;font-weight:400;font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:3px}
+.ob.pri{background:#F5A524;color:#0E0F11}
+.ob.pri small{color:var(--lf14-15-17-p72,rgba(14,15,17,.72))}
+.ob.pri:hover{background:#FFB84D}
+.ob.ghost{background:transparent;color:var(--lf9A9DA3,#9A9DA3);text-align:center;font-weight:400;font-size:14px;padding:10px}
+.ob:not(.pri):not(.ghost):hover{background:var(--lb2C3036,#2c3036)}
+.rstars{display:flex;gap:6px;margin:18px 0 4px}
+.rstars button{width:48px;height:48px;border:0;background:transparent;cursor:pointer;padding:6px;border-radius:10px}
+.rstars button:hover{background:var(--lb24272C,#24272C)}
+.rstars svg{width:36px;height:36px;fill:none;stroke:var(--lf5C6066,#5C6066);stroke-width:1.5;stroke-linejoin:round}
+.rstars .on svg{fill:var(--lfF5A524,#F5A524);stroke:var(--lfF5A524,#F5A524)}
+.ml{margin-top:14px;display:flex;flex-direction:column;gap:2px}
+.mi{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;font-size:14px;color:var(--lfF2F2F2,#F2F2F2);text-decoration:none;cursor:pointer}
+.mi:hover{background:var(--lb24272C,#24272C)}
+.mi small{margin-left:auto;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
+.mi.on{color:var(--lfF5A524,#F5A524)}
+.mi.on:before{content:"";width:6px;height:6px;border-radius:50%;background:#F5A524;margin-left:-4px}
+.tv{width:960px;padding:0;overflow:hidden;background:#000}
+.tvf{position:relative;height:540px;display:flex;align-items:flex-end}
+.tvsh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.8))}
+.tvp{position:absolute;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(14,15,17,.6);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.tvp svg{width:30px;height:30px;margin-left:4px}
+.tvt{position:relative;padding:0 24px 26px;font-size:20px;font-weight:600;pointer-events:none}
+.tvt span{font-size:14px;font-weight:400;color:#C9CBD0;margin-left:10px}
+.tvb{position:absolute;left:24px;right:24px;bottom:14px;height:4px;border-radius:2px;background:rgba(242,242,242,.2);pointer-events:none}
+.tvb i{display:block;height:100%;border-radius:2px;background:#F5A524}
+.tv .ox{z-index:5;color:#F2F2F2;background:rgba(14,15,17,.5)}
+.rl{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.rrl{display:grid;grid-template-columns:1fr auto auto auto auto;gap:16px;align-items:center;background:var(--lb24272C,#24272C);border-radius:10px;padding:12px 12px 12px 16px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0)}
+.rrl b{display:block;color:var(--lfF2F2F2,#F2F2F2);font-size:14px;font-weight:600;margin-bottom:3px}
+.rrl .rsc{color:var(--lfF5A524,#F5A524);font-weight:600}
+.rrl button{height:32px;padding:0 14px;border-radius:6px;border:0;background:#F5A524;color:#0E0F11;font:600 14px Inter,sans-serif;cursor:pointer}
+.rrl button.done{background:var(--lb2C3036,#2c3036);color:var(--lf9A9DA3,#9A9DA3)}
+.pal{top:120px;transform:translate(-50%,0);width:640px;padding:0}
+.pin{display:flex;align-items:center;gap:12px;padding:0 18px;height:60px;border-bottom:1px solid var(--ld242-242-242-p07,rgba(242,242,242,.07))}
+.pin svg{width:20px;height:20px;stroke:var(--lf9A9DA3,#9A9DA3);fill:none;stroke-width:1.8}
+.pin input{flex:1;height:100%;background:transparent;border:0;outline:0;color:var(--lfF2F2F2,#F2F2F2);font:400 16px Inter,sans-serif}
+.pin .pkb{font-size:12px;color:var(--lf5C6066,#5C6066);border:1px solid var(--ld2C3036,#2c3036);border-radius:4px;padding:2px 6px}
+.pl{padding:8px;max-height:440px;overflow:auto}
+.pi{display:flex;align-items:center;gap:12px;height:46px;padding:0 12px;border-radius:8px;color:var(--lfF2F2F2,#F2F2F2);text-decoration:none;font-size:14px}
+.pi:hover{background:var(--lb24272C,#24272C)}
+.pi .pk{width:64px;font-size:12px;color:var(--lf9A9DA3,#9A9DA3);text-transform:uppercase;letter-spacing:.06em}
+.pi small{margin-left:auto;color:var(--lf5C6066,#5C6066);font-size:14px}
+.pe{padding:18px 12px;color:var(--lf9A9DA3,#9A9DA3);font-size:14px}
+.ul{margin:16px 0 0 18px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0);line-height:1.9}
+.upb{margin-top:18px;height:8px;border-radius:4px;background:var(--lb24272C,#24272C);overflow:hidden}
+.upb i{display:block;height:100%;background:#F5A524;transition:width .3s}
+.ddm{position:fixed;top:72px;right:56px;z-index:61;width:260px;background:var(--lb1A1C20,#1A1C20);border:1px solid var(--ld242-242-242-p07,rgba(242,242,242,.07));border-radius:10px;padding:8px;box-shadow:0 18px 40px var(--ld0-0-0-p5,rgba(0,0,0,.5));font-family:Inter,sans-serif}
+.ddm .mi{width:100%;border:0;background:transparent;font:400 14px Inter,sans-serif;color:var(--lfF2F2F2,#F2F2F2);text-align:left;min-height:40px}
+.ddh{display:flex;align-items:center;gap:12px;padding:8px 12px 12px;border-bottom:1px solid var(--ld24272C,#24272C);margin-bottom:6px;font-size:14px;font-weight:600}
+.ddh small{display:block;font-weight:400;font-size:12px;color:var(--lf9A9DA3,#9A9DA3);margin-top:2px}
+.dda{width:32px;height:32px;border-radius:50%;background:var(--lb3A2F22,#3a2f22);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600}
+/* light mode: invert the interface, keep artwork as it is */
+.tst{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;background:var(--lb24272C,#24272C);color:var(--lfF2F2F2,#F2F2F2);font:600 14px Inter,sans-serif;padding:12px 18px;border-radius:10px;box-shadow:0 12px 30px var(--ld0-0-0-p5,rgba(0,0,0,.5));white-space:nowrap}
+html.flight{--lb0E0F11:#F6F5F2;--lb14-15-17-0:rgba(246,245,242,0.0);--lb14-15-17-p55:rgba(246,245,242,0.55);--lb14-15-17-p6:rgba(246,245,242,0.6);--lb14-15-17-p62:rgba(246,245,242,0.62);--lb14-15-17-p7:rgba(246,245,242,0.7);--lb14-15-17-p75:rgba(246,245,242,0.75);--lb14-15-17-p85:rgba(246,245,242,0.85);--lb14-15-17-p92:rgba(246,245,242,0.92);--lb1A1C20:#FFFFFF;--lb242-242-242-p08:rgba(21,22,26,0.08);--lb242-242-242-p14:rgba(21,22,26,0.14);--lb242-242-242-p2:rgba(21,22,26,0.2);--lb24272C:#EAE8E3;--lb26343C:#D9E4E9;--lb2C3036:#E0DED8;--lb2C3A2E:#DAE8DC;--lb2F2A3A:#E3DEEF;--lb3A2F22:#F6E7CC;--ld0-0-0-p45:rgba(40,30,15,0.158);--ld0-0-0-p5:rgba(40,30,15,0.175);--ld0-0-0-p55:rgba(40,30,15,0.193);--ld242-242-242-p06:rgba(21,22,26,0.06);--ld242-242-242-p07:rgba(21,22,26,0.07);--ld242-242-242-p12:rgba(21,22,26,0.12);--ld242-242-242-p16:rgba(21,22,26,0.16);--ld242-242-242-p25:rgba(21,22,26,0.25);--ld242-242-242-p3:rgba(21,22,26,0.3);--ld242-242-242-p9:rgba(21,22,26,0.9);--ld24272C:#E0DED8;--ld2C3036:#D6D4CE;--lf14-15-17-p72:rgba(230,228,223,0.72);--lf1A1B1F:#E6E3DC;--lf5C6066:#8A8D93;--lf9A9DA3:#5E6268;--lfC9CBD0:#33363B;--lfF2F2F2:#15161A;--lfF5A524:#A86400;background:#F6F5F2}
+html.flight body{background:#F6F5F2}
+html.flight .info svg circle{fill:#E6E3DC!important}html.flight .info svg path{stroke:#5E6268!important}
+html.flight .rk .num{color:#E6E3DC!important}
+html.flight .vt .on{background:#E3E1DB!important}
+html.flight .logo>rect:first-child{fill:transparent}html.flight .logo>path{fill:#F6F5F2}html.flight .logo>rect:not(:first-child){fill:#F5A524!important}html.flight .spark path[fill^="rgba"]{fill:rgba(94,98,104,.14)}
+html.flight .gt,html.flight .dur,html.flight .pst,html.flight .fr,html.flight .th{color:#F2F2F2}
+
+html.flight svg[stroke="#F2F2F2"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#15161A}
+html.flight svg[fill="#F2F2F2"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *),html.flight svg [fill="#F2F2F2"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){fill:#15161A}
+html.flight svg [stroke="#F2F2F2"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#15161A}
+html.flight svg[stroke="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#33363B}
+html.flight svg[fill="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *),html.flight svg [fill="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){fill:#33363B}
+html.flight svg [stroke="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#33363B}
+html.flight svg[stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
+html.flight svg[fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *),html.flight svg [fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){fill:#5E6268}
+html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
+</style>
+</helmet>
+<div class="scr {{rootCls}}" style="zoom: {{z}}">
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></symbol>
+</defs></svg>
+
+<div class="hero"><div class="sky2"></div><div class="hb"></div><div class="crane"></div><div class="ship"></div><div class="lamp"></div><div class="fadeL"></div><div class="fadeB"></div></div><div class="top {{topCls}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
+<nav class="tabs"><a href="index.html">Home</a><a class="on" href="library.html">Library</a><a href="explore.html">Explore</a><a href="wishlist.html">Wishlist</a></nav>
+<div class="search"><button class="hx" onClick="{{h.p19}}" aria-label="Search"></button><sc-if value="{{u.p19o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dpal"><input placeholder="Search titles, people or pages" value="{{u.p19q}}" onChange="{{h.p19Q}}"><sc-for list="{{u.p19res}}" as="r" hint-placeholder-count="6"><a class="pi" href="{{r.href}}"><span class="pk">{{r.kind}}</span>{{r.name}}<small>{{r.note}}</small></a></sc-for><sc-if value="{{u.p19none}}" hint-placeholder-val="{{ false }}"><div class="dmh">Nothing on this server matches. Try Explore to find something new.</div></sc-if></div></sc-if><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>Search or jump anywhere<span class="kbd">Ctrl K</span></div>
+<div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div>
+<div class="ib"><button class="hx" onClick="{{h.m20}}" aria-label="Switch light or dark mode"></button><sc-if value="{{u.m20}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></sc-if><sc-if value="{{u.m20n}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if></div>
+<div class="av"><button class="hx" onClick="{{h.d21}}" aria-label="Account menu"></button>F</div></div>
+<div class="htxt2">
+<div class="htitle2">Cold Harbour</div>
+<div class="meta2"><span>2025</span>·<span>2 h 08 min</span>·<span>Thriller</span>·<span>Mystery</span><span class="tag">16</span><span class="tag">4K</span><span class="tag">Dolby Vision</span><span class="tag">Atmos</span></div>
+<div class="sc">
+ <div><div class="lab">TMDB</div><div class="v"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg>7.8 <small>/10</small></div></div>
+ <div><div class="lab">Your rating</div><div class="st"><button class="sb" onClick="{{h.t28_1}}" aria-label="Rate 1 stars" style="left:0%"></button><button class="sb" onClick="{{h.t28_2}}" aria-label="Rate 2 stars" style="left:20%"></button><button class="sb" onClick="{{h.t28_3}}" aria-label="Rate 3 stars" style="left:40%"></button><button class="sb" onClick="{{h.t28_4}}" aria-label="Rate 4 stars" style="left:60%"></button><button class="sb" onClick="{{h.t28_5}}" aria-label="Rate 5 stars" style="left:80%"></button><svg viewBox="0 0 24 24" fill="{{u.t28f1}}" stroke="{{u.t28s1}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg><svg viewBox="0 0 24 24" fill="{{u.t28f2}}" stroke="{{u.t28s2}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg><svg viewBox="0 0 24 24" fill="{{u.t28f3}}" stroke="{{u.t28s3}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg><svg viewBox="0 0 24 24" fill="{{u.t28f4}}" stroke="{{u.t28s4}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg><svg viewBox="0 0 24 24" fill="{{u.t28f5}}" stroke="{{u.t28s5}}" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></div></div>
+</div>
+<div class="desc2">A harbour pilot guides a cargo ship into port during the worst fog in forty years, then finds the crew list doesn't match the people on board.</div>
+<div class="cred"><b>Director</b> Ines Vale  ·  <b>Writers</b> Ines Vale, Tom Ardent</div>
+<div class="btn2">
+ <div class="bplay"><a class="hit" href="player.html" aria-label="Play"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#0E0F11"></path></svg>Play</div>
+ <div class="bsec"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24" fill="none" stroke="#F2F2F2" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M10 9.5v5l4.5-2.5z" fill="#F2F2F2"></path></svg>Trailer</div>
+ 
+</div></div><div class="main2"><div class="ehd"><div class="sh"><div class="dot"></div><h2>Cast &amp; crew</h2></div><div class="nav3"><div><button class="hx" onClick="{{h.n23}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div><button class="hx" onClick="{{h.n24}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div></div>
+<div class="clip2"><div class="crow" style="transform:translateX({{u.o22}}px);transition:transform .35s ease"><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#6b4f3f,#2a201b)"></div><div class="n">Nadia Ferro</div><div class="r">Lena Holt</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#3f4f5f,#1a2026)"></div><div class="n">Owen Pike</div><div class="r">Capt. Brask</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#7a5a4a,#2f2420)"></div><div class="n">Ruth Imari</div><div class="r">Pilot Ada</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#4a4a3a,#1d1d16)"></div><div class="n">Joel Sand</div><div class="r">Kier</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#5a4a5f,#211b24)"></div><div class="n">Mae Corrin</div><div class="r">Harbourmaster</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#4f5f55,#1b221e)"></div><div class="n">Teo Laranj</div><div class="r">First Mate</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#5a4a40,#1f1915)"></div><div class="n">Ines Vale</div><div class="r">Director</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#404a55,#171b20)"></div><div class="n">Tom Ardent</div><div class="r">Writer</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#4f4f45,#1c1c17)"></div><div class="n">Kasper Lund</div><div class="r">Cinematography</div></div><div class="cp"><div class="ph" style="background:linear-gradient(160deg,#55463e,#1e1915)"></div><div class="n">Lia Moss</div><div class="r">Composer</div></div></div></div>
+<div class="two"><div><div class="sh"><div class="dot"></div><h2>Your copy</h2></div><div class="file">
+<div class="fr2"><div class="k">Version</div><div><span class="chip {{u.q26}}"><button class="hx" onClick="{{h.q26}}" aria-label="2160p Dolby Vision · 21.4 GB"></button>2160p Dolby Vision · 21.4 GB</span><span class="chip {{u.q27}}"><button class="hx" onClick="{{h.q27}}" aria-label="1080p · 8.2 GB"></button>1080p · 8.2 GB</span></div><div class="x"></div></div>
+<div class="fr2"><div class="k">Audio</div><div>English · Dolby Atmos 7.1</div><div class="x">+ 2 more</div></div>
+<div class="fr2"><div class="k">Subtitles</div><div>English, Portuguese</div><div class="x">From OpenSubtitles</div></div>
+<div class="fr2"><div class="k">Added</div><div>Dec 4 · upgraded from 1080p on Dec 9</div><div class="x"></div></div>
+<div class="fr2"><div class="k">Location</div><div style="color:var(--lfC9CBD0,#C9CBD0)">/DATA/Media/Films/Cold Harbour (2025)</div><div class="x"></div></div>
+</div>
+</div><div><div class="sh"><div class="dot"></div><h2>On this server</h2></div><div class="side"><div class="prof"><div class="pa" style="background:var(--lb3A2F22,#3a2f22)">F</div><div><div class="pn">You</div><div class="pw">Watched Dec 6</div></div><div class="ps"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#5C6066" stroke-width="1.6"></use></svg></div></div><div class="prof"><div class="pa" style="background:var(--lb26343C,#26343c)">A</div><div><div class="pn">Ana</div><div class="pw">Watched Dec 8</div><div class=quote>"The fog scenes alone. Watch it with the lights off."</div></div><div class="ps"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg></div></div><div class="prof"><div class="pa" style="background:var(--lb2F2A3A,#2f2a3a)">R</div><div><div class="pn">Rui</div><div class="pw">Watched Dec 10</div></div><div class="ps"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF2F2F2,var(--lfF2F2F2,#F2F2F2))"></use></svg><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#5C6066" stroke-width="1.6"></use></svg><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#5C6066" stroke-width="1.6"></use></svg></div></div><div class="prof"><div class="pa" style="background:var(--lb2C3A2E,#2c3a2e)">M</div><div><div class="pn">Marta</div><div class="pw">On her wishlist</div></div><div class="ps"></div></div>
+<div class="wp"><button class="hx" onClick="{{h.m29}}" aria-label="Watch Party"></button><sc-if value="{{u.m29o}}" hint-placeholder-val="{{ false }}"><div class="dmenu"><sc-if value="{{u.m29hd}}" hint-placeholder-val="{{ false }}"><div class="dmh">{{u.m29sub}}</div></sc-if><sc-for list="{{u.m29items}}" as="it" hint-placeholder-count="3"><div class="dmi {{it.cls}}"><sc-if value="{{it.href}}" hint-placeholder-val="{{ false }}"><a class="hx" href="{{it.href}}" aria-label="{{it.label}}"></a></sc-if><sc-if value="{{it.nh}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button></sc-if>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if><svg viewBox="0 0 24 24" fill="none" stroke="#F2F2F2" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="3.2"></circle><circle cx="17" cy="10" r="2.6"></circle><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M15 15.2c2.3-.4 4.6.9 5.5 3.8"></path></svg>Start a Watch Party</div></div></div></div></div>
+<div class="more"><div class="wm2">Similar</div><div class="sh"><div class="dot"></div><h2>Because of Cold Harbour</h2></div><div class="sub">Slow-burn thrillers your profiles rated highly</div><div class="cards"><div class="wc"><div class="pst" style="background:linear-gradient(180deg,#0f2f3a,#041014)"><a class="hit" href="film.html" aria-label="Open title"></a><div class="ttl" style="color:#9fd3e0">UNDERTOW</div><div class="rib {{u.r1c}}"><button class="hx" onClick="{{h.r1}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r1s}}" stroke-width="{{u.r1w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r1p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r1k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r1b}}"></path></svg></div><sc-if value="{{u.r1o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r1gc}}"><button class="hx" onClick="{{h.r1G}}" aria-label="Get it"></button>{{u.r1g}}</div><div class="dmi {{u.r1vc}}"><button class="hx" onClick="{{h.r1V}}" aria-label="Save for later"></button>{{u.r1v}}</div><sc-if value="{{u.r1h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r1R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">Undertow</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>7.4</span><span class="s {{u.t7c}}"><sc-if value="{{u.t7n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t7}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t7}}</sc-if><sc-if value="{{u.t7o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t7_1}}" onClick="{{h.t7_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t7_2}}" onClick="{{h.t7_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t7_3}}" onClick="{{h.t7_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t7_4}}" onClick="{{h.t7_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t7_5}}" onClick="{{h.t7_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div><div class="wc"><div class="pst" style="background:linear-gradient(150deg,#6a7a3a,#1f2410)"><a class="hit" href="film.html" aria-label="Open title"></a><div class="ttl" style="color:#e8f0c0">FERROUS</div><div class="rib {{u.r2c}}"><button class="hx" onClick="{{h.r2}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r2s}}" stroke-width="{{u.r2w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r2p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r2k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r2b}}"></path></svg></div><sc-if value="{{u.r2o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r2gc}}"><button class="hx" onClick="{{h.r2G}}" aria-label="Get it"></button>{{u.r2g}}</div><div class="dmi {{u.r2vc}}"><button class="hx" onClick="{{h.r2V}}" aria-label="Save for later"></button>{{u.r2v}}</div><sc-if value="{{u.r2h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r2R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">Ferrous</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>7.1</span><span class="s {{u.t8c}}"><sc-if value="{{u.t8n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t8}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t8}}</sc-if><sc-if value="{{u.t8o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t8_1}}" onClick="{{h.t8_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t8_2}}" onClick="{{h.t8_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t8_3}}" onClick="{{h.t8_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t8_4}}" onClick="{{h.t8_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t8_5}}" onClick="{{h.t8_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div><div class="wc"><div class="pst" style="background:radial-gradient(70% 50% at 50% 30%,#c9a36a,#3b2a1c 60%,#0f0c0a)"><a class="hit" href="series.html" aria-label="Open title"></a><div class="ttl" style="color:#f6e7cc">THE LONG<br>TIDE</div><div class="rib {{u.r3c}}"><button class="hx" onClick="{{h.r3}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r3s}}" stroke-width="{{u.r3w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r3p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r3k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r3b}}"></path></svg></div><sc-if value="{{u.r3o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r3gc}}"><button class="hx" onClick="{{h.r3G}}" aria-label="Get it"></button>{{u.r3g}}</div><div class="dmi {{u.r3vc}}"><button class="hx" onClick="{{h.r3V}}" aria-label="Save for later"></button>{{u.r3v}}</div><sc-if value="{{u.r3h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r3R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">The Long Tide</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>8.4</span><span class="s {{u.t9c}}"><sc-if value="{{u.t9n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t9}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t9}}</sc-if><sc-if value="{{u.t9o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t9_1}}" onClick="{{h.t9_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t9_2}}" onClick="{{h.t9_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t9_3}}" onClick="{{h.t9_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t9_4}}" onClick="{{h.t9_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t9_5}}" onClick="{{h.t9_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div><div class="wc"><div class="pst" style="background:radial-gradient(60% 50% at 40% 30%,#3846b8,#0c0f2a 70%)"><a class="hit" href="film.html" aria-label="Open title"></a><div class="ttl" style="color:#dfe3ff">SIGNAL<br>KIDS</div><div class="rib {{u.r4c}}"><button class="hx" onClick="{{h.r4}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r4s}}" stroke-width="{{u.r4w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r4p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r4k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r4b}}"></path></svg></div><sc-if value="{{u.r4o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r4gc}}"><button class="hx" onClick="{{h.r4G}}" aria-label="Get it"></button>{{u.r4g}}</div><div class="dmi {{u.r4vc}}"><button class="hx" onClick="{{h.r4V}}" aria-label="Save for later"></button>{{u.r4v}}</div><sc-if value="{{u.r4h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r4R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">Signal Kids</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>6.9</span><span class="s {{u.t10c}}"><sc-if value="{{u.t10n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t10}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t10}}</sc-if><sc-if value="{{u.t10o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t10_1}}" onClick="{{h.t10_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t10_2}}" onClick="{{h.t10_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t10_3}}" onClick="{{h.t10_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t10_4}}" onClick="{{h.t10_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t10_5}}" onClick="{{h.t10_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div><div class="wc"><div class="pst" style="background:linear-gradient(180deg,#5c5c5c,#1a1a1a)"><a class="hit" href="film.html" aria-label="Open title"></a><div class="ttl" style="color:#f0f0f0">GRANITE</div><div class="rib {{u.r5c}}"><button class="hx" onClick="{{h.r5}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r5s}}" stroke-width="{{u.r5w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r5p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r5k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r5b}}"></path></svg></div><sc-if value="{{u.r5o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r5gc}}"><button class="hx" onClick="{{h.r5G}}" aria-label="Get it"></button>{{u.r5g}}</div><div class="dmi {{u.r5vc}}"><button class="hx" onClick="{{h.r5V}}" aria-label="Save for later"></button>{{u.r5v}}</div><sc-if value="{{u.r5h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r5R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">Granite</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>7.0</span><span class="s {{u.t11c}}"><sc-if value="{{u.t11n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t11}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t11}}</sc-if><sc-if value="{{u.t11o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t11_1}}" onClick="{{h.t11_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t11_2}}" onClick="{{h.t11_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t11_3}}" onClick="{{h.t11_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t11_4}}" onClick="{{h.t11_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t11_5}}" onClick="{{h.t11_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div><div class="wc"><div class="pst" style="background:linear-gradient(160deg,#c4562a,#3a120c)"><a class="hit" href="film.html" aria-label="Open title"></a><div class="ttl" style="color:#ffe0cc">FIRE<br>BREAK</div><div class="rib {{u.r6c}}"><button class="hx" onClick="{{h.r6}}" aria-label="Add to wishlist"></button><svg viewBox="0 0 24 24" fill="none" stroke="{{u.r6s}}" stroke-width="{{u.r6w}}" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" style="display:{{u.r6p}}"></path><path d="M5 12.5l4.5 4.5L19 7.5" style="display:{{u.r6k}}"></path><path d="M7 4h10v16l-5-3.6L7 20z" style="display:{{u.r6b}}"></path></svg></div><sc-if value="{{u.r6o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dribx"><div class="dmi {{u.r6gc}}"><button class="hx" onClick="{{h.r6G}}" aria-label="Get it"></button>{{u.r6g}}</div><div class="dmi {{u.r6vc}}"><button class="hx" onClick="{{h.r6V}}" aria-label="Save for later"></button>{{u.r6v}}</div><sc-if value="{{u.r6h}}" hint-placeholder-val="{{ false }}"><div class="dmi rm"><button class="hx" onClick="{{h.r6R}}" aria-label="Remove"></button>Remove</div></sc-if></div></sc-if></div><div class="ct">Firebreak</div><div class="cm"><span class="s"><svg viewBox="0 0 24 24"><use href="#star" style="fill:var(--lfF5A524,var(--lfF5A524,#F5A524))"></use></svg>7.6</span><span class="s {{u.t12c}}"><sc-if value="{{u.t12n}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{h.t12}}" aria-label="Rate"></button><svg viewBox="0 0 24 24"><use href="#star" fill="none" stroke="#C9CBD0" stroke-width="1.6"></use></svg>{{u.t12}}</sc-if><sc-if value="{{u.t12o}}" hint-placeholder-val="{{ false }}"><span class="rin"><button class="{{u.t12_1}}" onClick="{{h.t12_1}}" aria-label="1 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t12_2}}" onClick="{{h.t12_2}}" aria-label="2 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t12_3}}" onClick="{{h.t12_3}}" aria-label="3 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t12_4}}" onClick="{{h.t12_4}}" aria-label="4 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button><button class="{{u.t12_5}}" onClick="{{h.t12_5}}" aria-label="5 stars"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></span></sc-if></span><svg class="info i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5M12 8h.01"></path></svg></div><div class="trl"><a class="hx" href="player.html" aria-label="Play trailer"></a><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg>Trailer</div></div></div></div>
+
+<sc-if value="{{mo.on}}" hint-placeholder-val="{{ false }}"><div class="ovb"><button class="hx" onClick="{{h.close}}" aria-label="Close"></button></div></sc-if>
+<sc-if value="{{mo.add}}" hint-placeholder-val="{{ false }}"><div class="ovp"><button class="ox" onClick="{{h.close}}" aria-label="Close">&times;</button><div class="oh">{{mo.title}}</div><div class="os">{{mo.sub}}</div>
+<button class="ob pri" onClick="{{h.getIt}}">Get it<small>Flux searches your sources and downloads the best match</small></button>
+<button class="ob" onClick="{{h.saveIt}}">Save for later<small>Keeps it on your wishlist. Nothing downloads until you press Get it</small></button>
+<sc-if value="{{mo.has}}" hint-placeholder-val="{{ false }}"><button class="ob ghost" onClick="{{h.removeIt}}">Remove from wishlist</button></sc-if></div></sc-if>
+<sc-if value="{{mo.rate}}" hint-placeholder-val="{{ false }}"><div class="ovp osm"><button class="ox" onClick="{{h.close}}" aria-label="Close">&times;</button><div class="oh">Rate {{mo.title}}</div><div class="os">Only you and the profiles on this server see it.</div>
+<div class="rstars"><sc-for list="{{mo.stars}}" as="x" hint-placeholder-count="5"><button class="{{x.cls}}" onClick="{{x.pick}}" aria-label="{{x.label}}"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></svg></button></sc-for></div>
+<div class="os">{{mo.rlabel}}</div><sc-if value="{{mo.has}}" hint-placeholder-val="{{ false }}"><button class="ob ghost" onClick="{{h.clearRate}}">Clear rating</button></sc-if></div></sc-if>
+<sc-if value="{{mo.trl}}" hint-placeholder-val="{{ false }}"><div class="ovp tv"><div class="tvf" style="background:{{mo.bg}}"><div class="tvsh"></div><button class="hx" onClick="{{h.tplay}}" aria-label="Play or pause trailer"></button>
+<sc-if value="{{mo.paused}}" hint-placeholder-val="{{ false }}"><div class="tvp"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#F2F2F2"></path></svg></div></sc-if>
+<div class="tvt">{{mo.title}}<span>Official trailer · {{mo.tt}}</span></div><div class="tvb"><i style="width:{{mo.pct}}"></i></div></div><button class="ox" onClick="{{h.close}}" aria-label="Close trailer">&times;</button></div></sc-if>
+<sc-if value="{{mo.menu}}" hint-placeholder-val="{{ false }}"><div class="ovp osm"><button class="ox" onClick="{{h.close}}" aria-label="Close">&times;</button><div class="oh">{{mo.title}}</div><div class="os">{{mo.sub}}</div><div class="ml">
+<sc-for list="{{mo.items}}" as="it" hint-placeholder-count="3"><div class="mi {{it.cls}}"><sc-if value="{{it.href}}" hint-placeholder-val="{{ false }}"><a class="hx" href="{{it.href}}" aria-label="{{it.label}}"></a></sc-if><sc-if value="{{it.go}}" hint-placeholder-val="{{ false }}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button></sc-if>{{it.label}}<small>{{it.note}}</small></div></sc-for>
+</div></div></sc-if>
+<sc-if value="{{mo.pick}}" hint-placeholder-val="{{ false }}"><div class="ovp owide"><button class="ox" onClick="{{h.close}}" aria-label="Close">&times;</button><div class="oh">Pick a release · {{mo.title}}</div><div class="os">Found on your sources, best match first. Scores follow your quality preset.</div><div class="rl">
+<sc-for list="{{mo.rels}}" as="r" hint-placeholder-count="4"><div class="rrl"><div><b>{{r.name}}</b>{{r.src}}</div><div>{{r.size}}</div><div>{{r.seeds}}</div><div class="rsc">{{r.score}}</div><button class="{{r.cls}}" onClick="{{r.grab}}">{{r.btn}}</button></div></sc-for>
+</div></div></sc-if>
+<sc-if value="{{mo.pal}}" hint-placeholder-val="{{ false }}"><div class="ovp pal"><div class="pin"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg><input placeholder="Search titles, people or pages" value="{{mo.q}}" onChange="{{h.q}}"><button class="pkb" onClick="{{h.close}}" style="background:transparent;cursor:pointer">Esc</button></div><div class="pl">
+<sc-for list="{{mo.res}}" as="r" hint-placeholder-count="6"><a class="pi" href="{{r.href}}"><span class="pk">{{r.kind}}</span>{{r.name}}<small>{{r.note}}</small></a></sc-for>
+<sc-if value="{{mo.none}}" hint-placeholder-val="{{ false }}"><div class="pe">Nothing on this server matches. Try Explore to find something new.</div></sc-if>
+</div></div></sc-if>
+<sc-if value="{{mo.upd}}" hint-placeholder-val="{{ false }}"><div class="ovp"><button class="ox" onClick="{{h.close}}" aria-label="Close">&times;</button><div class="oh">Update 1.0.4</div><div class="os">About 2 minutes. Flux backs up first and rolls back on its own if anything fails.</div>
+<ul class="ul"><li>Library scans are about twice as fast</li><li>Fixes subtitles drifting out of sync after seeking</li><li>Wishlist shows why a title is still waiting</li></ul>
+<div class="upb"><i style="width:{{mo.up}}"></i></div><div class="os">{{mo.upl}}</div><button class="ob pri" style="text-align:center" onClick="{{h.install}}">{{mo.ubtn}}</button></div></sc-if>
+<sc-if value="{{mo.ddb}}" hint-placeholder-val="{{ false }}"><div class="ovb" style="background:transparent"><button class="hx" onClick="{{h.close}}" aria-label="Close menu"></button></div></sc-if>
+<sc-if value="{{mo.dd}}" hint-placeholder-val="{{ false }}"><div class="ddm"><div class="ddh"><div class="dda">F</div><div>Filipe<small>Admin · this server</small></div></div>
+<a class="mi" href="profiles.html">Switch profile<small>3 profiles</small></a>
+<button class="mi" onClick="{{h.ddSettings}}">Settings</button>
+<a class="mi" href="server.html">Server<small>all running</small></a></div></sc-if>
+<sc-if value="{{mo.toast}}" hint-placeholder-val="{{ false }}"><div class="tst">{{mo.toast}}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2007}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    this._f = () => {
+      const se = document.scrollingElement || document.documentElement;
+      const y = Math.max(window.scrollY || 0, se ? se.scrollTop : 0);
+      this.setState({ y: y, z: Math.max(0.5, window.innerWidth / 1600) });
+    };
+    window.addEventListener('scroll', this._f, { passive: true });
+    document.addEventListener('scroll', this._f, true);
+    window.addEventListener('resize', this._f);
+    this._f();
+  }
+  componentWillUnmount() {
+    clearInterval(this._ti); clearInterval(this._ui); clearTimeout(this._tt);
+    window.removeEventListener('scroll', this._f);
+    document.removeEventListener('scroll', this._f, true);
+    window.removeEventListener('resize', this._f);
+  }
+  baseVals() {
+    const s = this.state || {};
+    const scrolled = (s.y || 0) > 30;
+
+    return {
+      z: s.z || 0.9,
+      rootCls: '',
+      topCls: scrolled ? 'fro' : '',
+
+    };
+  }
+
+  /* ---------- interactions (generated by interact.py) ---------- */
+  V() { return (this.state || {}).vv || {}; }
+  setV(o) { this.setState({ vv: Object.assign({}, this.V(), o) }); }
+  toast(t) { clearTimeout(this._tt); this.setState({ toast: t }); this._tt = setTimeout(() => this.setState({ toast: '' }), 2600); }
+  openM(m) { this.setState({ m: m, q: '' }); if (m.k === 'trl') this.startTrl(); }
+  closeM() { clearInterval(this._ti); clearInterval(this._ui); this.setState({ m: null }); }
+  startTrl() { clearInterval(this._ti); this.setState({ tp: 0, tpaused: false }); this._ti = setInterval(() => { const s = this.state || {}; if (s.tpaused) return; const p = (s.tp || 0) + 0.5; this.setState({ tp: p >= 100 ? 0 : p }); }, 120); }
+  isLight() { const v = this.V(); if (v.light !== undefined) return v.light; try { return localStorage.getItem('flux-theme') === 'light'; } catch (e) { return false; } }
+  uiVals() {
+    if (!this._thm) { this._thm = true; try { document.documentElement.classList.toggle('flight', this.isLight()); } catch (e) {} }
+    const CFG = {"r1": {"k": "rib", "t": "Undertow", "init": ""}, "r2": {"k": "rib", "t": "Ferrous", "init": ""}, "r3": {"k": "rib", "t": "The Long Tide", "init": ""}, "r4": {"k": "rib", "t": "Signal Kids", "init": ""}, "r5": {"k": "rib", "t": "Granite", "init": ""}, "r6": {"k": "rib", "t": "Firebreak", "init": ""}, "t7": {"k": "rate", "t": "Undertow"}, "t8": {"k": "rate", "t": "Ferrous"}, "t9": {"k": "rate", "t": "The Long Tide"}, "t10": {"k": "rate", "t": "Signal Kids"}, "t11": {"k": "rate", "t": "Granite"}, "t12": {"k": "rate", "t": "Firebreak"}, "p19": {"k": "pal"}, "m20": {"k": "theme"}, "d21": {"k": "dd"}, "n23": {"k": "slide", "g": "o22", "d": 510, "min": -510}, "n24": {"k": "slide", "g": "o22", "d": -510, "min": -510}, "q26": {"k": "seg", "g": "s25", "i": 0, "init": 0, "msg": "Plays 2160p Dolby Vision by default on this device"}, "q27": {"k": "seg", "g": "s25", "i": 1, "init": 0, "msg": "Plays 1080p by default on this device"}, "t28": {"k": "stars", "t": "Cold Harbour", "r": 4}, "m29": {"k": "menu", "title": "Watch Party", "sub": "Everyone watches in sync on their own device. Profiles on this server only.", "items": [{"l": "Invite Ana", "n": "online · living room TV", "t": "Invite sent to Ana"}, {"l": "Invite Marta", "n": "online · laptop", "t": "Invite sent to Marta"}, {"l": "Start now", "n": "opens the player", "href": "player.html"}]}}, PAGE = {"pal": [{"kind": "Page", "name": "Home", "href": "index.html", "note": "Ctrl 1"}, {"kind": "Page", "name": "Library", "href": "library.html", "note": "Ctrl 2"}, {"kind": "Page", "name": "Explore", "href": "explore.html", "note": "Ctrl 3"}, {"kind": "Page", "name": "Wishlist", "href": "wishlist.html", "note": "Ctrl 4"}, {"kind": "Page", "name": "Server", "href": "server.html", "note": "Ctrl 5"}, {"kind": "Film", "name": "Cold Harbour", "href": "film.html", "note": "2026 · in library"}, {"kind": "Show", "name": "The Long Tide", "href": "series.html", "note": "S2 · E4 next"}, {"kind": "Film", "name": "Dust Meridian", "href": "film.html", "note": "2025 · in library"}, {"kind": "Film", "name": "Night Ferry", "href": "film.html", "note": "65% left"}, {"kind": "Film", "name": "Glasshouse", "href": "film.html", "note": "2024"}, {"kind": "Person", "name": "Nadia Ferro", "href": "film.html", "note": "4 titles on this server"}, {"kind": "Action", "name": "Resume Cold Harbour", "href": "player.html", "note": "52:31"}, {"kind": "Action", "name": "Switch profile", "href": "profiles.html", "note": ""}, {"kind": "Action", "name": "Run first-time setup", "href": "setup.html", "note": ""}], "rels": [["2160p WEB-DL HDR10 · Atmos", "via Torznab · public", "14.2 GB", "312 seeds", "94"], ["1080p BluRay x265 · DTS-HD", "via Torznab · public", "6.8 GB", "1,204 seeds", "81"], ["2160p REMUX · Dolby Vision", "via add-on · Stremio-style", "58.1 GB", "41 seeds", "77"], ["720p WEBRip", "via Torznab · public", "1.9 GB", "88 seeds", "42"]]}, v = this.V(), s = this.state || {}, m = s.m;
+    const u = {}, h = {};
+    const ribKey = (t) => 'rib:' + t, rateKey = (t) => 'rate:' + t;
+    const ribState = (c) => v[ribKey(c.t)] !== undefined ? v[ribKey(c.t)] : (c.init || '');
+    const rateOf = (c) => v[rateKey(c.t)] !== undefined ? v[rateKey(c.t)] : (c.r || 0);
+    const after = (ms, f) => setTimeout(f, ms);
+    for (const id in CFG) {
+      const c = CFG[id];
+      const k = c.k;
+      if (k === 'rib' || k === 'round') {
+        const st = ribState(c);
+        u[id + 'c'] = st ? 'want' : '';
+        u[id + 'p'] = st ? 'none' : 'inline'; u[id + 'k'] = st === 'want' ? 'inline' : 'none'; u[id + 'b'] = st === 'saved' ? 'inline' : 'none';
+        u[id + 's'] = st === 'want' ? '#F5A524' : '#F2F2F2';
+        u[id + 'w'] = st === 'want' ? '2.8' : '2.2';
+        const op = v.open === id;
+        u[id + 'o'] = op;
+        u[id + 'g'] = st === 'want' ? 'Getting it' : 'Get it'; u[id + 'gc'] = st === 'want' ? 'on' : '';
+        u[id + 'v'] = st === 'saved' ? 'Saved' : 'Save for later'; u[id + 'vc'] = st === 'saved' ? 'on' : '';
+        u[id + 'h'] = !!st;
+        h[id] = () => this.setV({ open: op ? null : id });
+        h[id + 'G'] = () => { this.setV({ [ribKey(c.t)]: 'want', open: null }); this.toast('Getting ' + c.t + '. Flux is searching your sources.'); };
+        h[id + 'V'] = () => { this.setV({ [ribKey(c.t)]: 'saved', open: null }); this.toast(c.t + ' saved for later. Nothing downloads until you press Get it.'); };
+        h[id + 'R'] = () => { this.setV({ [ribKey(c.t)]: '', open: null }); this.toast(c.t + ' removed from your wishlist'); };
+      } else if (k === 'rate') {
+        const r = rateOf(c);
+        u[id] = r ? 'You ' + r + '★' : 'Rate';
+        u[id + 'c'] = r ? 'rated' : '';
+        const op = v.open === id;
+        u[id + 'o'] = op; u[id + 'n'] = !op;
+        h[id] = () => this.setV({ open: op ? null : id });
+        for (let i = 1; i <= 5; i++) { u[id + '_' + i] = i <= r ? 'on' : ''; h[id + '_' + i] = () => { const nr = r === i ? 0 : i; this.setV({ [rateKey(c.t)]: nr, open: null }); this.toast(nr ? 'You rated ' + c.t + ' ' + nr + '★' : 'Rating cleared'); }; }
+      } else if (k === 'stars') {
+        const r = rateOf(c);
+        for (let i = 1; i <= 5; i++) { u[id + 'f' + i] = i <= r ? '#F5A524' : 'none'; u[id + 's' + i] = i <= r ? '#F5A524' : '#5C6066'; h[id + '_' + i] = () => { const nr = r === i ? 0 : i; this.setV({ [rateKey(c.t)]: nr }); this.toast(nr ? 'You rated ' + c.t + ' ' + nr + '★' : 'Rating cleared'); }; }
+      } else if (k === 'trl') {
+        h[id] = () => this.openM({ k: 'trl', id: id });
+      } else if (k === 'get') {
+        const g = v[ribKey(c.t)] === 'want';
+        u[id] = g ? 'Getting it' : 'Get it';
+        u[id + 'c'] = g ? 'got' : '';
+        h[id] = () => { if (g) { this.toast(c.t + ' is already on its way'); return; } this.setV({ [ribKey(c.t)]: 'want' }); this.toast('Getting ' + c.t + '. It will show up under On its way.'); };
+      } else if (k === 'seg') {
+        const cur = v[c.g] !== undefined ? v[c.g] : c.init;
+        u[id] = cur === c.i ? 'on' : '';
+        u['v' + c.g + '_' + c.i] = cur === c.i;
+        h[id] = () => { this.setV({ [c.g]: c.i }); if (c.msg) this.toast(c.msg); };
+      } else if (k === 'tog') {
+        const on = v[id] !== undefined ? v[id] : !!c.init;
+        u[id] = on ? 'on' : '';
+        h[id] = () => { this.setV({ [id]: !on }); if (c.msg) this.toast(on ? (c.off || 'Removed filter: ' + c.msg) : (c.on || 'Filter on: ' + c.msg)); };
+      } else if (k === 'menu' || k === 'sel') {
+        u[id] = v[id] || c.label || '';
+        const op = v.open === id, cur = v[id] || c.label;
+        u[id + 'o'] = op; u[id + 'ti'] = c.title || ''; u[id + 'sub'] = c.sub || ''; u[id + 'hd'] = c.k === 'menu' && !!(c.sub);
+        u[id + 'items'] = (c.items || []).map((it) => {
+          const label = typeof it === 'string' ? it : it.l;
+          const o = { label: label, note: (it && it.n) || '', cls: (c.k === 'sel' && label === cur) ? 'on' : '', href: (it && it.href) || '', nh: !(it && it.href) };
+          o.go = () => { if (c.k === 'sel') this.setV({ [id]: label, open: null }); else this.setV({ open: null }); const t = (it && it.t) || (c.k === 'sel' ? (c.say || '') + label : ''); if (t) this.toast(t); };
+          return o;
+        });
+        h[id] = () => this.setV({ open: op ? null : id });
+      } else if (k === 'rot') {
+        const r = v[c.g] || 0, n = c.n;
+        for (let i = 0; i < n; i++) u[c.g + '_' + i] = String(((i - r) % n + n) % n);
+        h[id] = () => this.setV({ [c.g]: r + c.d });
+      } else if (k === 'slide') {
+        const x = v[c.g] || 0;
+        u[c.g] = String(x);
+        h[id] = () => this.setV({ [c.g]: Math.max(c.min, Math.min(0, x + c.d)) });
+      } else if (k === 'search') {
+        const st = v[id] || '';
+        u[id] = st === 'busy' ? 'Searching…' : (st === 'done' ? 'Search again' : 'Search now');
+        u[id + 'c'] = st === 'busy' ? 'busy' : '';
+        h[id] = () => { if (st === 'busy') return; this.setV({ [id]: 'busy' }); after(1600, () => { this.setV({ [id]: 'done' }); this.toast(c.found); }); };
+      } else if (k === 'pick') {
+        const op = v.open === id, got = v['grab:' + c.t];
+        u[id + 'o'] = op;
+        u[id + 'rels'] = (c.rels || PAGE.rels || []).map((r, i) => ({ name: r[0], src: r[1], size: r[2], seeds: r[3], score: r[4], btn: got === i ? 'Grabbed' : 'Grab', cls: got === i ? 'done' : '',
+          grab: () => { this.setV({ ['grab:' + c.t]: i, [ribKey(c.t)]: 'want', open: null }); this.toast('Grabbed ' + r[0].split(' · ')[0] + ' for ' + c.t + '. Downloading now.'); } }));
+        h[id] = () => this.setV({ open: op ? null : id });
+      } else if (k === 'toast') {
+        h[id] = () => this.toast(c.msg);
+      } else if (k === 'busy') {
+        const st = v[id] || '';
+        u[id] = st === 'busy' ? c.busy : (st === 'done' ? c.done : c.label);
+        u[id + 'c'] = st === 'busy' ? 'spin' : '';
+        h[id] = () => { if (st === 'busy') return; this.setV({ [id]: 'busy' }); if (c.start) this.toast(c.start); after(c.ms || 1800, () => { this.setV({ [id]: 'done' }); this.toast(c.end); }); };
+      } else if (k === 'upd') {
+        const op = v.open === id, up = s.up || 0;
+        u[id + 'o'] = op; u[id + 'up'] = up + '%';
+        u[id + 'upl'] = up === 0 ? 'About 2 minutes. Flux backs up first and rolls back on its own if anything fails.' : (up < 30 ? 'Backing up first… ' + up + '%' : (up < 100 ? 'Installing… ' + up + '%' : 'Done. Flux 1.0.4 is running. Health check passed.'));
+        u[id + 'btn'] = up === 0 ? 'Back up and update' : (up < 100 ? 'Updating…' : 'Close');
+        h[id] = () => this.setV({ open: op ? null : id });
+        h[id + 'I'] = () => {
+          if (up >= 100) { this.setV({ open: null }); return; }
+          if (up > 0) return;
+          clearInterval(this._ui);
+          this._ui = setInterval(() => { const n = Math.min(100, ((this.state || {}).up || 0) + 4); this.setState({ up: n }); if (n >= 100) { clearInterval(this._ui); this.setV({ updated: true }); } }, 150);
+          this.setState({ up: 1 });
+        };
+      } else if (k === 'pal') {
+        const op = v.open === id, q = (s.q || '').trim().toLowerCase();
+        u[id + 'o'] = op; u[id + 'q'] = s.q || '';
+        u[id + 'res'] = (PAGE.pal || []).filter((r) => !q || (r.name + ' ' + r.kind + ' ' + (r.note || '')).toLowerCase().indexOf(q) >= 0).slice(0, 8);
+        u[id + 'none'] = u[id + 'res'].length === 0;
+        h[id] = () => { this.setV({ open: op ? null : id }); this.setState({ q: '' }); };
+        h[id + 'Q'] = (e) => this.setState({ q: e.target.value });
+      } else if (k === 'theme') {
+        const light = this.isLight();
+        u[id] = !light; u[id + 'n'] = light;
+        h[id] = () => { const l = !this.isLight(); try { localStorage.setItem('flux-theme', l ? 'light' : 'dark'); } catch (e) {} document.documentElement.classList.toggle('flight', l); this.setV({ light: l }); this.toast(l ? 'Light mode' : 'Dark mode'); };
+      } else if (k === 'dd') {
+        h[id] = () => this.openM({ k: 'dd', id: id });
+      } else if (k === 'play') {
+        const p = v[id] === undefined ? true : v[id];
+        u[id] = p; u[id + 'n'] = !p;
+        h[id] = () => this.setV({ [id]: !p });
+      }
+    }
+    h.close = () => this.closeM();
+    h.ddSettings = () => { this.closeM(); this.toast('Settings is the next page to mock up'); };
+    const mo = { dd: !!(m && m.k === 'dd'), on: !!m && m.k !== 'dd', ddb: !!(m && m.k === 'dd'), add: false, rate: false, trl: false, menu: false, pick: false, pal: false, upd: false, none: false, toast: s.toast || '',
+      title: '', sub: '', has: false, stars: [], rlabel: '', bg: '', tt: '', pct: '0%', paused: false, items: [], rels: [], res: [], q: s.q || '', up: '0%', upl: '', ubtn: '' };
+    if (m) {
+      const c = CFG[m.id] || {};
+      mo.title = c.t || c.title || '';
+      if (m.k === 'add') {
+        const st = ribState(c);
+        mo.add = true; mo.has = !!st;
+        mo.sub = st === 'want' ? 'On your wishlist and being searched for.' : (st === 'saved' ? 'Saved for later. Nothing is downloading.' : (c.y || 'Add it to your wishlist'));
+        h.getIt = () => { this.setV({ [ribKey(c.t)]: 'want' }); this.closeM(); this.toast('Getting ' + c.t + '. Follow it on Wishlist.'); };
+        h.saveIt = () => { this.setV({ [ribKey(c.t)]: 'saved' }); this.closeM(); this.toast(c.t + ' saved for later. Nothing will download.'); };
+        h.removeIt = () => { this.setV({ [ribKey(c.t)]: '' }); this.closeM(); this.toast('Removed ' + c.t + ' from your wishlist'); };
+      } else if (m.k === 'rate') {
+        const r = rateOf(c);
+        const words = ['', 'Not for me', 'It was OK', 'Liked it', 'Really liked it', 'Loved it'];
+        mo.rate = true; mo.has = r > 0; mo.rlabel = r ? words[r] : 'Pick 1 to 5 stars';
+        for (let i = 1; i <= 5; i++) mo.stars.push({ cls: i <= r ? 'on' : '', label: i + ' stars', pick: () => { this.setV({ [rateKey(c.t)]: i }); this.closeM(); this.toast('You rated ' + c.t + ' ' + i + '★ · ' + words[i]); } });
+        h.clearRate = () => { this.setV({ [rateKey(c.t)]: 0 }); this.closeM(); this.toast('Rating cleared'); };
+      } else if (m.k === 'trl') {
+        mo.trl = true; mo.bg = c.bg || 'radial-gradient(70% 70% at 60% 35%,#3a4650,#0E0F11)'; mo.tt = c.len || '2:14';
+        mo.pct = (s.tp || 0) + '%'; mo.paused = !!s.tpaused;
+        h.tplay = () => this.setState({ tpaused: !s.tpaused });
+      } else if (m.k === 'menu') {
+        mo.menu = true; mo.sub = c.sub || '';
+        const cur = v[m.id] || c.label;
+        mo.items = (c.items || []).map((it) => {
+          const label = typeof it === 'string' ? it : it.l;
+          const o = { label: label, note: (it && it.n) || '', cls: (c.k === 'sel' && label === cur) ? 'on' : '', href: (it && it.href) || '', go: null };
+          if (!o.href) o.go = () => { if (c.k === 'sel') this.setV({ [m.id]: label }); this.closeM(); const t = (it && it.t) || (c.k === 'sel' ? (c.say || '') + label : ''); if (t) this.toast(t); };
+          return o;
+        });
+      } else if (m.k === 'pick') {
+        mo.pick = true;
+        const got = v['grab:' + c.t];
+        mo.rels = (c.rels || PAGE.rels || []).map((r, i) => ({ name: r[0], src: r[1], size: r[2], seeds: r[3], score: r[4], btn: got === i ? 'Grabbed' : 'Grab', cls: got === i ? 'done' : '',
+          grab: () => { this.setV({ ['grab:' + c.t]: i, [ribKey(c.t)]: 'want' }); this.closeM(); this.toast('Grabbed ' + r[0].split(' · ')[0] + ' for ' + c.t + '. Downloading now.'); } }));
+      } else if (m.k === 'pal') {
+        mo.pal = true;
+        const q = (s.q || '').trim().toLowerCase();
+        mo.res = (PAGE.pal || []).filter((r) => !q || (r.name + ' ' + r.kind + ' ' + (r.note || '')).toLowerCase().indexOf(q) >= 0).slice(0, 8);
+        mo.none = mo.res.length === 0;
+        h.q = (e) => this.setState({ q: e.target.value });
+      } else if (m.k === 'upd') {
+        mo.upd = true;
+        const up = s.up || 0;
+        mo.up = up + '%';
+        mo.upl = up === 0 ? 'Admin only. Everyone watching gets a 1 minute heads-up.' : (up < 30 ? 'Backing up first… ' + up + '%' : (up < 100 ? 'Installing… ' + up + '%' : 'Done. Flux 1.0.4 is running. Health check passed.'));
+        mo.ubtn = up === 0 ? 'Back up and update' : (up < 100 ? 'Updating…' : 'Close');
+        h.install = () => {
+          if (up >= 100) { this.closeM(); return; }
+          if (up > 0) return;
+          clearInterval(this._ui);
+          this._ui = setInterval(() => { const n = Math.min(100, ((this.state || {}).up || 0) + 4); this.setState({ up: n }); if (n >= 100) { clearInterval(this._ui); this.setV({ updated: true }); } }, 150);
+          this.setState({ up: 1 });
+        };
+      }
+    }
+    return { u: u, h: h, mo: mo };
+  }
+  renderVals() { return Object.assign(this.baseVals(), this.uiVals()); }
+}
+</script>
+</body>
+</html>

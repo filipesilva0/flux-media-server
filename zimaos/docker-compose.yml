@@ -1,6 +1,6 @@
 # Flux Media Server - ZimaOS / CasaOS custom app
 #
-# STATUS: PLACEHOLDER until the first server image is published.
+# STATUS: early preview. The web UI still shows sample titles.
 # Install: ZimaOS dashboard > App Store > "+" (top right) > Install a customized app
 #          > Import > paste this file > Submit.
 
@@ -8,7 +8,7 @@ name: flux
 
 services:
   flux:
-    image: ghcr.io/filipesilva0/flux-media-server:latest   # not published yet
+    image: ghcr.io/filipesilva0/flux-media-server:latest
     container_name: flux
     restart: unless-stopped
     network_mode: bridge
@@ -18,8 +18,6 @@ services:
         protocol: tcp
     environment:
       TZ: Etc/UTC
-      PUID: "1000"
-      PGID: "1000"
     volumes:
       - type: bind
         source: /DATA/AppData/flux/config
@@ -30,8 +28,6 @@ services:
       - type: bind
         source: /DATA/Backup/Flux
         target: /backup
-    devices:
-      - /dev/dri:/dev/dri
     x-casaos:
       ports:
         - container: "8484"
@@ -51,7 +47,6 @@ services:
 x-casaos:
   architectures:
     - amd64
-    - arm64
   main: flux
   author: filipesilva0
   developer: filipesilva0
