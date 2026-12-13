@@ -5,6 +5,7 @@
 
 mod api;
 mod db;
+mod keys;
 mod meta;
 mod parse;
 mod scan;

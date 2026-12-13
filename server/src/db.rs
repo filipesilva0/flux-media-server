@@ -82,6 +82,17 @@ CREATE INDEX IF NOT EXISTS files_title ON files(title_id);
 CREATE INDEX IF NOT EXISTS episodes_title ON episodes(title_id);
 "#;
 
+/// Columns added after the first release. Adding one that is already there fails
+/// harmlessly, so this runs on every start.
+fn migrate(conn: &Connection) {
+    for sql in [
+        // 1 once Flux looked for sharper posters and backdrops with the person's keys.
+        "ALTER TABLE titles ADD COLUMN art_checked INTEGER NOT NULL DEFAULT 0",
+    ] {
+        let _ = conn.execute(sql, []);
+    }
+}
+
 pub fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -152,6 +163,7 @@ impl Db {
     pub fn open(path: &Path) -> rusqlite::Result<Db> {
         let conn = Connection::open(path)?;
         conn.execute_batch(SCHEMA)?;
+        migrate(&conn);
         Ok(Db(Arc::new(Mutex::new(conn))))
     }
 
@@ -159,6 +171,7 @@ impl Db {
     pub fn memory() -> Db {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(SCHEMA).unwrap();
+        migrate(&conn);
         Db(Arc::new(Mutex::new(conn)))
     }
 
@@ -357,6 +370,43 @@ impl Db {
             .ok();
     }
 
+    /// Matched titles that are missing a poster or a backdrop and haven't been
+    /// looked up with the person's art keys yet: (id, kind, ids).
+    pub fn titles_needing_art(&self) -> Vec<(i64, String, Value)> {
+        let c = self.conn();
+        let mut st = c
+            .prepare(
+                "SELECT id, kind, ids FROM titles WHERE match_state = 1 AND art_checked = 0
+                 AND (poster IS NULL OR poster = '' OR backdrop IS NULL OR backdrop = '')",
+            )
+            .unwrap();
+        st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
+            .unwrap()
+            .filter_map(Result::ok)
+            .map(|(id, kind, ids)| (id, kind, serde_json::from_str(&ids).unwrap_or(Value::Null)))
+            .collect()
+    }
+
+    /// Fill a missing poster or backdrop (never replaces one that is there) and
+    /// remember that this title was looked at.
+    pub fn set_art(&self, id: i64, poster: Option<&str>, backdrop: Option<&str>) {
+        self.conn()
+            .execute(
+                "UPDATE titles SET
+                   poster = CASE WHEN poster IS NULL OR poster = '' THEN COALESCE(?2, poster) ELSE poster END,
+                   backdrop = CASE WHEN backdrop IS NULL OR backdrop = '' THEN COALESCE(?3, backdrop) ELSE backdrop END,
+                   art_checked = 1
+                 WHERE id = ?1",
+                params![id, poster, backdrop],
+            )
+            .ok();
+    }
+
+    /// Look for art again, e.g. after a key was added.
+    pub fn reset_art(&self) {
+        self.conn().execute("UPDATE titles SET art_checked = 0", []).ok();
+    }
+
     /// Ask for every title (or only films) to be matched again, e.g. after adding a TMDB key.
     pub fn reset_matches(&self, kind: Option<&str>) {
         let c = self.conn();
@@ -375,7 +425,7 @@ impl Db {
                title = COALESCE(?2, title), year = COALESCE(?3, year), overview = ?4, tagline = ?5,
                poster = ?6, backdrop = ?7, genres = ?8, rating = ?9, runtime = ?10, people = ?11,
                ids = ?12, status = ?13, match_state = 1, match_source = ?14, matched_at = ?15,
-               sort_title = ?16
+               sort_title = ?16, art_checked = 0
              WHERE id = ?1",
             params![
                 id,
@@ -552,6 +602,22 @@ impl Db {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_art_is_filled_once_and_never_replaced() {
+        let db = Db::memory();
+        let lib = db.add_library("/m", "mixed").unwrap();
+        db.upsert_file(lib, "/m/b.mkv", 10, 1, "show", "Severance", None, Some((1, 1)), None, None).unwrap();
+        let id = db.pending_matches()[0].id;
+        let m = Meta { poster: Some("tvmaze.jpg".into()), source: "tvmaze", ..Default::default() };
+        db.apply_meta(id, &m).unwrap();
+        assert_eq!(db.titles_needing_art().len(), 1);
+        db.set_art(id, Some("other.jpg"), Some("back.jpg"));
+        let t = db.title(id).unwrap();
+        assert_eq!(t["poster"], "tvmaze.jpg");
+        assert_eq!(t["backdrop"], "back.jpg");
+        assert!(db.titles_needing_art().is_empty());
+    }
 
     #[test]
     fn files_group_into_titles_and_vanish_when_deleted() {

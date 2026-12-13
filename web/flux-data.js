@@ -731,6 +731,41 @@
   }
   window.addEventListener('hashchange', function () { if (page === 'settings') redraw(); });
 
+  // How-to cards for the person's own keys (Settings › Metadata).
+  // steps: [text before the link, link text, link, text after]
+  var KEYINFO = {
+    tmdb: {
+      cost: 'free · about 2 minutes', title: 'Posters, backdrops and Explore',
+      why: 'Sharp posters and backdrops for films and shows, cast photos, and the trending and upcoming lists on Explore.',
+      on: 'Films get details from TMDB, missing backdrops are filled in, and Explore shows what is trending.',
+      steps: [['Make a free account at ', 'themoviedb.org', 'https://www.themoviedb.org/signup'], ['Open ', 'Settings › API', 'https://www.themoviedb.org/settings/api', ', ask for a key and pick Personal'], ['Copy the API Key and paste it here']]
+    },
+    fanart: {
+      cost: 'free · about 2 minutes', title: 'Big, sharp backdrops',
+      why: 'High resolution backdrops and posters made by fans, for the shows and films the other sites have none for.',
+      on: 'Missing backdrops and posters are filled in from Fanart.tv.',
+      steps: [['Make a free account at ', 'fanart.tv', 'https://fanart.tv/'], ['Open ', 'Get an API key', 'https://fanart.tv/get-an-api-key/', ' and copy your personal API key'], ['Paste it here']]
+    },
+    opensubtitles: {
+      cost: 'free · about 3 minutes', title: 'Subtitles in any language',
+      why: 'Finds subtitles that match your exact file, in the language you picked under Playback.',
+      on: 'Subtitles will be fetched from OpenSubtitles.', later: 'Saved now, used once the player arrives.',
+      steps: [['Make a free account at ', 'opensubtitles.com', 'https://www.opensubtitles.com/'], ['Open ', 'API consumers', 'https://www.opensubtitles.com/consumers', ' and create a new consumer'], ['Copy its API key and paste it here']]
+    },
+    trakt: {
+      cost: 'free · about 3 minutes', title: 'Your watch history everywhere',
+      why: 'Keeps what you watched and your ratings in sync with Trakt, and brings your Trakt history in.',
+      on: 'Watched episodes and ratings will sync with Trakt.', later: 'Saved now, used once watch history arrives.', what: 'Client ID',
+      steps: [['Sign in at ', 'trakt.tv', 'https://trakt.tv/'], ['Open ', 'New application', 'https://trakt.tv/oauth/applications/new', ', give it any name and use urn:ietf:wg:oauth:2.0:oob as the redirect address'], ['Copy the Client ID and paste it here']]
+    },
+    realdebrid: {
+      cost: 'paid, your own account', title: 'Instant downloads',
+      why: 'If you already pay for Real-Debrid, Flux can fetch releases it has cached at full speed instead of from other people.',
+      on: 'Releases cached on Real-Debrid can download instantly.', later: 'Saved now, used once downloading arrives.', what: 'API token',
+      steps: [['Sign in at ', 'real-debrid.com', 'https://real-debrid.com/'], ['Open ', 'your API token', 'https://real-debrid.com/apitoken'], ['Copy the private token and paste it here']]
+    }
+  };
+
   PAGES.settings = function () {
     var cfg = S.cfg, st = S.status;
     var tab = (location.hash || '').slice(1);
@@ -825,19 +860,36 @@
     d.matchTitle = busy && st.work.phase === 'matching' ? 'Finding details · ' + nice(st.work.matched) + ' of ' + nice(st.work.to_match)
       : counts.waiting ? plural(counts.waiting, 'title is', 'titles are') + ' still waiting for details' : 'Every title has been looked up';
     d.matchText = st && st.work.problem ? st.work.problem : 'New files are looked up as soon as Flux finds them. Scan now checks your folders again.';
-    d.tmdbOn = cfg.tmdb; d.tmdbOff = !cfg.tmdb;
-    d.tmdbRmLabel = S.confirm === 'tmdb' ? 'Remove? Click again' : 'Remove key';
-    d.tmdbRmCls = 'rm' + (S.confirm === 'tmdb' ? ' on' : '');
-    d.tmdbRemove = confirmClick('tmdb', function () { api('/api/settings/tmdb', { method: 'DELETE' }).then(loadSettings).then(poll); });
-    d.key = S.key; d.keyErr = S.keyErr;
-    d.keyLabel = S.keyBusy ? 'Checking…' : 'Test and save';
-    d.typeKey = function (e) { S.key = e.target.value; };
-    d.saveKey = function () {
-      if (S.keyBusy) return;
-      set({ keyBusy: true, keyErr: '' });
-      api('/api/settings/tmdb', { method: 'PUT', body: { key: S.key } }).then(loadSettings).then(function () { set({ keyBusy: false, key: '' }); return poll(); })
-        .catch(function (e) { set({ keyBusy: false, keyErr: e.message }); });
-    };
+    var keys = cfg.keys || [];
+    S.keyIn = S.keyIn || {}; S.keyErrs = S.keyErrs || {}; S.keyBusyOn = S.keyBusyOn || {};
+    d.keysOn = keys.filter(function (k) { return k.set; }).map(function (k) {
+      var info = KEYINFO[k.name] || {};
+      return {
+        label: k.label, text: k.in_use ? info.on : info.on + ' ' + info.later,
+        rmLabel: S.confirm === 'key' + k.name ? 'Remove? Click again' : 'Remove key',
+        rmCls: 'rm' + (S.confirm === 'key' + k.name ? ' on' : ''),
+        remove: confirmClick('key' + k.name, function () { api('/api/keys/' + k.name, { method: 'DELETE' }).then(loadSettings).then(poll); })
+      };
+    });
+    d.anyKeysOn = d.keysOn.length > 0;
+    d.keyTips = keys.filter(function (k) { return !k.set; }).map(function (k) {
+      var info = KEYINFO[k.name] || { steps: [] };
+      var busy = !!S.keyBusyOn[k.name];
+      return {
+        kicker: k.label + ' · ' + info.cost, title: info.title, why: info.why, later: k.in_use ? '' : info.later,
+        steps: info.steps.map(function (st) { return { pre: st[0], link: st[1], href: st[2], post: st[3] || '' }; }),
+        ph: 'Paste your ' + k.label + ' ' + (info.what || 'key'), value: S.keyIn[k.name] || '', err: S.keyErrs[k.name] || '',
+        label: busy ? 'Checking…' : 'Test and save',
+        type: function (e) { S.keyIn[k.name] = e.target.value; },
+        save: function () {
+          if (S.keyBusyOn[k.name]) return;
+          S.keyBusyOn[k.name] = true; S.keyErrs[k.name] = ''; redraw();
+          api('/api/keys/' + k.name, { method: 'PUT', body: { key: S.keyIn[k.name] || '' } }).then(loadSettings)
+            .then(function () { S.keyBusyOn[k.name] = false; S.keyIn[k.name] = ''; redraw(); return poll(); })
+            .catch(function (e) { S.keyBusyOn[k.name] = false; S.keyErrs[k.name] = e.message; redraw(); });
+        }
+      };
+    });
 
     // Playback
     function langLabel(code) { var m = LANGS.filter(function (x) { return x[0] === code; })[0]; return m ? m[1] : code; }

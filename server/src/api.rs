@@ -61,6 +61,8 @@ pub fn routes(state: State) -> Router {
         .route("/api/titles/{id}/rematch", post(rematch))
         .route("/api/settings/tmdb", put(set_tmdb).delete(clear_tmdb))
         .route("/api/settings", get(settings))
+        .route("/api/keys", get(keys_list))
+        .route("/api/keys/{name}", put(set_key).delete(clear_key))
         .route("/api/settings/prefs", put(set_prefs))
         .route("/api/sources", get(sources).post(add_source))
         .route("/api/sources/{id}", axum::routing::delete(remove_source).patch(toggle_source))
@@ -244,12 +246,50 @@ async fn set_tmdb(St(s): St<State>, Json(b): Json<Key>) -> Response {
             s.db.set_setting("tmdb_key", Some(&key));
             // Films matched before get their posters and backdrops from TMDB now.
             s.db.reset_matches(Some("movie"));
+            s.db.reset_art();
             s.worker.kick();
             Json(json!({ "ok": true })).into_response()
         }
         Ok(false) => err(StatusCode::BAD_REQUEST, "TMDB said no to that key. Check you copied all of it."),
         Err(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't reach TMDB: {e}")),
     }
+}
+
+async fn keys_list(St(s): St<State>) -> Json<Value> {
+    Json(crate::keys::list(&s.db))
+}
+
+async fn set_key(St(s): St<State>, UrlPath(name): UrlPath<String>, Json(b): Json<Key>) -> Response {
+    use crate::keys::Check;
+    let Some(spec) = crate::keys::spec(&name) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that service.") };
+    let key = b.key.trim().to_string();
+    if key.len() < spec.min_len || key.contains(char::is_whitespace) {
+        return err(StatusCode::BAD_REQUEST, &format!("That doesn't look like a {} key. Copy the whole key and try again.", spec.label));
+    }
+    match crate::keys::check(&name, &key, &s.meta, &s.http).await {
+        Check::Ok => {
+            s.db.set_setting(spec.setting, Some(&key));
+            match name.as_str() {
+                // Films matched before get their details, posters and backdrops from TMDB now.
+                "tmdb" => {
+                    s.db.reset_matches(Some("movie"));
+                    s.db.reset_art();
+                }
+                "fanart" => s.db.reset_art(),
+                _ => {}
+            }
+            s.worker.kick();
+            Json(json!({ "ok": true, "keys": crate::keys::list(&s.db) })).into_response()
+        }
+        Check::Refused => err(StatusCode::BAD_REQUEST, &format!("{} said no to that key. Check you copied all of it.", spec.label)),
+        Check::Unreachable(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't reach {}: {e}", spec.label)),
+    }
+}
+
+async fn clear_key(St(s): St<State>, UrlPath(name): UrlPath<String>) -> Response {
+    let Some(spec) = crate::keys::spec(&name) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that service.") };
+    s.db.set_setting(spec.setting, None);
+    Json(json!({ "ok": true, "keys": crate::keys::list(&s.db) })).into_response()
 }
 
 async fn clear_tmdb(St(s): St<State>) -> StatusCode {
@@ -303,6 +343,7 @@ async fn settings(St(s): St<State>) -> Json<Value> {
     Json(json!({
         "prefs": prefs(&s.db),
         "tmdb": s.db.setting("tmdb_key").is_some(),
+        "keys": crate::keys::list(&s.db),
         "sources": s.db.sources(),
         "libraries": s.db.libraries(),
         "version": env!("CARGO_PKG_VERSION"),
@@ -472,6 +513,26 @@ mod tests {
         let (_, v) = call(app, "GET", "/api/settings", None).await;
         assert_eq!(v["prefs"]["quality"], "4k");
         assert_eq!(v["prefs"]["skip_intros"], true);
+    }
+
+    #[tokio::test]
+    async fn keys_are_listed_but_never_shown() {
+        let state = State::test();
+        let app = routes(state.clone());
+        let (_, v) = call(app.clone(), "GET", "/api/keys", None).await;
+        assert_eq!(v[1]["name"], "fanart");
+        assert_eq!(v[1]["set"], false);
+        let (code, _) = call(app.clone(), "PUT", "/api/keys/nope", Some(json!({"key": "x"}))).await;
+        assert_eq!(code, 404);
+        let (code, _) = call(app.clone(), "PUT", "/api/keys/fanart", Some(json!({"key": "short"}))).await;
+        assert_eq!(code, 400);
+        state.db.set_setting("key_fanart", Some("0123456789abcdef0123"));
+        let (_, v) = call(app.clone(), "GET", "/api/settings", None).await;
+        assert_eq!(v["keys"][1]["set"], true);
+        assert!(!v.to_string().contains("0123456789abcdef"));
+        let (code, v) = call(app, "DELETE", "/api/keys/fanart", None).await;
+        assert_eq!(code, 200);
+        assert_eq!(v["keys"][1]["set"], false);
     }
 
     #[tokio::test]
