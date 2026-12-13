@@ -11,7 +11,13 @@
 (function () {
   'use strict';
   var hide = document.createElement('style');
-  hide.textContent = 'x-dc{display:none!important}';
+  hide.textContent = 'x-dc{display:none!important}' +
+    // Website sizing (see fit() below): content keeps a readable width and is
+    // centred, while banners and bars still run edge to edge.
+    'html[data-fit] .scr{overflow-x:visible!important;overflow-y:clip!important}' +
+    'html[data-fit] .scr .hero{left:calc(-1*var(--gut,0px))!important;right:calc(-1*var(--gut,0px))!important}' +
+    'html[data-fit] .scr .top{padding-left:calc(var(--gut,0px) + 64px)!important;padding-right:calc(var(--gut,0px) + 64px)!important}' +
+    'html[data-fit] .scr .tool{padding-left:var(--gut,0px)!important;padding-right:var(--gut,0px)!important}';
   document.head.appendChild(hide);
 
   var EVENTS = { onclick: 'click', onchange: 'input', ondoubleclick: 'dblclick', onmousemove: 'mousemove' };
@@ -153,12 +159,34 @@
     var inst = new Comp();
     if (!inst.state) inst.state = {};
     var queued = false, mounted = false;
+    // Website sizing: the pages are drawn on a 1600px design board. Show them at
+    // a fixed 80% so browser zoom (Ctrl +/-) works like on any website, let the
+    // layout widen with the window between MIN_WIDTH and MAX_WIDTH design px,
+    // and centre it beyond that. Pages that must fill the window both ways (the
+    // player) opt out with <html data-fit="window">.
+    var SCALE = 0.8, MIN_WIDTH = 1400, MAX_WIDTH = 2000;
+    var html = document.documentElement;
+    if (!html.hasAttribute('data-fit')) html.setAttribute('data-fit', 'site');
+    function fit() {
+      if (html.getAttribute('data-fit') === 'window') return;
+      var el = root.querySelector('.scr');
+      if (!el) return;
+      var full = html.clientWidth / SCALE;
+      var width = Math.max(MIN_WIDTH, Math.min(full, MAX_WIDTH));
+      var gut = Math.max(0, (full - width) / 2);
+      el.style.zoom = SCALE;
+      el.style.width = width + 'px';
+      el.style.margin = '0 0 0 ' + gut + 'px';
+      el.style.setProperty('--gut', gut + 'px');
+    }
     function render() {
       queued = false;
       var vals = inst.renderVals ? inst.renderVals() : {};
       var frag = build(tpl.content, vals, document.createDocumentFragment());
       morph(root, frag);
+      fit();
     }
+    window.addEventListener('resize', fit);
     inst.__schedule = function () {
       if (!mounted || queued) return;
       queued = true;
