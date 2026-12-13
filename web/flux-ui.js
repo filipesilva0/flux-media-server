@@ -20,7 +20,7 @@
     'html[data-fit] .scr .tool{padding-left:var(--gut,0px)!important;padding-right:var(--gut,0px)!important}';
   document.head.appendChild(hide);
 
-  var EVENTS = { onclick: 'click', onchange: 'input', ondoubleclick: 'dblclick', onmousemove: 'mousemove' };
+  var EVENTS = { onclick: 'click', onchange: 'input', ondoubleclick: 'dblclick', onmousemove: 'mousemove', onkeydown: 'keydown', onscroll: 'scroll' };
   var ONE = /^\{\{\s*([^}]*?)\s*\}\}$/;
   var ANY = /\{\{\s*([^}]*?)\s*\}\}/g;
 

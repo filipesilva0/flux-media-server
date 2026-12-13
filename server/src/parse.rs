@@ -371,6 +371,88 @@ pub fn source(name: &str) -> Option<&'static str> {
     }
 }
 
+/// What a release name says about the copy: video codec, HDR, audio, languages
+/// and the group that made it. Only what the name states; nothing is guessed.
+pub fn release(name: &str) -> serde_json::Value {
+    let stem = name.rsplit_once('.').map(|(s, _)| s).unwrap_or(name);
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_uppercase());
+    let words: Vec<String> = stem
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '+')
+        .filter(|w| !w.is_empty())
+        .map(|w| w.to_ascii_lowercase())
+        .collect();
+    let low = stem.to_ascii_lowercase();
+    let has = |w: &str| words.iter().any(|x| x == w);
+    let codec = if has("av1") {
+        Some("AV1")
+    } else if has("x265") || has("h265") || has("hevc") || low.contains("h.265") {
+        Some("HEVC")
+    } else if has("x264") || has("h264") || has("avc") || low.contains("h.264") {
+        Some("H.264")
+    } else if has("vp9") {
+        Some("VP9")
+    } else if has("xvid") || has("divx") {
+        Some("XviD")
+    } else {
+        None
+    };
+    let bits = if has("10bit") || has("hi10p") || has("hi10") { Some("10-bit") } else { None };
+    let hdr = if has("dv") || low.contains("dolby vision") || has("dovi") {
+        Some("Dolby Vision")
+    } else if has("hdr10+") || low.contains("hdr10plus") {
+        Some("HDR10+")
+    } else if has("hdr") || has("hdr10") {
+        Some("HDR")
+    } else {
+        None
+    };
+    let audio = [
+        ("truehd", "TrueHD"), ("atmos", "Atmos"), ("dts-hd", "DTS-HD"), ("dtshd", "DTS-HD"), ("dts", "DTS"),
+        ("ddp", "Dolby Digital+"), ("eac3", "Dolby Digital+"), ("dd+", "Dolby Digital+"), ("ac3", "Dolby Digital"),
+        ("dd", "Dolby Digital"), ("flac", "FLAC"), ("opus", "Opus"), ("aac", "AAC"), ("mp3", "MP3"),
+    ]
+    .iter()
+    .filter(|(k, _)| if k.contains('-') { low.contains(k) } else { has(k) || words.iter().any(|w| w.starts_with(k) && w[k.len()..].chars().all(|c| c.is_ascii_digit())) })
+    .map(|(_, v)| *v)
+    .fold(Vec::<&str>::new(), |mut a, v| {
+        if !a.contains(&v) && !(v == "DTS" && a.contains(&"DTS-HD")) && !(v == "Dolby Digital" && a.contains(&"Dolby Digital+")) {
+            a.push(v);
+        }
+        a
+    });
+    let channels = ["7.1", "5.1", "2.0"].iter().find(|c| low.contains(*c)).copied();
+    let langs = if low.contains("dual audio") || low.contains("dual-audio") || has("dual") {
+        Some("Dual audio")
+    } else if has("multi") {
+        Some("Multiple languages")
+    } else {
+        None
+    };
+    let subs = if has("multisub") || has("multisubs") || low.contains("multi-sub") {
+        Some("Multiple subtitle languages")
+    } else if has("subbed") || has("subs") || has("eng-sub") {
+        Some("Subtitles included")
+    } else {
+        None
+    };
+    // "[Group] Title ..." or "... Title-GROUP"
+    let group = if let Some(rest) = stem.strip_prefix('[') {
+        rest.split_once(']').map(|(g, _)| g.trim().to_string())
+    } else {
+        stem.rsplit_once('-')
+            .map(|(_, g)| g.trim())
+            .filter(|g| !g.is_empty() && g.len() <= 20 && !g.contains(' ') && g.chars().all(|c| c.is_ascii_alphanumeric()) && !g.chars().all(|c| c.is_ascii_digit()))
+            .filter(|g| !matches!(g.to_ascii_lowercase().as_str(), "dl" | "rip" | "web" | "ray" | "hd" | "sub" | "audio"))
+            .map(String::from)
+    };
+    let disc = if has("bd") || has("bdmv") { Some("BluRay") } else { None };
+    serde_json::json!({
+        "codec": codec, "bits": bits, "hdr": hdr,
+        "audio": audio, "channels": channels, "languages": langs, "subtitles": subs,
+        "group": group, "container": ext, "disc": disc,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -427,6 +509,30 @@ mod tests {
     #[test]
     fn films_in_film_library_ignore_numbers() {
         assert_eq!(p("Ocean's Eleven (2001)/Ocean's Eleven (2001).mkv", Movies), movie("Ocean's Eleven", Some(2001)));
+    }
+
+    #[test]
+    fn release_details() {
+        let r = release("[Sokudo] Sailor Moon Crystal S03E03 [1080p BD][AV1][dual audio].mkv");
+        assert_eq!(r["codec"], "AV1");
+        assert_eq!(r["group"], "Sokudo");
+        assert_eq!(r["languages"], "Dual audio");
+        assert_eq!(r["container"], "MKV");
+        assert_eq!(r["disc"], "BluRay");
+        let r = release("Heat.1995.2160p.UHD.BluRay.x265.10bit.HDR.DTS-HD.MA.5.1-SWTYBLZ.mkv");
+        assert_eq!(r["codec"], "HEVC");
+        assert_eq!(r["hdr"], "HDR");
+        assert_eq!(r["bits"], "10-bit");
+        assert_eq!(r["audio"][0], "DTS-HD");
+        assert_eq!(r["audio"].as_array().unwrap().len(), 1);
+        assert_eq!(r["channels"], "5.1");
+        assert_eq!(r["group"], "SWTYBLZ");
+        let r = release("Dune (2021).mkv");
+        assert!(r["group"].is_null() && r["codec"].is_null());
+        let r = release("Show.S01E01.1080p.WEB-DL.DDP5.1.H.264-NTb.mkv");
+        assert_eq!(r["audio"][0], "Dolby Digital+");
+        assert_eq!(r["codec"], "H.264");
+        assert_eq!(r["group"], "NTb");
     }
 
     #[test]

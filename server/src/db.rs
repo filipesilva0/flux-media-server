@@ -204,6 +204,21 @@ impl Db {
         .collect()
     }
 
+    /// Bytes of video per library: [(library path, bytes)].
+    pub fn library_bytes(&self) -> Vec<(String, i64)> {
+        let c = self.conn();
+        let mut st = c
+            .prepare("SELECT l.path, COALESCE((SELECT SUM(size) FROM files f WHERE f.library_id = l.id), 0) FROM libraries l")
+            .unwrap();
+        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().filter_map(Result::ok).collect()
+    }
+
+    pub fn source_count(&self) -> (i64, i64) {
+        self.conn()
+            .query_row("SELECT COUNT(*), COALESCE(SUM(enabled), 0) FROM sources", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap_or((0, 0))
+    }
+
     pub fn add_library(&self, path: &str, kind: &str) -> rusqlite::Result<i64> {
         let c = self.conn();
         c.execute(
@@ -317,6 +332,28 @@ impl Db {
     pub fn mark_not_found(&self, id: i64) {
         self.conn()
             .execute("UPDATE titles SET match_state = 2, matched_at = ?1 WHERE id = ?2", params![now(), id])
+            .ok();
+    }
+
+    /// TVmaze shows saved before Flux kept character pictures apart from actor photos.
+    pub fn shows_needing_cast(&self) -> Vec<(i64, i64)> {
+        let c = self.conn();
+        let mut st = c
+            .prepare(
+                "SELECT id, ids FROM titles WHERE match_source = 'tvmaze' AND people != '[]'
+                 AND people NOT LIKE '%\"character_photo\"%'",
+            )
+            .unwrap();
+        st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter_map(|(id, ids)| serde_json::from_str::<Value>(&ids).ok()?["tvmaze"].as_i64().map(|t| (id, t)))
+            .collect()
+    }
+
+    pub fn set_people(&self, id: i64, people: &[Value]) {
+        self.conn()
+            .execute("UPDATE titles SET people = ?1 WHERE id = ?2", params![Value::Array(people.to_vec()).to_string(), id])
             .ok();
     }
 
@@ -468,6 +505,7 @@ impl Db {
                 "path": path, "name": name, "size": r.get::<_, i64>(1)?,
                 "resolution": r.get::<_, Option<String>>(2)?, "source": r.get::<_, Option<String>>(3)?,
                 "added": r.get::<_, i64>(4)?,
+                "release": crate::parse::release(&name),
             }))
         };
 

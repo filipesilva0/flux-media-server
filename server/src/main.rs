@@ -9,6 +9,7 @@ mod meta;
 mod parse;
 mod scan;
 mod sources;
+mod system;
 mod worker;
 
 use std::{env, net::SocketAddr, path::PathBuf};
@@ -24,12 +25,17 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_env("FLUX_LOG")
-                .unwrap_or_else(|_| "info,tower_http=warn".into()),
+    use tracing_subscriber::prelude::*;
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
+                .with_filter(
+                    tracing_subscriber::EnvFilter::try_from_env("FLUX_LOG")
+                        .unwrap_or_else(|_| "info,tower_http=warn".into()),
+                ),
         )
-        .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
+        .with(system::Recent)
         .init();
 
     let web_dir = PathBuf::from(env::var("FLUX_WEB_DIR").unwrap_or_else(|_| "/app/web".into()));
@@ -50,7 +56,7 @@ async fn main() {
     let worker = worker::Worker::new(db.clone(), meta::Client::new());
     worker.clone().spawn();
     worker.kick();
-    let state = api::State { db, worker, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client() };
+    let state = api::State { db, worker, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client(), started: std::time::Instant::now() };
 
     let app = app(web_dir.clone(), state);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

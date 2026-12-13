@@ -157,6 +157,12 @@ impl Client {
         Ok(Some(tvmaze_meta(&show, images.as_ref())))
     }
 
+    /// Only the cast of a show Flux already matched (one request).
+    pub async fn show_cast(&self, tvmaze_id: i64) -> R<Option<Vec<Value>>> {
+        let cast = self.get(&format!("{}/shows/{tvmaze_id}/cast", self.tvmaze), None).await?;
+        Ok(cast.map(|c| tvmaze_people(&c)))
+    }
+
     // ---------------- films: TMDB (own key) ----------------
     fn tmdb_url(&self, path: &str, key: &str) -> (String, Option<String>) {
         let sep = if path.contains('?') { '&' } else { '?' };
@@ -308,6 +314,25 @@ pub fn pick_tvmaze(found: &Value, name: &str, year: Option<i32>) -> Option<i64> 
     best?["show"]["id"].as_i64()
 }
 
+/// TVmaze cast: the actor's own photo plus, where TVmaze has one, a picture of the character.
+pub fn tvmaze_people(cast: &Value) -> Vec<Value> {
+    cast.as_array()
+        .map(|a| {
+            a.iter()
+                .take(20)
+                .map(|c| {
+                    json!({
+                        "name": c["person"]["name"],
+                        "role": c["character"]["name"],
+                        "photo": c["person"]["image"]["medium"].as_str(),
+                        "character_photo": c["character"]["image"]["medium"].as_str(),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 pub fn tvmaze_meta(show: &Value, images: Option<&Value>) -> Meta {
     let img = |v: &Value| v["original"].as_str().or(v["medium"].as_str()).map(String::from);
     let backdrop = images.and_then(|a| a.as_array()).and_then(|a| {
@@ -324,21 +349,7 @@ pub fn tvmaze_meta(show: &Value, images: Option<&Value>) -> Meta {
     if let Some(i) = show["externals"]["thetvdb"].as_i64() {
         ids.insert("tvdb".into(), json!(i));
     }
-    let people = show["_embedded"]["cast"]
-        .as_array()
-        .map(|a| {
-            a.iter()
-                .take(20)
-                .map(|c| {
-                    json!({
-                        "name": c["person"]["name"],
-                        "role": c["character"]["name"],
-                        "photo": c["character"]["image"]["medium"].as_str().or(c["person"]["image"]["medium"].as_str()),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let people = tvmaze_people(&show["_embedded"]["cast"]);
     let episodes = show["_embedded"]["episodes"]
         .as_array()
         .map(|a| {
@@ -557,6 +568,7 @@ mod tests {
         assert_eq!(m.episodes.len(), 1);
         assert_eq!(m.episodes[0].overview.as_deref(), Some("Mark is promoted."));
         assert_eq!(m.people[0]["photo"], "a.jpg");
+        assert!(m.people[0]["character_photo"].is_null());
         assert_eq!(m.ids["imdb"], "tt11280740");
     }
 

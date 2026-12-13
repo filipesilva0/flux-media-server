@@ -367,24 +367,34 @@ html.flight svg [stroke="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 html.flight svg[stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
 html.flight svg[fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *),html.flight svg [fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){fill:#5E6268}
 html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
+/* top-bar search: type straight into the box (flux-data.js) */
+.search{cursor:text}
+.search .sq{flex:1;min-width:0;height:100%;border:0;outline:0;background:transparent;color:var(--lfF2F2F2,#F2F2F2);font:inherit;padding:0;-webkit-appearance:none;appearance:none}
+.search .sq::placeholder{color:var(--lf9A9DA3,#9A9DA3);opacity:1}
+.search .sq::-webkit-search-cancel-button{display:none}
+.search:focus-within{border-color:rgba(245,165,36,.55)!important}
+.search .dpal{top:calc(100% + 8px);padding:6px;max-height:480px;overflow:auto}
+.dpal .pi.on{background:var(--lb24272C,#24272C)}
+.dpal .pi .pn{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpal .pi small{flex:none}
+.dpal .dmh{padding:10px;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
+
 /* live data (flux-data.js) */
 .scr{height:auto!important;min-height:100vh;padding-bottom:140px;display:flow-root}
 .hero .himg{position:absolute;inset:0;background-size:cover;background-position:center 20%}
-.htxt2{top:230px!important;width:820px!important}
+.htxt2{position:relative!important;top:auto!important;left:auto!important;margin-left:64px;padding-top:230px;width:820px!important}
 .htitle2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta2{white-space:normal!important;flex-wrap:wrap}
 .meta2 .mi2+.mi2:before{content:"·";margin-right:10px;color:var(--lf9A9DA3,#9A9DA3)}
 .tagl{font-size:16px;font-style:italic;color:var(--lfC9CBD0,#C9CBD0);margin-top:18px}
 .desc2{width:640px!important;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
 .srcn{margin-top:18px;font-size:12px;color:var(--lf9A9DA3,#9A9DA3)}
-.main2{position:relative!important;z-index:3;top:auto!important;left:auto!important;right:auto!important;margin:760px 64px 0}
+.main2{position:relative!important;z-index:3;top:auto!important;left:auto!important;right:auto!important;margin:88px 64px 0}
+.hero{height:900px!important}
 .blk2{margin-top:64px}
 .blk2:first-child{margin-top:0}
-.clip{margin:28px -64px 0!important}
-.erow{transition:margin-left .35s ease}
-.clip2{overflow:hidden;margin-right:-64px}
 .ph{display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:rgba(242,242,242,.35)}
-.copy{max-width:1000px}
+.copy{max-width:1180px}
 .copy .sh{gap:10px}
 .etag{margin-left:8px;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
 .fr2 .fv{min-width:0;overflow-wrap:anywhere}
@@ -398,6 +408,47 @@ html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 .fpan{background:#1A1C20;border-radius:16px}
 .fb{height:40px;padding:0 16px;border-radius:20px;background:#24272C;color:#F2F2F2;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;white-space:nowrap;text-decoration:none}
 .fb.pri{background:#F5A524;color:#0E0F11}
+/* rows of whole cards; arrows move a full page */
+.rowx{display:grid;grid-auto-flow:column;gap:16px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:8px;margin:20px -8px 0;scrollbar-width:none}
+.rowx::-webkit-scrollbar{display:none}
+.rowx>*{min-width:0;scroll-snap-align:start}
+.erow2{--n:3;grid-auto-columns:calc((100% - (var(--n) - 1) * 16px) / var(--n))}
+@media (min-width:1300px){.erow2{--n:4}}
+@media (min-width:1560px){.erow2{--n:5}}
+.erow2 .ec{width:auto;display:flex;flex-direction:column}
+.erow2 .ec .th{height:auto;aspect-ratio:16/9}
+.erow2 .ec.cur .et{font-size:16px}
+.erow2 .ec .et{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.erow2 .ec .er2{margin-top:auto;padding-top:10px}
+.ehd .sel{margin-left:20px}
+.crow2{--n:8;grid-auto-columns:calc((100% - (var(--n) - 1) * 20px) / var(--n));gap:20px;padding:14px 10px 10px;scroll-padding-inline:10px;margin:10px -10px 0}
+@media (min-width:1300px){.crow2{--n:9}}
+@media (min-width:1450px){.crow2{--n:10}}
+@media (min-width:1580px){.crow2{--n:11}}
+.crow2 .cp{width:auto;transition:transform .2s ease;transform-origin:50% 40%}
+.crow2 .cp .ph{width:auto;height:auto;aspect-ratio:4/5;position:relative;overflow:hidden;background-size:cover!important;background-position:center 20%!important}
+.crow2 .cp .pc{position:absolute;inset:0;background-size:cover!important;background-position:center 20%!important;transition:opacity .25s ease}
+.crow2 .cp:hover{transform:scale(1.07);z-index:2}
+.crow2 .cp:hover .pc{opacity:0}
+.crow2 .cp .n,.crow2 .cp .r{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* your copy */
+.cfile{padding:22px 26px!important}
+.chead{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid var(--ld24272C,#24272C)}
+.chead svg,.cloc svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--lf9A9DA3,#9A9DA3);stroke-width:1.6;stroke-linejoin:round}
+.cname{flex:1;min-width:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.csize{font-size:16px;color:var(--lfC9CBD0,#C9CBD0);white-space:nowrap}
+.cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 24px;padding:20px 0}
+.cf .k{font-size:12px;color:var(--lf9A9DA3,#9A9DA3);text-transform:uppercase;letter-spacing:.06em}
+.cf .v{font-size:16px;margin-top:6px}
+.cf .x{font-size:14px;color:var(--lf9A9DA3,#9A9DA3);margin-top:2px}
+.cloc{display:flex;align-items:center;gap:10px;padding-top:16px;border-top:1px solid var(--ld24272C,#24272C);font-size:14px;color:var(--lfC9CBD0,#C9CBD0);overflow-wrap:anywhere;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+.cmore{display:flex;gap:12px;align-items:baseline;padding-top:12px;font-size:14px}
+.cmore span{color:var(--lf9A9DA3,#9A9DA3);width:80px;flex:none}
+.cmore b{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.cmore small{margin-left:auto;color:var(--lf9A9DA3,#9A9DA3);white-space:nowrap}
+.cnone{padding:22px 26px!important;font-size:16px;color:var(--lfC9CBD0,#C9CBD0)}
+.htitle2.tl{font-size:64px!important}
+.htitle2.txl{font-size:52px!important}
 
 </style>
 </helmet>
@@ -405,7 +456,7 @@ html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"></path></symbol></defs></svg><div class="hero"><div class="himg" style="{{d.heroBg}}"></div><div class="fadeL"></div><div class="fadeB"></div></div>
 <div class="top {{topCls}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
 <nav class="tabs"><a href="index.html">Home</a><a class="on" href="library.html">Library</a><a href="explore.html">Explore</a><a href="wishlist.html">Wishlist</a></nav>
-<div class="search"><button class="hx" onClick="{{h.p16}}" aria-label="Search"></button><sc-if value="{{u.p16o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dpal"><input placeholder="Search titles, people or pages" value="{{u.p16q}}" onChange="{{h.p16Q}}"><sc-for list="{{u.p16res}}" as="r" hint-placeholder-count="6"><a class="pi" href="{{r.href}}"><span class="pk">{{r.kind}}</span>{{r.name}}<small>{{r.note}}</small></a></sc-for><sc-if value="{{u.p16none}}" hint-placeholder-val="{{ false }}"><div class="dmh">Nothing on this server matches. Try Explore to find something new.</div></sc-if></div></sc-if><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>Search or jump anywhere<span class="kbd">Ctrl K</span></div>
+<div class="search" data-dd="1"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg><input class="sq" type="search" placeholder="Search or jump anywhere" aria-label="Search titles and pages" autocomplete="off" spellcheck="false" value="{{d.q.text}}" onChange="{{d.q.type}}" onClick="{{d.q.show}}" onKeyDown="{{d.q.key}}"><span class="kbd">Ctrl K</span><sc-if value="{{d.q.on}}"><div class="dmenu dpal"><sc-for list="{{d.q.res}}" as="r"><a class="pi {{r.cls}}" href="{{r.href}}"><span class="pk">{{r.kind}}</span><span class="pn">{{r.name}}</span><small>{{r.note}}</small></a></sc-for><sc-if value="{{d.q.none}}"><div class="dmh">Nothing on this server matches “{{d.q.text}}”.</div></sc-if></div></sc-if></div>
 <div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div>
 <div class="ib"><button class="hx" onClick="{{h.m17}}" aria-label="Switch light or dark mode"></button><sc-if value="{{u.m17}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></sc-if><sc-if value="{{u.m17n}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if></div>
 <div class="av"><button class="hx" onClick="{{h.d18}}" aria-label="Account menu"></button>F</div></div>
@@ -413,7 +464,7 @@ html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 <sc-if value="{{d.missing}}"><div class="dmsg fpan"><h3>This title isn't on this server.</h3><p>It may have been removed, or its files moved. The library shows everything Flux found.</p><div class="lbtns"><a class="fb pri" href="library.html">Back to your library</a></div></div></sc-if>
 <sc-if value="{{d.ok}}">
 <div class="htxt2">
-<div class="htitle2">{{d.title}}</div>
+<div class="htitle2 {{d.tcls}}">{{d.title}}</div>
 <div class="meta2"><sc-for list="{{d.meta}}" as="m"><span class="mi2">{{m.text}}</span></sc-for><sc-for list="{{d.tags}}" as="g"><span class="tag">{{g.text}}</span></sc-for></div>
 <sc-if value="{{d.rating}}"><div class="sc"><div><div class="lab">{{d.ratingSrc}}</div><div class="v"><svg viewBox="0 0 24 24" fill="#F5A524"><use href="#star"></use></svg>{{d.rating}} <small>/10</small></div></div></div></sc-if>
 <sc-if value="{{d.tagline}}"><div class="tagl">{{d.tagline}}</div></sc-if>
@@ -426,19 +477,25 @@ html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 <div class="srcn">{{d.source}}</div>
 </div>
 <div class="main2">
-<sc-if value="{{d.show}}"><div class="blk2">
+<sc-if value="{{d.show}}"><div class="blk2" data-row="1">
  <div class="ehd"><div class="sh"><div class="dot"></div><h2>Episodes</h2></div>
   <div class="sel" data-dd="1"><button class="hx" onClick="{{d.seasonToggle}}" aria-label="Choose season"></button>{{d.seasonName}}<span>{{d.seasonNote}}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
    <sc-if value="{{d.seasonOpen}}"><div class="dmenu dscroll"><sc-for list="{{d.seasons}}" as="it"><div class="dmi {{it.cls}}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if></div>
-  <div class="nav3"><div style="position:relative"><button class="hit" onClick="{{d.prev}}" aria-label="Previous episode"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div style="position:relative"><button class="hit" onClick="{{d.next}}" aria-label="Next episode"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div></div>
- <div class="clip"><div class="erow" style="margin-left: calc(64px + {{d.shift}}px)"><sc-for list="{{d.eps}}" as="e"><div class="ec {{e.cls}}"><div class="th" style="{{e.bg}}"><button class="hit" onClick="{{e.pick}}" aria-label="{{e.name}}"></button></div><div class="en">{{e.num}}</div><div class="et">{{e.name}}</div><div class="ed">{{e.desc}}</div><div class="er2"><div>{{e.state}}</div></div></div></sc-for></div></div>
+  <div class="nav3"><div style="position:relative"><button class="hit" onClick="{{d.prev}}" aria-label="Previous episodes"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div style="position:relative"><button class="hit" onClick="{{d.next}}" aria-label="More episodes"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div></div>
+ <div class="rowx erow2"><sc-for list="{{d.eps}}" as="e"><div class="ec {{e.cls}}"><div class="th" style="{{e.bg}}"><button class="hit" onClick="{{e.pick}}" aria-label="{{e.name}}"></button></div><div class="en">{{e.num}}</div><div class="et">{{e.name}}</div><div class="ed">{{e.desc}}</div><div class="er2"><div>{{e.state}}</div></div></div></sc-for></div>
 </div></sc-if>
-<sc-if value="{{d.hasPeople}}"><div class="blk2">
+<sc-if value="{{d.hasPeople}}"><div class="blk2" data-row="1">
  <div class="ehd"><div class="sh"><div class="dot"></div><h2>Cast &amp; crew</h2></div><div class="nav3"><div style="position:relative"><button class="hit" onClick="{{d.castLeft}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div style="position:relative"><button class="hit" onClick="{{d.castRight}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div></div>
- <div class="clip2"><div class="crow"><sc-for list="{{d.people}}" as="p"><div class="cp"><div class="ph" style="{{p.bg}}">{{p.initial}}</div><div class="n">{{p.name}}</div><div class="r">{{p.role}}</div></div></sc-for></div></div>
+ <div class="rowx crow2"><sc-for list="{{d.people}}" as="p"><div class="cp {{p.cls}}"><div class="ph" style="{{p.bg}}">{{p.initial}}<sc-if value="{{p.char}}"><div class="pc" style="{{p.char}}"></div></sc-if></div><div class="n">{{p.name}}</div><div class="r">{{p.role}}</div></div></sc-for></div>
 </div></sc-if>
 <div class="blk2 copy"><div class="sh"><div class="dot"></div><h2>Your copy</h2><sc-if value="{{d.epTag}}"><span class="etag">{{d.epTag}}</span></sc-if></div>
- <div class="file"><sc-for list="{{d.copy}}" as="r"><div class="fr2"><div class="k">{{r.k}}</div><div class="fv">{{r.v}}</div><div class="x">{{r.x}}</div></div></sc-for></div></div>
+ <sc-if value="{{d.cp.none}}"><div class="file cnone">{{d.cp.none}}</div></sc-if>
+ <sc-if value="{{d.cp.ok}}"><div class="file cfile">
+  <div class="chead"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg><div class="cname">{{d.cp.name}}</div><div class="csize">{{d.cp.size}}</div></div>
+  <div class="cgrid"><sc-for list="{{d.cp.facts}}" as="f"><div class="cf"><div class="k">{{f.k}}</div><div class="v">{{f.v}}</div><sc-if value="{{f.x}}"><div class="x">{{f.x}}</div></sc-if></div></sc-for></div>
+  <div class="cloc"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span>{{d.cp.dir}}</span></div>
+  <sc-for list="{{d.cp.more}}" as="m"><div class="cmore"><span>Also here</span><b>{{m.name}}</b><small>{{m.note}}</small></div></sc-for>
+ </div></sc-if></div>
 </div>
 </sc-if>
 </div>
