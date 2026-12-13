@@ -21,7 +21,22 @@ pub struct Client {
     wikidata: String,
     wikipedia: String,
     tmdb: String,
+    /// Gap between calls to the same site; 0 in tests.
     pause: Duration,
+    /// When each site may be called next (polite rate limits, shared by all tasks).
+    next_at: std::sync::Arc<tokio::sync::Mutex<std::collections::HashMap<&'static str, tokio::time::Instant>>>,
+}
+
+/// Each free site gets its own pace: TVmaze allows 20 calls per 10 s,
+/// Wikimedia asks for one request at a time, TMDB allows about 40 per second.
+fn pace(url: &str) -> (&'static str, u64) {
+    if url.contains("tvmaze") {
+        ("tvmaze", 520)
+    } else if url.contains("themoviedb") {
+        ("tmdb", 50)
+    } else {
+        ("wikimedia", 120)
+    }
 }
 
 #[derive(Debug)]
@@ -50,7 +65,7 @@ impl Client {
             "https://www.wikidata.org",
             "https://en.wikipedia.org",
             "https://api.themoviedb.org",
-            Duration::from_millis(600),
+            Duration::from_millis(1),
         )
     }
 
@@ -66,16 +81,52 @@ impl Client {
             wikipedia: wikipedia.into(),
             tmdb: tmdb.into(),
             pause,
+            next_at: Default::default(),
         }
     }
 
-    async fn get(&self, url: &str, bearer: Option<&str>) -> R<Option<Value>> {
-        tokio::time::sleep(self.pause).await;
-        let mut req = self.http.get(url);
-        if let Some(b) = bearer {
-            req = req.bearer_auth(b);
+    async fn wait_turn(&self, url: &str) {
+        if self.pause.is_zero() {
+            return;
         }
-        let res = req.send().await.map_err(|e| MetaError::Retry(e.to_string()))?;
+        let (site, ms) = pace(url);
+        let wait_until = {
+            let mut m = self.next_at.lock().await;
+            let now = tokio::time::Instant::now();
+            let at = m.get(site).copied().filter(|t| *t > now).unwrap_or(now);
+            m.insert(site, at + Duration::from_millis(ms));
+            at
+        };
+        tokio::time::sleep_until(wait_until).await;
+    }
+
+    async fn get(&self, url: &str, bearer: Option<&str>) -> R<Option<Value>> {
+        let mut tries = 0;
+        let res = loop {
+            self.wait_turn(url).await;
+            let mut req = self.http.get(url);
+            if let Some(b) = bearer {
+                req = req.bearer_auth(b);
+            }
+            let res = req.send().await.map_err(|e| MetaError::Retry(format!("{}: {e}", host_of(url))))?;
+            // Too many requests or a hiccup on their side: wait and try again a few times.
+            let code = res.status().as_u16();
+            if (code == 429 || code >= 500) && tries < 3 {
+                tries += 1;
+                let secs = res
+                    .headers()
+                    .get("retry-after")
+                    .and_then(|v| v.to_str().ok())
+                    .and_then(|v| v.parse::<u64>().ok())
+                    .unwrap_or(5 * tries)
+                    .min(60);
+                if !self.pause.is_zero() {
+                    tokio::time::sleep(Duration::from_secs(secs)).await;
+                }
+                continue;
+            }
+            break res;
+        };
         let st = res.status();
         if st.as_u16() == 404 {
             return Ok(None);
@@ -84,7 +135,7 @@ impl Client {
             return Err(MetaError::BadKey);
         }
         if !st.is_success() {
-            return Err(MetaError::Retry(format!("{url} answered {st}")));
+            return Err(MetaError::Retry(format!("{} answered {st}", host_of(url))));
         }
         res.json::<Value>().await.map(Some).map_err(|e| MetaError::Retry(e.to_string()))
     }
@@ -208,6 +259,10 @@ impl Client {
         }
         Ok(Some(meta))
     }
+}
+
+fn host_of(url: &str) -> &str {
+    url.split("://").nth(1).and_then(|r| r.split('/').next()).unwrap_or(url)
 }
 
 impl Default for Client {
@@ -546,5 +601,28 @@ mod tests {
         assert_eq!(m.genres, vec!["Crime"]);
         assert_eq!(pick_wikidata(&ents, &order, None).unwrap()["id"], "Q1");
         assert!(pick_wikidata(&ents, &order, Some(2020)).is_none());
+    }
+
+    #[tokio::test]
+    async fn busy_sites_are_retried() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static HITS: AtomicUsize = AtomicUsize::new(0);
+        let app = axum::Router::new().route(
+            "/search/shows",
+            axum::routing::get(|| async {
+                if HITS.fetch_add(1, Ordering::SeqCst) == 0 {
+                    (axum::http::StatusCode::TOO_MANY_REQUESTS, "slow down".to_string())
+                } else {
+                    (axum::http::StatusCode::OK, "[]".to_string())
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let base = format!("http://{addr}");
+        let c = Client::with_hosts(&base, &base, &base, &base, Duration::ZERO);
+        assert!(c.show("Nothing", None).await.unwrap().is_none());
+        assert_eq!(HITS.load(Ordering::SeqCst), 2);
     }
 }

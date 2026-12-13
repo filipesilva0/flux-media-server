@@ -371,6 +371,9 @@ html.flight .fi{stroke:#5E6268}
 .wc .cm .mt{color:var(--lf9A9DA3,#9A9DA3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .wc .cm{gap:12px}
 .wc .ttl{font-size:18px;text-transform:none;letter-spacing:0}
+.hwork{margin-top:22px;font-size:14px;color:var(--lfC9CBD0,#C9CBD0);display:flex;align-items:center;gap:10px}
+.hwork i{width:8px;height:8px;border-radius:50%;background:#F5A524;animation:hw 1.4s ease-in-out infinite}
+@keyframes hw{50%{opacity:.3}}
 
 </style>
 </helmet>
@@ -410,6 +413,7 @@ html.flight .fi{stroke:#5E6268}
   <div class="bplay"><a class="hit" href="{{d.hero.href}}" aria-label="More info"></a><svg viewBox="0 0 24 24" fill="none" stroke="#0E0F11" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>More info</div>
   <div class="bsec"><a class="hx" href="library.html" aria-label="Open your library"></a>Your library</div>
  </div>
+ <sc-if value="{{d.work}}"><div class="hwork"><i></i>{{d.work}}</div></sc-if>
 </div>
 </sc-if>
 <div class="top {{topCls}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>

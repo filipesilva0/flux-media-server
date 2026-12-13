@@ -65,7 +65,8 @@ impl Worker {
         tokio::spawn(async move {
             loop {
                 self.run_once().await;
-                let wait = if self.status().problem.is_some() { RETRY_AFTER } else { RESCAN_EVERY };
+                let retry = self.status().problem.is_some() || !self.db.pending_matches().is_empty();
+                let wait = if retry { RETRY_AFTER } else { RESCAN_EVERY };
                 tokio::select! {
                     _ = self.kick.notified() => {}
                     _ = tokio::time::sleep(wait) => {}
@@ -132,6 +133,7 @@ impl Worker {
     }
 
     async fn match_list(&self, list: Vec<Pending>) {
+        let mut failures_in_a_row = 0;
         for p in list {
             let res = if p.kind == "show" {
                 self.meta.show(&p.title, p.year).await
@@ -140,18 +142,27 @@ impl Worker {
             };
             match res {
                 Ok(Some(m)) => {
+                    failures_in_a_row = 0;
                     if let Err(e) = self.db.apply_meta(p.id, &m) {
                         tracing::warn!("could not save details for {}: {e}", p.title);
                     }
                 }
                 Ok(None) => {
+                    failures_in_a_row = 0;
                     tracing::info!("no match for {} {:?}", p.title, p.year);
                     self.db.mark_not_found(p.id);
                 }
                 Err(e) => {
-                    tracing::warn!("matching paused: {e}");
-                    self.set(|s| s.problem = Some("Couldn't reach the metadata sites. Flux tries again in 10 minutes.".into()));
-                    return;
+                    // One bad answer skips that title (it is tried again on the next round);
+                    // several in a row means the site or the network is down, so pause.
+                    failures_in_a_row += 1;
+                    tracing::warn!("could not look up {}: {e}", p.title);
+                    if failures_in_a_row >= 3 {
+                        self.set(|s| {
+                            s.problem = Some(format!("Couldn't reach the metadata sites ({e}). Flux tries again in 10 minutes."))
+                        });
+                        return;
+                    }
                 }
             }
             self.set(|s| s.matched += 1);
