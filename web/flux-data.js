@@ -53,7 +53,23 @@
     var p = PALETTE[hash(seed || '') % PALETTE.length];
     return 'background:linear-gradient(160deg,' + p[0] + ',' + p[1] + ')';
   }
-  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  // Why a library scan found no videos, in plain words, one sentence per folder.
+function emptyWhy(libs, reports) {
+  if (!libs.length) return 'Add a folder under Folders to fill your library.';
+  var lines = libs.map(function (l) {
+    var r = reports[l.id];
+    if (!r) return l.path + ' hasn\'t been read yet.';
+    if (r.missing) return 'Flux can\'t see ' + l.path + ' right now. If it\'s on a USB or external drive, check that the drive is connected.';
+    if (r.unreadable_count) return 'Flux wasn\'t allowed to open ' + plural(r.unreadable_count, 'item', 'items') + ' in ' + l.path + ' (' + r.unreadable[0] + ').';
+    if (r.other_files) return l.path + ' has ' + plural(r.other_files, 'file', 'files') + ' in ' + plural(r.folders, 'folder', 'folders') + ', but none are videos Flux knows (' +
+      r.other_exts.map(function (e) { return '.' + e[0]; }).join(', ') + ').';
+    if (r.files) return '';
+    return 'Flux sees ' + l.path + ' as empty (' + plural(r.folders, 'folder', 'folders') + ', no files). The drive may not be shared with the Flux app.';
+  }).filter(Boolean);
+  return lines.length ? lines.join(' ') : 'No videos found yet.';
+}
+
+function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function size(b) {
     if (!b) return '';
     var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
@@ -297,7 +313,7 @@
     var phase = st.work.phase;
     d.noneText = titles.length ? 'Nothing matches these filters.'
       : phase !== 'idle' ? 'Flux is reading your folders. Titles appear here as they are found.'
-        : 'No videos found yet in ' + libs.map(function (l) { return l.path; }).join(', ') + '. Check the folder, or add another one under Folders.';
+        : emptyWhy(libs, st.work.reports || {});
 
     // TMDB tip card: films without posters and no key yet.
     var filmsNoArt = titles.filter(function (t) { return t.kind === 'movie' && !t.poster; }).length;

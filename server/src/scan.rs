@@ -16,6 +16,27 @@ pub struct ScanReport {
     pub new: usize,
     pub removed: usize,
     pub skipped: usize,
+    /// The library folder itself could not be found.
+    pub missing: bool,
+    /// Folders opened while walking the library (the root included).
+    pub folders: usize,
+    /// Files that are not videos Flux knows.
+    pub other_files: usize,
+    /// The most common extensions among those files, most common first.
+    pub other_exts: Vec<(String, usize)>,
+    /// Folders or files Flux could not open, with the reason (first few only).
+    pub unreadable: Vec<String>,
+    pub unreadable_count: usize,
+}
+
+impl ScanReport {
+    fn cant_open(&mut self, path: &Path, e: &std::io::Error) {
+        self.unreadable_count += 1;
+        if self.unreadable.len() < 3 {
+            self.unreadable.push(format!("{}: {}", path.display(), e));
+        }
+        tracing::warn!("could not open {}: {e}", path.display());
+    }
 }
 
 pub fn scan_library(db: &Db, library_id: i64, root: &Path, kind: LibraryKind, progress: &dyn Fn(usize)) -> ScanReport {
@@ -23,16 +44,38 @@ pub fn scan_library(db: &Db, library_id: i64, root: &Path, kind: LibraryKind, pr
     if !root.is_dir() {
         // An unplugged disk must not wipe the library: leave everything as it was.
         tracing::warn!("library folder {} is missing; skipping it", root.display());
+        report.missing = true;
         return report;
     }
     db.begin_scan(library_id);
+    let mut exts: std::collections::HashMap<String, usize> = Default::default();
     let mut stack: Vec<PathBuf> = vec![root.to_path_buf()];
     while let Some(dir) = stack.pop() {
-        let Ok(rd) = fs::read_dir(&dir) else { continue };
-        for entry in rd.flatten() {
+        let rd = match fs::read_dir(&dir) {
+            Ok(rd) => rd,
+            Err(e) => {
+                report.cant_open(&dir, &e);
+                continue;
+            }
+        };
+        report.folders += 1;
+        for entry in rd {
+            let entry = match entry {
+                Ok(e) => e,
+                Err(e) => {
+                    report.cant_open(&dir, &e);
+                    continue;
+                }
+            };
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            let Ok(ft) = entry.file_type() else { continue };
+            let ft = match entry.file_type() {
+                Ok(ft) => ft,
+                Err(e) => {
+                    report.cant_open(&path, &e);
+                    continue;
+                }
+            };
             if ft.is_dir() || (ft.is_symlink() && path.is_dir()) {
                 if !parse::skip_dir(&name) {
                     stack.push(path);
@@ -40,9 +83,23 @@ pub fn scan_library(db: &Db, library_id: i64, root: &Path, kind: LibraryKind, pr
                 continue;
             }
             if !parse::is_video(&path) {
+                if !name.starts_with('.') {
+                    report.other_files += 1;
+                    let ext = path
+                        .extension()
+                        .map(|e| e.to_string_lossy().to_ascii_lowercase())
+                        .unwrap_or_else(|| "(none)".into());
+                    *exts.entry(ext).or_default() += 1;
+                }
                 continue;
             }
-            let Ok(md) = fs::metadata(&path) else { continue };
+            let md = match fs::metadata(&path) {
+                Ok(md) => md,
+                Err(e) => {
+                    report.cant_open(&path, &e);
+                    continue;
+                }
+            };
             if name.to_ascii_lowercase().contains("sample") && md.len() < SAMPLE_MAX {
                 continue;
             }
@@ -92,6 +149,10 @@ pub fn scan_library(db: &Db, library_id: i64, root: &Path, kind: LibraryKind, pr
             }
         }
     }
+    let mut exts: Vec<(String, usize)> = exts.into_iter().collect();
+    exts.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    exts.truncate(4);
+    report.other_exts = exts;
     report.removed = db.finish_scan(library_id);
     progress(report.files);
     report
@@ -198,6 +259,9 @@ mod tests {
         let rep = scan_library(&db, lib, r, LibraryKind::Mixed, &|_| {});
         assert_eq!(rep.files, 4);
         assert_eq!(rep.new, 4);
+        assert_eq!(rep.other_files, 1);
+        assert_eq!(rep.other_exts, vec![("nfo".to_string(), 1)]);
+        assert!(rep.unreadable.is_empty());
         let titles = db.titles();
         let names: Vec<&str> = titles.iter().map(|t| t["title"].as_str().unwrap()).collect();
         assert_eq!(names, vec!["Arrival", "Heat", "Severance"]);
@@ -217,7 +281,31 @@ mod tests {
         let db = Db::memory();
         let lib = db.add_library("/nope", "mixed").unwrap();
         db.upsert_file(lib, "/nope/a.mkv", 1, 1, "movie", "A", None, None, None, None).unwrap();
-        scan_library(&db, lib, Path::new("/nope"), LibraryKind::Mixed, &|_| {});
+        let rep = scan_library(&db, lib, Path::new("/nope"), LibraryKind::Mixed, &|_| {});
+        assert!(rep.missing);
         assert_eq!(db.titles().len(), 1);
+    }
+
+    #[test]
+    fn title_folders_with_season_folders() {
+        // Movies/<Title (Year)>/file and TV Shows/<Show>/Season N/file, each its own library.
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().join("ZimaOS-HDD/Media/Media");
+        touch(&base, "Movies/Dune Part Two (2024)/Dune Part Two (2024).mkv");
+        touch(&base, "Movies/Oppenheimer.2023.1080p.BluRay/Oppenheimer.2023.1080p.BluRay.x264.MP4");
+        touch(&base, "TV Shows/The Bear/Season 02/The.Bear.S02E01.1080p.mkv");
+        touch(&base, "TV Shows/The Bear/Season 02/02x02.mkv");
+        touch(&base, "TV Shows/Severance/Season 1/Episode 3.mkv");
+        let db = Db::memory();
+        let films = base.join("Movies");
+        let tv = base.join("TV Shows");
+        let a = db.add_library(&films.to_string_lossy(), "movies").unwrap();
+        let b = db.add_library(&tv.to_string_lossy(), "tv").unwrap();
+        assert_eq!(scan_library(&db, a, &films, LibraryKind::Movies, &|_| {}).files, 2);
+        let rep = scan_library(&db, b, &tv, LibraryKind::Tv, &|_| {});
+        assert_eq!(rep.files, 3);
+        assert_eq!(rep.folders, 5);
+        let names: Vec<String> = db.titles().iter().map(|t| t["title"].as_str().unwrap().to_string()).collect();
+        assert_eq!(names, vec!["The Bear", "Dune Part Two", "Oppenheimer", "Severance"]);
     }
 }
