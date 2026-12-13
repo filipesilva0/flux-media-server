@@ -51,6 +51,9 @@ fn host(url: &str) -> String {
 
 /// Hide api keys and add-on config tokens, keep enough to recognise the source.
 pub fn shown(url: &str) -> String {
+    if let Some(id) = crate::indexers::builtin_id(url) {
+        return crate::indexers::def(id).map(|d| d.mirrors[0].to_string()).unwrap_or_else(|| "Built in".into());
+    }
     let Ok(u) = reqwest::Url::parse(url) else { return "(not a valid address)".into() };
     let base = format!("{}://{}{}", u.scheme(), u.host_str().unwrap_or(""), u.port().map(|p| format!(":{p}")).unwrap_or_default());
     if is_addon(url) {
@@ -156,6 +159,16 @@ impl Db {
         .unwrap()
         .flatten()
         .collect()
+    }
+
+    /// (url, id, enabled) of every source, for searching and the catalog.
+    pub fn source_rows(&self) -> Vec<(String, i64, bool, String, String)> {
+        let c = self.conn();
+        let mut st = c.prepare("SELECT url, id, enabled, name, kind FROM sources ORDER BY id").unwrap();
+        st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0, r.get(3)?, r.get(4)?)))
+            .unwrap()
+            .flatten()
+            .collect()
     }
 
     pub fn source_url(&self, id: i64) -> Option<String> {

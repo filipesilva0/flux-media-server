@@ -48,6 +48,14 @@
     ['#3a2f4a', '#14101a'], ['#2b4a4a', '#0f1a1a'], ['#4a2b3f', '#1a0f16'], ['#3f3f3f', '#141414']];
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function cssUrl(u) { return 'url("' + String(u).replace(/["\\\n\r]/g, encodeURIComponent) + '")'; }
+  // The largest copy of an image, for banners and big posters.
+  function big(url) {
+    if (!url) return url;
+    return String(url)
+      .replace(/(image\.tmdb\.org\/t\/p\/)w\d+\//, '$1original/')
+      .replace(/(assets\.fanart\.tv\/)preview\//, '$1fanart/')
+      .replace(/(static\.tvmaze\.com\/uploads\/images\/)medium_portrait\//, '$1original_untouched/');
+  }
   function art(url, seed) {
     if (url) return 'background:#1A1C20 ' + cssUrl(url) + ' center/cover no-repeat';
     var p = PALETTE[hash(seed || '') % PALETTE.length];
@@ -95,15 +103,47 @@
     };
   }
 
-  // A row of cards scrolls one full page of whole cards per arrow click.
+  // A row of cards scrolls one full page of whole cards per arrow click. Flux
+  // works out the exact card to land on, so the row never stops halfway.
+  function rowStops(c) {
+    var kids = c.children, base = kids.length ? kids[0].offsetLeft : 0;
+    var stops = [];
+    for (var i = 0; i < kids.length; i++) stops.push(kids[i].offsetLeft - base);
+    var cs = getComputedStyle(c), gap = parseFloat(cs.columnGap) || 0;
+    var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var w = kids.length ? kids[0].offsetWidth + gap : 1;
+    var per = Math.max(1, Math.round((c.clientWidth - pad + gap) / w));
+    var max = Math.max(0, c.scrollWidth - c.clientWidth);
+    return { stops: stops, per: per, max: max };
+  }
+  function nearest(r, x) {
+    var at = 0;
+    for (var i = 0; i < r.stops.length; i++) if (Math.abs(r.stops[i] - x) < Math.abs(r.stops[at] - x)) at = i;
+    return at;
+  }
+  function rowTo(c, i) {
+    var r = rowStops(c);
+    i = Math.max(0, Math.min(i, Math.max(0, r.stops.length - r.per)));
+    var x = Math.min(r.max, r.stops[i] || 0);
+    if (Math.abs(x - c.scrollLeft) < 1) return;
+    c.__going = true;
+    c.scrollTo({ left: x, behavior: 'smooth' });
+  }
   function pageRow(dir) {
     return function (e) {
       var c = e.currentTarget.closest('[data-row]').querySelector('.rowx');
-      var cs = getComputedStyle(c);
-      var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      c.scrollBy({ left: dir * (c.clientWidth - pad + (parseFloat(cs.columnGap) || 0)), behavior: 'smooth' });
+      var r = rowStops(c);
+      rowTo(c, nearest(r, c.scrollLeft) + dir * r.per);
     };
   }
+  // After a swipe or a scroll-wheel move, settle on the nearest whole card.
+  document.addEventListener('scrollend', function (e) {
+    var c = e.target;
+    if (!c || !c.classList || !c.classList.contains('rowx')) return;
+    if (c.__going) { c.__going = false; return; }
+    var r = rowStops(c), i = nearest(r, c.scrollLeft);
+    if (Math.abs(r.stops[i] - c.scrollLeft) > 1 && c.scrollLeft < r.max - 1) rowTo(c, i);
+  }, true);
 
   // ---------- loading ----------
   var timer = null;
@@ -144,7 +184,8 @@
     });
   }
   function loadSettings() {
-    return api('/api/settings').then(function (v) { S.cfg = v; redraw(); });
+    return Promise.all([api('/api/settings'), api('/api/indexers').catch(function () { return { catalog: [] }; })])
+      .then(function (r) { r[0].catalog = r[1].catalog || []; S.cfg = r[0]; redraw(); });
   }
   function loadSuggest() {
     api('/api/folders/suggest').then(function (f) { set({ suggest: f }); }).catch(function () { set({ suggest: [] }); });
@@ -227,7 +268,8 @@
     var pool = withArt.length ? withArt : titles;
     var h = pool[S.heroAt % pool.length] || {};
     d.hero = {
-      bg: art(h.backdrop || h.poster, h.title) + (h.backdrop ? '' : ';filter:blur(28px) brightness(.55);transform:scale(1.15)'),
+      bg: h.backdrop ? art(big(h.backdrop), h.title) : '', pz: h.backdrop ? '' : 'pz',
+      post: !h.backdrop && h.poster ? art(big(h.poster), h.title) : '',
       title: h.title, tcls: tsize(h.title), href: href(h),
       kick: h.kind === 'show' ? 'Series in your library' : 'Film in your library',
       meta: [h.year, (h.genres || []).slice(0, 3).join(' · '), h.rating ? '★ ' + h.rating.toFixed(1) : ''].filter(Boolean).join('  ·  '),
@@ -446,7 +488,113 @@
     return d;
   };
 
-  PAGES.explore = function () { return { work: workText() }; };
+  // One release in a search answer, with Copy and Open for the magnet.
+  function hitRow(h, key) {
+    return {
+      title: h.title, res: h.resolution || '', seeds: h.kind === 'torrent' ? nice(h.seeders) : '·',
+      meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
+      magnet: h.magnet || '', link: !h.magnet && h.link ? h.link : '',
+      copyLabel: S.copied === key ? 'Copied' : 'Copy',
+      copy: function () {
+        var done = function () { set({ copied: key }); setTimeout(function () { if (S.copied === key) set({ copied: null }); }, 2000); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(h.magnet).then(done);
+        else { var t = document.createElement('textarea'); t.value = h.magnet; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) { } t.remove(); done(); }
+      }
+    };
+  }
+
+  // ---------- Explore and wishlist ----------
+  function loadExplore() {
+    return api('/api/explore').then(function (v) { set({ explore: v, exploreErr: '' }); })
+      .catch(function (e) { set({ exploreErr: e.message }); });
+  }
+  function loadWish() {
+    return api('/api/wishlist').then(function (v) { set({ wish: v }); }).catch(function () { });
+  }
+  function wishAct(t, state) {
+    S.open = '';
+    var done = function () { return page === 'explore' ? loadExplore() : loadWish(); };
+    if (state === 'remove') return api('/api/wishlist/' + t.wish.id, { method: 'DELETE' }).then(done);
+    if (t.wish) return api('/api/wishlist/' + t.wish.id, { method: 'PATCH', body: { state: state } }).then(done);
+    return api('/api/wishlist', { method: 'POST', body: { item: t, state: state } }).then(done);
+  }
+  function shortDay(s) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : ''; }
+  var RIB = { add: 'M12 6v12M6 12h12', on: 'M6.5 12.5l4 4 7-8.5', saved: 'M8 5h8v14l-4-3-4 3z' };
+  function exploreCard(t, row) {
+    var key = 'ex:' + row + ':' + t.key;
+    var inLib = t.library_id != null;
+    var state = t.wish ? t.wish.state : '';
+    var future = t.date && new Date(t.date) > new Date();
+    var meta = [row === 'soon' || future ? shortDay(t.date) : t.year, t.episode || '', t.kind === 'show' ? 'Show' : 'Film'].filter(Boolean).join(' · ');
+    var opts = state ? [
+      state === 'get' ? { label: 'Save for later instead', note: 'Flux stops looking for it', go: function () { wishAct(t, 'saved'); } }
+        : { label: 'Get it', note: 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      { label: 'Remove from wishlist', note: '', go: function () { wishAct(t, 'remove'); } }
+    ] : [
+      { label: 'Get it', note: future ? 'Flux looks for it once it\'s out' : 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      { label: 'Save for later', note: 'On your wishlist, nothing downloads', go: function () { wishAct(t, 'saved'); } }
+    ];
+    return {
+      title: t.title, bg: art(t.poster, t.title), noart: !t.poster, rating: t.rating ? Number(t.rating).toFixed(1) : '', meta: meta,
+      href: inLib ? href({ kind: t.kind, id: t.library_id }) : t.link || '#', target: inLib ? '_self' : '_blank',
+      inLib: inLib, canWish: !inLib,
+      ribCls: state === 'get' ? 'on' : state, ribPath: state === 'get' ? RIB.on : state === 'saved' ? RIB.saved : RIB.add,
+      ribAria: state === 'get' ? 'On your wishlist' : state === 'saved' ? 'Saved for later' : 'Add to wishlist',
+      ribGo: function () { set({ open: S.open === key ? '' : key }); },
+      menu: S.open === key, opts: opts
+    };
+  }
+  PAGES.wishlist = function () {
+    var d = { work: workText() };
+    var list = S.wish || [];
+    S.finds = S.finds || {};
+    function row(w) {
+      var f = S.finds[w.id];
+      var rmKey = 'wish' + w.id;
+      var o = {
+        title: w.title, bg: art(w.poster, w.title),
+        meta: [w.year, w.kind === 'show' ? 'Show' : 'Film', w.library_id != null ? 'Already in your library' : ''].filter(Boolean).join(' · '),
+        rmLabel: S.confirm === rmKey ? 'Remove? Click again' : 'Remove', rmCls: 'rm' + (S.confirm === rmKey ? ' on' : ''),
+        remove: confirmClick(rmKey, function () { wishAct(w, 'remove'); }),
+        get: function () { wishAct(w, 'get'); }, later: function () { wishAct(w, 'saved'); }
+      };
+      o.note = !f ? 'Added ' + ago(w.added_at) : f.busy ? 'Searching your indexers…' : f.err ? f.err
+        : (f.res.hits.length ? plural(f.res.hits.length, 'release', 'releases') + ' found' : 'No releases found yet') +
+          (f.res.sources.length ? ' · ' + f.res.sources.map(function (x) { return x.name + ': ' + (x.problem || x.found); }).join(' · ') : ' · no indexers are on');
+      o.noteCls = f && f.err ? 'warn' : '';
+      o.open = !!(f && f.open && f.res);
+      o.hits = o.open ? f.res.hits.slice(0, 25).map(function (h, i) { return hitRow(h, 'w' + w.id + ':' + i); }) : [];
+      o.findLabel = f && f.busy ? 'Searching…' : o.open ? 'Hide releases' : 'Find releases';
+      o.find = function () {
+        if (f && f.busy) return;
+        if (f && f.res) { f.open = !f.open; redraw(); return; }
+        var q = w.title + (w.kind === 'movie' && w.year ? ' ' + w.year : '');
+        var url = '/api/search?q=' + encodeURIComponent(q) + '&kind=' + w.kind + (w.ids && w.ids.imdb ? '&imdb=' + w.ids.imdb : '');
+        S.finds[w.id] = { busy: true }; redraw();
+        api(url).then(function (r) { S.finds[w.id] = { res: r, open: true }; redraw(); })
+          .catch(function (e) { S.finds[w.id] = { err: e.message }; redraw(); });
+      };
+      return o;
+    }
+    d.get = list.filter(function (w) { return w.state === 'get'; }).map(row);
+    d.saved = list.filter(function (w) { return w.state === 'saved'; }).map(row);
+    d.anyGet = d.get.length > 0; d.noGet = !!S.wish && !d.anyGet;
+    d.anySaved = d.saved.length > 0; d.noSaved = !!S.wish && !d.anySaved;
+    return d;
+  };
+
+  PAGES.explore = function () {
+    var d = { work: workText() };
+    var v = S.explore;
+    d.tip = !!v && v.source !== 'tmdb';
+    d.msgTitle = S.exploreErr ? 'Explore can\'t load right now' : 'Loading what\'s new…';
+    d.msg = S.exploreErr ? S.exploreErr : !v ? 'This takes a few seconds the first time.' : '';
+    if (v && !v.sections.some(function (x) { return x.items.length; })) { d.msgTitle = 'Nothing to show yet'; d.msg = 'The lists came back empty. Flux asks again in a few hours.'; }
+    d.rows = v ? v.sections.filter(function (x) { return x.items.length; }).map(function (sec) {
+      return { title: sec.title, sub: sec.sub, left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
+    }) : [];
+    return d;
+  };
 
   PAGES.server = function () {
     var st = S.status, d = {};
@@ -557,7 +705,9 @@
     if (!t) return { loading: true };
     if (t.missing) return { missing: true, error: t.error };
     var d = { ok: true, title: t.title, tcls: tsize(t.title), show: t.kind === 'show' };
-    d.heroBg = art(t.backdrop || t.poster, t.title) + (t.backdrop ? '' : ';filter:blur(30px) brightness(.5);transform:scale(1.2)');
+    d.heroBg = t.backdrop ? art(big(t.backdrop), t.title) : '';
+    d.heroPz = t.backdrop ? '' : 'pz';
+    d.heroPost = !t.backdrop && t.poster ? art(big(t.poster), t.title) : '';
     d.poster = art(t.poster, t.title);
     d.noart = !t.poster;
     var files = t.files || [];
@@ -688,6 +838,41 @@
   }
   window.addEventListener('hashchange', function () { if (page === 'settings') redraw(); });
 
+  // How-to cards for the person's own keys (Settings › Metadata).
+  // steps: [text before the link, link text, link, text after]
+  var KEYINFO = {
+    tmdb: {
+      cost: 'free · about 2 minutes', title: 'Posters, backdrops and Explore',
+      why: 'Sharp posters and backdrops for films and shows, cast photos, and the trending and upcoming lists on Explore.',
+      on: 'Films get details from TMDB, missing backdrops are filled in, and Explore shows what is trending.',
+      steps: [['Make a free account at ', 'themoviedb.org', 'https://www.themoviedb.org/signup'], ['Open ', 'Settings › API', 'https://www.themoviedb.org/settings/api', ', ask for a key and pick Personal'], ['Copy the API Key and paste it here']]
+    },
+    fanart: {
+      cost: 'free · about 2 minutes', title: 'Big, sharp backdrops',
+      why: 'High resolution backdrops and posters made by fans, for the shows and films the other sites have none for.',
+      on: 'Missing backdrops and posters are filled in from Fanart.tv.',
+      steps: [['Make a free account at ', 'fanart.tv', 'https://fanart.tv/'], ['Open ', 'Get an API key', 'https://fanart.tv/get-an-api-key/', ' and copy your personal API key'], ['Paste it here']]
+    },
+    opensubtitles: {
+      cost: 'free · about 3 minutes', title: 'Subtitles in any language',
+      why: 'Finds subtitles that match your exact file, in the language you picked under Playback.',
+      on: 'Subtitles will be fetched from OpenSubtitles.', later: 'Saved now, used once the player arrives.',
+      steps: [['Make a free account at ', 'opensubtitles.com', 'https://www.opensubtitles.com/'], ['Open ', 'API consumers', 'https://www.opensubtitles.com/consumers', ' and create a new consumer'], ['Copy its API key and paste it here']]
+    },
+    trakt: {
+      cost: 'free · about 3 minutes', title: 'Your watch history everywhere',
+      why: 'Keeps what you watched and your ratings in sync with Trakt, and brings your Trakt history in.',
+      on: 'Watched episodes and ratings will sync with Trakt.', later: 'Saved now, used once watch history arrives.', what: 'Client ID',
+      steps: [['Sign in at ', 'trakt.tv', 'https://trakt.tv/'], ['Open ', 'New application', 'https://trakt.tv/oauth/applications/new', ', give it any name and use urn:ietf:wg:oauth:2.0:oob as the redirect address'], ['Copy the Client ID and paste it here']]
+    },
+    realdebrid: {
+      cost: 'paid, your own account', title: 'Instant downloads',
+      why: 'If you already pay for Real-Debrid, Flux can fetch releases it has cached at full speed instead of from other people.',
+      on: 'Releases cached on Real-Debrid can download instantly.', later: 'Saved now, used once downloading arrives.', what: 'API token',
+      steps: [['Sign in at ', 'real-debrid.com', 'https://real-debrid.com/'], ['Open ', 'your API token', 'https://real-debrid.com/apitoken'], ['Copy the private token and paste it here']]
+    }
+  };
+
   PAGES.settings = function () {
     var cfg = S.cfg, st = S.status;
     var tab = (location.hash || '').slice(1);
@@ -734,7 +919,44 @@
     };
 
     // Downloads
-    d.sources = cfg.sources.map(function (src) {
+    var byId = {};
+    cfg.sources.forEach(function (src) { byId[src.id] = src; });
+    S.ixBusy = S.ixBusy || {}; S.ixErr = S.ixErr || {};
+    d.ix = (cfg.catalog || []).map(function (x) {
+      var src = x.source_id != null ? byId[x.source_id] : null;
+      var on = !!x.enabled, busy = !!S.ixBusy[x.id], e = S.ixErr[x.id];
+      var note = busy ? 'Checking it answers…' : e ? e : on && src && src.problem ? src.problem : on ? 'On · Flux searches it' : x.needs_imdb ? 'Off · finds shows by their IMDb id' : 'Off';
+      return {
+        name: x.name, good: x.good_for, about: x.about, site: x.site, note: note,
+        noteCls: e || (on && src && src.problem) ? 'warn' : on ? 'ok' : '',
+        cls: on ? 'on' : '', onCls: on || busy ? 'on' : '', aria: (on ? 'Turn off ' : 'Turn on ') + x.name,
+        toggle: function () {
+          if (S.ixBusy[x.id]) return;
+          S.ixErr[x.id] = '';
+          if (on) { api('/api/sources/' + x.source_id, { method: 'PATCH', body: { enabled: false } }).then(loadSettings); x.enabled = false; redraw(); return; }
+          S.ixBusy[x.id] = true; redraw();
+          api('/api/indexers/' + x.id, { method: 'POST' }).then(loadSettings)
+            .then(function () { S.ixBusy[x.id] = false; redraw(); })
+            .catch(function (er) { S.ixBusy[x.id] = false; S.ixErr[x.id] = er.message; redraw(); });
+        }
+      };
+    });
+    d.sq = S.sq || ''; d.sqErr = S.sqErr || '';
+    d.sqLabel = S.sqBusy ? 'Searching…' : 'Search';
+    d.typeSq = function (e) { S.sq = e.target.value; };
+    d.runSearch = function () {
+      var q = (S.sq || '').trim();
+      if (S.sqBusy || !q) return;
+      set({ sqBusy: true, sqErr: '' });
+      api('/api/search?q=' + encodeURIComponent(q)).then(function (r) { set({ sqBusy: false, sqRes: r }); })
+        .catch(function (e) { set({ sqBusy: false, sqErr: e.message, sqRes: null }); });
+    };
+    d.sqKey = function (e) { if (e.key === 'Enter') { S.sq = e.target.value; d.runSearch(); } };
+    var res = S.sqRes;
+    d.sqNote = !res ? (cfg.sources.some(function (x) { return x.enabled; }) ? '' : 'Turn on an indexer or add a source first.')
+      : (res.hits.length ? plural(res.hits.length, 'release', 'releases') : 'Nothing found') + ' · ' + res.sources.map(function (x) { return x.name + ': ' + (x.problem ? x.problem : x.found); }).join(' · ');
+    d.hits = res ? res.hits.slice(0, 60).map(function (h, i) { return hitRow(h, 'hit' + i); }) : [];
+    d.sources = cfg.sources.filter(function (src) { return src.kind !== 'builtin'; }).map(function (src) {
       var testing = S.testing === src.id;
       return {
         name: src.name, kind: src.kind === 'addon' ? 'Add-on' : 'Torznab / Newznab feed', shown: src.shown,
@@ -782,19 +1004,36 @@
     d.matchTitle = busy && st.work.phase === 'matching' ? 'Finding details · ' + nice(st.work.matched) + ' of ' + nice(st.work.to_match)
       : counts.waiting ? plural(counts.waiting, 'title is', 'titles are') + ' still waiting for details' : 'Every title has been looked up';
     d.matchText = st && st.work.problem ? st.work.problem : 'New files are looked up as soon as Flux finds them. Scan now checks your folders again.';
-    d.tmdbOn = cfg.tmdb; d.tmdbOff = !cfg.tmdb;
-    d.tmdbRmLabel = S.confirm === 'tmdb' ? 'Remove? Click again' : 'Remove key';
-    d.tmdbRmCls = 'rm' + (S.confirm === 'tmdb' ? ' on' : '');
-    d.tmdbRemove = confirmClick('tmdb', function () { api('/api/settings/tmdb', { method: 'DELETE' }).then(loadSettings).then(poll); });
-    d.key = S.key; d.keyErr = S.keyErr;
-    d.keyLabel = S.keyBusy ? 'Checking…' : 'Test and save';
-    d.typeKey = function (e) { S.key = e.target.value; };
-    d.saveKey = function () {
-      if (S.keyBusy) return;
-      set({ keyBusy: true, keyErr: '' });
-      api('/api/settings/tmdb', { method: 'PUT', body: { key: S.key } }).then(loadSettings).then(function () { set({ keyBusy: false, key: '' }); return poll(); })
-        .catch(function (e) { set({ keyBusy: false, keyErr: e.message }); });
-    };
+    var keys = cfg.keys || [];
+    S.keyIn = S.keyIn || {}; S.keyErrs = S.keyErrs || {}; S.keyBusyOn = S.keyBusyOn || {};
+    d.keysOn = keys.filter(function (k) { return k.set; }).map(function (k) {
+      var info = KEYINFO[k.name] || {};
+      return {
+        label: k.label, text: k.in_use ? info.on : info.on + ' ' + info.later,
+        rmLabel: S.confirm === 'key' + k.name ? 'Remove? Click again' : 'Remove key',
+        rmCls: 'rm' + (S.confirm === 'key' + k.name ? ' on' : ''),
+        remove: confirmClick('key' + k.name, function () { api('/api/keys/' + k.name, { method: 'DELETE' }).then(loadSettings).then(poll); })
+      };
+    });
+    d.anyKeysOn = d.keysOn.length > 0;
+    d.keyTips = keys.filter(function (k) { return !k.set; }).map(function (k) {
+      var info = KEYINFO[k.name] || { steps: [] };
+      var busy = !!S.keyBusyOn[k.name];
+      return {
+        kicker: k.label + ' · ' + info.cost, title: info.title, why: info.why, later: k.in_use ? '' : info.later,
+        steps: info.steps.map(function (st) { return { pre: st[0], link: st[1], href: st[2], post: st[3] || '' }; }),
+        ph: 'Paste your ' + k.label + ' ' + (info.what || 'key'), value: S.keyIn[k.name] || '', err: S.keyErrs[k.name] || '',
+        label: busy ? 'Checking…' : 'Test and save',
+        type: function (e) { S.keyIn[k.name] = e.target.value; },
+        save: function () {
+          if (S.keyBusyOn[k.name]) return;
+          S.keyBusyOn[k.name] = true; S.keyErrs[k.name] = ''; redraw();
+          api('/api/keys/' + k.name, { method: 'PUT', body: { key: S.keyIn[k.name] || '' } }).then(loadSettings)
+            .then(function () { S.keyBusyOn[k.name] = false; S.keyIn[k.name] = ''; redraw(); return poll(); })
+            .catch(function (e) { S.keyBusyOn[k.name] = false; S.keyErrs[k.name] = e.message; redraw(); });
+        }
+      };
+    });
 
     // Playback
     function langLabel(code) { var m = LANGS.filter(function (x) { return x[0] === code; })[0]; return m ? m[1] : code; }
@@ -883,11 +1122,20 @@
       loadData().then(redraw).catch(function () { });
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
+      if (page === 'explore') loadExplore();
+      if (page === 'wishlist') loadWish();
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
-      if (page === 'index') setInterval(function () {
-        if (Date.now() - S.heroHover < 1500) return;
-        S.heroAt++; redraw();
-      }, 9000);
+      // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
+      if (page === 'index') {
+        var heroSince = Date.now();
+        document.addEventListener('mousemove', function (e) { S.heroIn = e.clientY < window.innerHeight * 0.75 && window.scrollY < 300; });
+        document.addEventListener('mouseleave', function () { S.heroIn = false; });
+        setInterval(function () {
+          if (document.hidden || S.heroIn || Date.now() - S.heroHover < 3000) { heroSince = Date.now(); return; }
+          if (Date.now() - heroSince < 20000) return;
+          heroSince = Date.now(); S.heroAt++; redraw();
+        }, 1000);
+      }
       document.addEventListener('click', function (e) {
         if (S.open && !e.target.closest('.dmenu') && !e.target.closest('[data-dd]')) set({ open: '' });
       });

@@ -691,7 +691,7 @@ class Component extends DCLogic {
     this._f = () => {
       const se = document.scrollingElement || document.documentElement;
       const y = Math.max(window.scrollY || 0, se ? se.scrollTop : 0);
-      this.setState({ y: y, z: Math.max(0.5, window.innerWidth / 1600) });
+      const z = Math.max(0.5, window.innerWidth / 1600); const o = this.state || {}; if (o.y === y && o.z === z) return; this.setState({ y: y, z: z });
     };
     window.addEventListener('scroll', this._f, { passive: true });
     document.addEventListener('scroll', this._f, true);

@@ -61,10 +61,18 @@ pub fn routes(state: State) -> Router {
         .route("/api/titles/{id}/rematch", post(rematch))
         .route("/api/settings/tmdb", put(set_tmdb).delete(clear_tmdb))
         .route("/api/settings", get(settings))
+        .route("/api/keys", get(keys_list))
+        .route("/api/keys/{name}", put(set_key).delete(clear_key))
         .route("/api/settings/prefs", put(set_prefs))
         .route("/api/sources", get(sources).post(add_source))
         .route("/api/sources/{id}", axum::routing::delete(remove_source).patch(toggle_source))
         .route("/api/sources/{id}/test", post(test_source))
+        .route("/api/indexers", get(indexers))
+        .route("/api/indexers/{id}", post(add_indexer))
+        .route("/api/search", get(search))
+        .route("/api/explore", get(explore))
+        .route("/api/wishlist", get(wishlist).post(add_wish))
+        .route("/api/wishlist/{id}", axum::routing::delete(remove_wish).patch(move_wish))
         .with_state(state)
 }
 
@@ -244,6 +252,8 @@ async fn set_tmdb(St(s): St<State>, Json(b): Json<Key>) -> Response {
             s.db.set_setting("tmdb_key", Some(&key));
             // Films matched before get their posters and backdrops from TMDB now.
             s.db.reset_matches(Some("movie"));
+            s.db.reset_art();
+            crate::explore::forget();
             s.worker.kick();
             Json(json!({ "ok": true })).into_response()
         }
@@ -252,8 +262,48 @@ async fn set_tmdb(St(s): St<State>, Json(b): Json<Key>) -> Response {
     }
 }
 
+async fn keys_list(St(s): St<State>) -> Json<Value> {
+    Json(crate::keys::list(&s.db))
+}
+
+async fn set_key(St(s): St<State>, UrlPath(name): UrlPath<String>, Json(b): Json<Key>) -> Response {
+    use crate::keys::Check;
+    let Some(spec) = crate::keys::spec(&name) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that service.") };
+    let key = b.key.trim().to_string();
+    if key.len() < spec.min_len || key.contains(char::is_whitespace) {
+        return err(StatusCode::BAD_REQUEST, &format!("That doesn't look like a {} key. Copy the whole key and try again.", spec.label));
+    }
+    match crate::keys::check(&name, &key, &s.meta, &s.http).await {
+        Check::Ok => {
+            s.db.set_setting(spec.setting, Some(&key));
+            match name.as_str() {
+                // Films matched before get their details, posters and backdrops from TMDB now.
+                "tmdb" => {
+                    s.db.reset_matches(Some("movie"));
+                    s.db.reset_art();
+                    crate::explore::forget();
+                }
+                "fanart" => s.db.reset_art(),
+                _ => {}
+            }
+            s.worker.kick();
+            Json(json!({ "ok": true, "keys": crate::keys::list(&s.db) })).into_response()
+        }
+        Check::Refused => err(StatusCode::BAD_REQUEST, &format!("{} said no to that key. Check you copied all of it.", spec.label)),
+        Check::Unreachable(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't reach {}: {e}", spec.label)),
+    }
+}
+
+async fn clear_key(St(s): St<State>, UrlPath(name): UrlPath<String>) -> Response {
+    let Some(spec) = crate::keys::spec(&name) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that service.") };
+    s.db.set_setting(spec.setting, None);
+    crate::explore::forget();
+    Json(json!({ "ok": true, "keys": crate::keys::list(&s.db) })).into_response()
+}
+
 async fn clear_tmdb(St(s): St<State>) -> StatusCode {
     s.db.set_setting("tmdb_key", None);
+    crate::explore::forget();
     StatusCode::NO_CONTENT
 }
 
@@ -303,6 +353,7 @@ async fn settings(St(s): St<State>) -> Json<Value> {
     Json(json!({
         "prefs": prefs(&s.db),
         "tmdb": s.db.setting("tmdb_key").is_some(),
+        "keys": crate::keys::list(&s.db),
         "sources": s.db.sources(),
         "libraries": s.db.libraries(),
         "version": env!("CARGO_PKG_VERSION"),
@@ -358,7 +409,10 @@ async fn add_source(St(s): St<State>, Json(b): Json<NewSource>) -> Response {
 
 async fn test_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
     let Some(url) = s.db.source_url(id) else { return err(StatusCode::NOT_FOUND, "No such source.") };
-    let res = crate::sources::test(&s.http, &url).await;
+    let res = match crate::indexers::builtin_id(&url).and_then(crate::indexers::def) {
+        Some(d) => test_builtin(&s.http, d).await,
+        None => crate::sources::test(&s.http, &url).await.map(|_| ()),
+    };
     s.db.source_checked(id, res.as_ref().err().map(String::as_str));
     match res {
         Ok(_) => Json(json!({ "ok": true })).into_response(),
@@ -385,6 +439,165 @@ async fn remove_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response 
     } else {
         err(StatusCode::NOT_FOUND, "No such source.")
     }
+}
+
+// ---------- explore and wishlist ----------
+
+async fn explore(St(s): St<State>) -> Response {
+    let key = s.db.setting("tmdb_key");
+    match crate::explore::lists(&s.meta, key.as_deref()).await {
+        Ok(mut v) => {
+            let lib = s.db.library_index();
+            let wish = s.db.wishlist();
+            for sec in v["sections"].as_array_mut().into_iter().flatten() {
+                if let Some(items) = sec["items"].as_array_mut() {
+                    crate::explore::mark(items, &lib, &wish);
+                }
+            }
+            Json(v).into_response()
+        }
+        Err(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't load Explore right now ({e}). Flux tries again when you come back.")),
+    }
+}
+
+async fn wishlist(St(s): St<State>) -> Json<Value> {
+    let mut items = s.db.wishlist();
+    crate::explore::mark(&mut items, &s.db.library_index(), &[]);
+    Json(json!(items))
+}
+
+#[derive(Deserialize)]
+struct Wish {
+    item: Value,
+    state: String,
+}
+
+async fn add_wish(St(s): St<State>, Json(b): Json<Wish>) -> Response {
+    if !matches!(b.state.as_str(), "get" | "saved") {
+        return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
+    }
+    let ok = b.item["key"].as_str().map(|k| k.starts_with("tmdb:") || k.starts_with("tvmaze:")).unwrap_or(false)
+        && matches!(b.item["kind"].as_str(), Some("movie" | "show"))
+        && b.item["title"].as_str().map(|t| !t.trim().is_empty()).unwrap_or(false);
+    if !ok {
+        return err(StatusCode::BAD_REQUEST, "That isn't a title Flux knows.");
+    }
+    match s.db.wish(&b.item, &b.state) {
+        Ok(id) => Json(json!({ "id": id })).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+struct WishState {
+    state: String,
+}
+
+async fn move_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>, Json(b): Json<WishState>) -> Response {
+    if !matches!(b.state.as_str(), "get" | "saved") {
+        return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
+    }
+    if s.db.set_wish_state(id, &b.state) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
+}
+
+async fn remove_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    if s.db.unwish(id) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
+}
+
+// ---------- indexers and search ----------
+
+async fn indexers(St(s): St<State>) -> Json<Value> {
+    let rows: Vec<(String, i64, bool)> = s.db.source_rows().into_iter().map(|r| (r.0, r.1, r.2)).collect();
+    Json(json!({ "catalog": crate::indexers::catalog(&rows), "sources": s.db.sources() }))
+}
+
+/// A built-in indexer works when a search on it answers (an empty answer is fine).
+async fn test_builtin(http: &reqwest::Client, d: &crate::indexers::Def) -> Result<(), String> {
+    let q = crate::indexers::Query {
+        text: if d.good_for == "Anime" { "one piece".into() } else { "big buck bunny".into() },
+        imdb: Some("tt0903747".into()),
+        ..Default::default()
+    };
+    crate::indexers::search_builtin(http, d, &q)
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("{} can't be reached from your server right now ({e}). Some internet providers block it.", d.name))
+}
+
+async fn add_indexer(St(s): St<State>, UrlPath(id): UrlPath<String>) -> Response {
+    let Some(d) = crate::indexers::def(&id) else { return err(StatusCode::NOT_FOUND, "Flux doesn't know that indexer.") };
+    let url = crate::indexers::builtin_url(d.id);
+    if let Some(row) = s.db.source_rows().into_iter().find(|r| r.0 == url) {
+        s.db.set_source_enabled(row.1, true);
+        return Json(json!({ "id": row.1 })).into_response();
+    }
+    if let Err(e) = test_builtin(&s.http, d).await {
+        return err(StatusCode::BAD_GATEWAY, &e);
+    }
+    match s.db.add_source(d.name, "builtin", &url) {
+        Ok(id) => Json(json!({ "id": id })).into_response(),
+        Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+    }
+}
+
+#[derive(Deserialize)]
+struct SearchQ {
+    #[serde(default)]
+    q: String,
+    imdb: Option<String>,
+    kind: Option<String>,
+    season: Option<i32>,
+    episode: Option<i32>,
+}
+
+async fn search(St(s): St<State>, Query(p): Query<SearchQ>) -> Response {
+    use crate::indexers as ix;
+    let imdb = p.imdb.filter(|i| i.starts_with("tt") && i[2..].chars().all(|c| c.is_ascii_digit()) && i.len() > 3);
+    if p.q.trim().is_empty() && imdb.is_none() {
+        return err(StatusCode::BAD_REQUEST, "Type what to look for.");
+    }
+    let q = ix::Query { text: p.q.trim().to_string(), imdb, kind: p.kind, season: p.season, episode: p.episode };
+    let mut set = tokio::task::JoinSet::new();
+    for (url, _, enabled, name, kind) in s.db.source_rows() {
+        if !enabled {
+            continue;
+        }
+        let (http, q) = (s.http.clone(), q.clone());
+        set.spawn(async move {
+            let work = async {
+                if let Some(d) = ix::builtin_id(&url).and_then(ix::def) {
+                    ix::search_builtin(&http, d, &q).await
+                } else if kind == "addon" {
+                    ix::search_addon(&http, &name, &url, &q).await
+                } else {
+                    ix::search_feed(&http, &name, &url, &q).await
+                }
+            };
+            let res = tokio::time::timeout(std::time::Duration::from_secs(20), work).await.unwrap_or_else(|_| Err("took too long".into()));
+            (name, res)
+        });
+    }
+    let mut hits: Vec<ix::Hit> = vec![];
+    let mut report = vec![];
+    while let Some(Ok((name, res))) = set.join_next().await {
+        match res {
+            Ok(h) => {
+                report.push(json!({ "name": name, "found": h.len() }));
+                hits.extend(h);
+            }
+            Err(e) => report.push(json!({ "name": name, "found": 0, "problem": e })),
+        }
+    }
+    // The same release often comes from several indexers: keep the best-seeded copy.
+    let hash = |h: &ix::Hit| {
+        h.magnet.as_deref().and_then(|m| m.split("btih:").nth(1)).map(|x| x.split('&').next().unwrap_or(x).to_ascii_lowercase())
+    };
+    hits.sort_by(|a, b| b.seeders.cmp(&a.seeders).then(b.size.cmp(&a.size)));
+    let mut seen = std::collections::HashSet::new();
+    hits.retain(|h| hash(h).map(|x| seen.insert(x)).unwrap_or(true));
+    hits.truncate(200);
+    report.sort_by(|a, b| a["name"].as_str().cmp(&b["name"].as_str()));
+    Json(json!({ "hits": hits, "sources": report })).into_response()
 }
 
 #[cfg(test)]
@@ -472,6 +685,68 @@ mod tests {
         let (_, v) = call(app, "GET", "/api/settings", None).await;
         assert_eq!(v["prefs"]["quality"], "4k");
         assert_eq!(v["prefs"]["skip_intros"], true);
+    }
+
+    #[tokio::test]
+    async fn search_asks_every_source_and_merges_the_answers() {
+        async fn feed(Query(p): Query<std::collections::HashMap<String, String>>) -> String {
+            if p.get("t").map(String::as_str) == Some("caps") {
+                return r#"<caps><server title="Feed"/></caps>"#.into();
+            }
+            format!(
+                r#"<rss><channel><item><title>{} 1080p</title><torznab:attr name="seeders" value="5"/><torznab:attr name="infohash" value="AA"/></item>
+<item><title>Dup</title><torznab:attr name="seeders" value="1"/><torznab:attr name="infohash" value="bb"/></item></channel></rss>"#,
+                p.get("q").cloned().unwrap_or_default()
+            )
+        }
+        let mock = Router::new()
+            .route("/api", get(feed))
+            .route("/a/manifest.json", get(|| async { Json(json!({"name": "Addon", "resources": ["stream"]})) }))
+            .route("/a/stream/movie/tt0113277.json", get(|| async { Json(json!({"streams": [{"name": "A", "title": "Heat 2160p\n👤 50", "infoHash": "BB"}]})) }));
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = l.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(l, mock).await.unwrap() });
+
+        let app = routes(State::test());
+        let (code, _) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": format!("http://{at}/api?apikey=k")}))).await;
+        assert_eq!(code, 200);
+        let (code, _) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": format!("http://{at}/a/manifest.json")}))).await;
+        assert_eq!(code, 200);
+        let (code, v) = call(app.clone(), "GET", "/api/search?q=Heat&imdb=tt0113277&kind=movie", None).await;
+        assert_eq!(code, 200, "{v}");
+        let hits = v["hits"].as_array().unwrap();
+        // bb came from both sources: only the better-seeded copy stays.
+        assert_eq!(hits.len(), 2, "{v}");
+        assert_eq!(hits[0]["seeders"], 50);
+        assert_eq!(hits[1]["title"], "Heat 1080p");
+        assert_eq!(v["sources"].as_array().unwrap().len(), 2);
+        let (code, _) = call(app.clone(), "GET", "/api/search?q=", None).await;
+        assert_eq!(code, 400);
+        let (_, v) = call(app.clone(), "GET", "/api/indexers", None).await;
+        assert_eq!(v["catalog"][0]["id"], "nyaa");
+        assert_eq!(v["catalog"][0]["enabled"], false);
+        let (code, _) = call(app, "POST", "/api/indexers/nope", None).await;
+        assert_eq!(code, 404);
+    }
+
+    #[tokio::test]
+    async fn keys_are_listed_but_never_shown() {
+        let state = State::test();
+        let app = routes(state.clone());
+        let (_, v) = call(app.clone(), "GET", "/api/keys", None).await;
+        assert_eq!(v[1]["name"], "fanart");
+        assert_eq!(v[1]["set"], false);
+        let (code, _) = call(app.clone(), "PUT", "/api/keys/nope", Some(json!({"key": "x"}))).await;
+        assert_eq!(code, 404);
+        let (code, _) = call(app.clone(), "PUT", "/api/keys/fanart", Some(json!({"key": "short"}))).await;
+        assert_eq!(code, 400);
+        state.db.set_setting("key_fanart", Some("0123456789abcdef0123"));
+        let (_, v) = call(app.clone(), "GET", "/api/settings", None).await;
+        assert_eq!(v["keys"][1]["set"], true);
+        assert!(!v.to_string().contains("0123456789abcdef"));
+        let (code, v) = call(app, "DELETE", "/api/keys/fanart", None).await;
+        assert_eq!(code, 200);
+        assert_eq!(v["keys"][1]["set"], false);
     }
 
     #[tokio::test]

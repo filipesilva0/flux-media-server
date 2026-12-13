@@ -21,6 +21,7 @@ pub struct Client {
     wikidata: String,
     wikipedia: String,
     tmdb: String,
+    fanart: String,
     /// Gap between calls to the same site; 0 in tests.
     pause: Duration,
     /// When each site may be called next (polite rate limits, shared by all tasks).
@@ -32,6 +33,8 @@ pub struct Client {
 fn pace(url: &str) -> (&'static str, u64) {
     if url.contains("tvmaze") {
         ("tvmaze", 520)
+    } else if url.contains("fanart") {
+        ("fanart", 300)
     } else if url.contains("themoviedb") {
         ("tmdb", 50)
     } else {
@@ -60,11 +63,13 @@ type R<T> = Result<T, MetaError>;
 
 impl Client {
     pub fn new() -> Client {
+        // FLUX_TVMAZE_URL / FLUX_TMDB_URL point at stand-ins when testing the web UI offline.
+        let host = |var: &str, default: &str| std::env::var(var).unwrap_or_else(|_| default.to_string());
         Client::with_hosts(
-            "https://api.tvmaze.com",
+            &host("FLUX_TVMAZE_URL", "https://api.tvmaze.com"),
             "https://www.wikidata.org",
             "https://en.wikipedia.org",
-            "https://api.themoviedb.org",
+            &host("FLUX_TMDB_URL", "https://api.themoviedb.org"),
             Duration::from_millis(1),
         )
     }
@@ -80,6 +85,7 @@ impl Client {
             wikidata: wikidata.into(),
             wikipedia: wikipedia.into(),
             tmdb: tmdb.into(),
+            fanart: "https://webservice.fanart.tv".into(),
             pause,
             next_at: Default::default(),
         }
@@ -200,6 +206,74 @@ impl Client {
         let Some(id) = id else { return Ok(None) };
         let (u, b) = self.tmdb_url(&format!("movie/{id}?append_to_response=credits"), key);
         Ok(self.get(&u, b.as_deref()).await?.map(|m| tmdb_meta(&m)))
+    }
+
+    // ---------------- discovery (Explore) ----------------
+
+    /// A TMDB list such as trending/all/week or movie/popular (own key).
+    pub async fn tmdb_list(&self, key: &str, path: &str) -> R<Option<Value>> {
+        let (u, b) = self.tmdb_url(path, key);
+        self.get(&u, b.as_deref()).await
+    }
+
+    /// Episodes airing on a day (TVmaze, free). `web` = streaming services.
+    pub async fn tvmaze_schedule(&self, web: bool, country: &str, date: &str) -> R<Option<Value>> {
+        let u = if web {
+            format!("{}/schedule/web?date={date}", self.tvmaze)
+        } else {
+            format!("{}/schedule?country={country}&date={date}", self.tvmaze)
+        };
+        self.get(&u, None).await
+    }
+
+    // ---------------- sharper art (own keys) ----------------
+
+    /// Poster and backdrop from TMDB for a film or show Flux already matched,
+    /// found by the TMDB, IMDb or TheTVDB id it has.
+    pub async fn tmdb_art(&self, key: &str, kind: &str, ids: &Value) -> R<Art> {
+        let tv = kind == "show";
+        let item = if let Some(id) = ids["tmdb"].as_i64() {
+            let (u, b) = self.tmdb_url(&format!("{}/{id}", if tv { "tv" } else { "movie" }), key);
+            self.get(&u, b.as_deref()).await?
+        } else {
+            let (src, ext) = match (ids["imdb"].as_str(), ids["tvdb"].as_i64()) {
+                (Some(i), _) => ("imdb_id", i.to_string()),
+                (None, Some(t)) => ("tvdb_id", t.to_string()),
+                _ => return Ok(Art::default()),
+            };
+            let (u, b) = self.tmdb_url(&format!("find/{}?external_source={src}", urlencoding::encode(&ext)), key);
+            self.get(&u, b.as_deref())
+                .await?
+                .and_then(|f| f[if tv { "tv_results" } else { "movie_results" }].get(0).cloned())
+        };
+        Ok(item.map(|i| tmdb_art(&i)).unwrap_or_default())
+    }
+
+    /// Poster and backdrop from Fanart.tv (shows by TheTVDB id, films by TMDB or IMDb id).
+    pub async fn fanart_art(&self, key: &str, kind: &str, ids: &Value) -> R<Art> {
+        let path = if kind == "show" {
+            match ids["tvdb"].as_i64() {
+                Some(t) => format!("tv/{t}"),
+                None => return Ok(Art::default()),
+            }
+        } else {
+            match ids["tmdb"].as_i64().map(|t| t.to_string()).or(ids["imdb"].as_str().map(String::from)) {
+                Some(i) => format!("movies/{}", urlencoding::encode(&i)),
+                None => return Ok(Art::default()),
+            }
+        };
+        let u = format!("{}/v3/{path}?api_key={}", self.fanart, urlencoding::encode(key));
+        Ok(self.get(&u, None).await?.map(|v| fanart_art(&v, kind)).unwrap_or_default())
+    }
+
+    /// True when Fanart.tv accepts the key (a known show answers).
+    pub async fn fanart_check(&self, key: &str) -> R<bool> {
+        let u = format!("{}/v3/tv/81189?api_key={}", self.fanart, urlencoding::encode(key));
+        match self.get(&u, None).await {
+            Ok(Some(_)) => Ok(true),
+            Ok(None) | Err(MetaError::BadKey) => Ok(false),
+            Err(e) => Err(e),
+        }
     }
 
     // ---------------- films: Wikidata + Wikipedia ----------------
@@ -386,6 +460,32 @@ pub fn tvmaze_meta(show: &Value, images: Option<&Value>) -> Meta {
     }
 }
 
+/// A poster and a backdrop, either may be missing.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Art {
+    pub poster: Option<String>,
+    pub backdrop: Option<String>,
+}
+
+pub fn tmdb_art(m: &Value) -> Art {
+    let path = |v: &Value, size: &str| v.as_str().filter(|p| !p.is_empty()).map(|p| format!("{TMDB_IMG}{size}{p}"));
+    Art { poster: path(&m["poster_path"], "w500"), backdrop: path(&m["backdrop_path"], "original") }
+}
+
+/// Fanart.tv lists images by likes; prefer English or textless ones.
+pub fn fanart_art(v: &Value, kind: &str) -> Art {
+    let pick = |field: &str| {
+        let list = v[field].as_array()?;
+        list.iter()
+            .find(|i| matches!(i["lang"].as_str(), Some("en" | "" | "00")))
+            .or(list.first())
+            .and_then(|i| i["url"].as_str())
+            .map(String::from)
+    };
+    let (poster, back) = if kind == "show" { ("tvposter", "showbackground") } else { ("movieposter", "moviebackground") };
+    Art { poster: pick(poster), backdrop: pick(back) }
+}
+
 pub fn tmdb_meta(m: &Value) -> Meta {
     let path = |v: &Value, size: &str| v.as_str().map(|p| format!("{TMDB_IMG}{size}{p}"));
     let mut people: Vec<Value> = m["credits"]["crew"]
@@ -414,7 +514,7 @@ pub fn tmdb_meta(m: &Value) -> Meta {
         overview: m["overview"].as_str().filter(|s| !s.is_empty()).map(String::from),
         tagline: m["tagline"].as_str().filter(|s| !s.is_empty()).map(String::from),
         poster: path(&m["poster_path"], "w500"),
-        backdrop: path(&m["backdrop_path"], "w1280"),
+        backdrop: path(&m["backdrop_path"], "original"),
         genres: m["genres"].as_array().map(|g| g.iter().filter_map(|x| x["name"].as_str().map(String::from)).collect()).unwrap_or_default(),
         rating: m["vote_average"].as_f64().filter(|r| *r > 0.0),
         runtime: m["runtime"].as_i64().filter(|r| *r > 0),
@@ -586,6 +686,23 @@ mod tests {
         assert_eq!(m.people[1]["photo"], "https://image.tmdb.org/t/p/w185/al.jpg");
         assert_eq!(m.genres, vec!["Crime", "Drama"]);
         assert_eq!(m.year, Some(1995));
+    }
+
+    #[test]
+    fn art_comes_from_tmdb_and_fanart() {
+        let t = tmdb_art(&json!({"poster_path": "/p.jpg", "backdrop_path": "/b.jpg"}));
+        assert_eq!(t.backdrop.as_deref(), Some("https://image.tmdb.org/t/p/original/b.jpg"));
+        assert_eq!(t.poster.as_deref(), Some("https://image.tmdb.org/t/p/w500/p.jpg"));
+        let f = fanart_art(
+            &json!({
+                "tvposter": [{"url": "https://assets.fanart.tv/fanart/de.jpg", "lang": "de"}, {"url": "https://assets.fanart.tv/fanart/en.jpg", "lang": "en"}],
+                "showbackground": [{"url": "https://assets.fanart.tv/fanart/bg.jpg", "lang": ""}]
+            }),
+            "show",
+        );
+        assert_eq!(f.poster.as_deref(), Some("https://assets.fanart.tv/fanart/en.jpg"));
+        assert_eq!(f.backdrop.as_deref(), Some("https://assets.fanart.tv/fanart/bg.jpg"));
+        assert_eq!(fanart_art(&json!({}), "movie"), Art::default());
     }
 
     #[test]

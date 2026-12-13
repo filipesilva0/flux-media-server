@@ -81,6 +81,7 @@ impl Worker {
         self.scan_all().await;
         self.match_all().await;
         self.refresh_casts().await;
+        self.refresh_art().await;
         self.set(|s| {
             s.phase = "idle";
             s.folder = None;
@@ -158,6 +159,41 @@ impl Worker {
                     return;
                 }
             }
+        }
+    }
+
+    /// With the person's TMDB or Fanart.tv key, fill posters and backdrops that the
+    /// free sites didn't have (TVmaze often has no backdrop, so big headers were empty).
+    async fn refresh_art(&self) {
+        let tmdb = self.db.setting("tmdb_key");
+        let fanart = self.db.setting("key_fanart");
+        if tmdb.is_none() && fanart.is_none() {
+            return;
+        }
+        for (id, kind, ids) in self.db.titles_needing_art() {
+            let mut art = crate::meta::Art::default();
+            if let Some(k) = &tmdb {
+                match self.meta.tmdb_art(k, &kind, &ids).await {
+                    Ok(a) => art = a,
+                    Err(e) => {
+                        tracing::warn!("could not get art from TMDB: {e}");
+                        return;
+                    }
+                }
+            }
+            if let (Some(k), true) = (&fanart, art.poster.is_none() || art.backdrop.is_none()) {
+                match self.meta.fanart_art(k, &kind, &ids).await {
+                    Ok(a) => {
+                        art.poster = art.poster.or(a.poster);
+                        art.backdrop = art.backdrop.or(a.backdrop);
+                    }
+                    Err(e) => {
+                        tracing::warn!("could not get art from Fanart.tv: {e}");
+                        return;
+                    }
+                }
+            }
+            self.db.set_art(id, art.poster.as_deref(), art.backdrop.as_deref());
         }
     }
 
