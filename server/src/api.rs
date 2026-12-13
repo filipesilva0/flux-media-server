@@ -23,6 +23,9 @@ pub struct State {
     pub meta: Client,
     /// Where the folder picker starts and where Flux looks for media folders.
     pub roots: Vec<PathBuf>,
+    pub config_dir: PathBuf,
+    /// For testing download sources (user-supplied addresses).
+    pub http: reqwest::Client,
 }
 
 impl State {
@@ -30,7 +33,14 @@ impl State {
     pub fn test() -> State {
         let db = Db::memory();
         let meta = Client::with_hosts("http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", std::time::Duration::ZERO);
-        State { worker: Worker::new(db.clone(), meta.clone()), db, meta, roots: vec![std::env::temp_dir()] }
+        State {
+            worker: Worker::new(db.clone(), meta.clone()),
+            db,
+            meta,
+            roots: vec![std::env::temp_dir()],
+            config_dir: std::env::temp_dir(),
+            http: crate::sources::client(),
+        }
     }
 }
 
@@ -47,6 +57,11 @@ pub fn routes(state: State) -> Router {
         .route("/api/titles/{id}", get(title))
         .route("/api/titles/{id}/rematch", post(rematch))
         .route("/api/settings/tmdb", put(set_tmdb).delete(clear_tmdb))
+        .route("/api/settings", get(settings))
+        .route("/api/settings/prefs", put(set_prefs))
+        .route("/api/sources", get(sources).post(add_source))
+        .route("/api/sources/{id}", axum::routing::delete(remove_source).patch(toggle_source))
+        .route("/api/sources/{id}/test", post(test_source))
         .with_state(state)
 }
 
@@ -219,6 +234,136 @@ async fn clear_tmdb(St(s): St<State>) -> StatusCode {
     StatusCode::NO_CONTENT
 }
 
+// ---------- settings ----------
+
+/// Every preference, its default and the values it may take.
+/// Stored as one JSON object under the "prefs" setting.
+fn prefs_defaults() -> Value {
+    json!({
+        "quality": "balanced",
+        "upgrade_days": 14,
+        "audio_lang": "original",
+        "sub_lang": "en",
+        "subs": "foreign",
+        "sub_size": 5,
+        "skip_intros": true,
+        "autoplay_next": true,
+        "rate_prompt": true,
+    })
+}
+
+fn pref_ok(key: &str, v: &Value) -> bool {
+    match key {
+        "quality" => matches!(v.as_str(), Some("small" | "balanced" | "best" | "4k")),
+        "upgrade_days" => matches!(v.as_i64(), Some(0 | 7 | 14 | 30)),
+        "audio_lang" | "sub_lang" => v.as_str().map(|s| (2..=8).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphabetic())).unwrap_or(false),
+        "subs" => matches!(v.as_str(), Some("off" | "foreign" | "always")),
+        "sub_size" => matches!(v.as_i64(), Some(3..=9)),
+        "skip_intros" | "autoplay_next" | "rate_prompt" => v.is_boolean(),
+        _ => false,
+    }
+}
+
+fn prefs(db: &Db) -> Value {
+    let mut p = prefs_defaults();
+    if let Some(Value::Object(saved)) = db.setting("prefs").and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
+        for (k, v) in saved {
+            if pref_ok(&k, &v) {
+                p[k] = v;
+            }
+        }
+    }
+    p
+}
+
+async fn settings(St(s): St<State>) -> Json<Value> {
+    Json(json!({
+        "prefs": prefs(&s.db),
+        "tmdb": s.db.setting("tmdb_key").is_some(),
+        "sources": s.db.sources(),
+        "libraries": s.db.libraries(),
+        "version": env!("CARGO_PKG_VERSION"),
+        "config_dir": s.config_dir,
+        "roots": s.roots,
+    }))
+}
+
+async fn set_prefs(St(s): St<State>, Json(b): Json<Value>) -> Response {
+    let Value::Object(changes) = b else { return err(StatusCode::BAD_REQUEST, "Send an object of settings.") };
+    let mut p = prefs(&s.db);
+    for (k, v) in changes {
+        if !pref_ok(&k, &v) {
+            return err(StatusCode::BAD_REQUEST, &format!("{k} can't be set to {v}."));
+        }
+        p[k] = v;
+    }
+    s.db.set_setting("prefs", Some(&p.to_string()));
+    Json(p).into_response()
+}
+
+// ---------- download sources ----------
+
+async fn sources(St(s): St<State>) -> Json<Value> {
+    Json(json!(s.db.sources()))
+}
+
+#[derive(Deserialize)]
+struct NewSource {
+    url: String,
+    #[serde(default)]
+    name: String,
+}
+
+async fn add_source(St(s): St<State>, Json(b): Json<NewSource>) -> Response {
+    let url = b.url.trim();
+    if url.is_empty() {
+        return err(StatusCode::BAD_REQUEST, "Paste a feed or add-on address first.");
+    }
+    // Stremio links open the app; the same add-on is served over https.
+    let url = url.strip_prefix("stremio://").map(|r| format!("https://{r}")).unwrap_or_else(|| url.to_string());
+    match crate::sources::test(&s.http, &url).await {
+        Ok(found) => {
+            let name = if b.name.trim().is_empty() { found.name } else { b.name.trim().to_string() };
+            match s.db.add_source(&name, found.kind, &url) {
+                Ok(id) => Json(json!({ "id": id, "name": name, "kind": found.kind })).into_response(),
+                Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
+            }
+        }
+        Err(msg) => err(StatusCode::BAD_REQUEST, &msg),
+    }
+}
+
+async fn test_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    let Some(url) = s.db.source_url(id) else { return err(StatusCode::NOT_FOUND, "No such source.") };
+    let res = crate::sources::test(&s.http, &url).await;
+    s.db.source_checked(id, res.as_ref().err().map(String::as_str));
+    match res {
+        Ok(_) => Json(json!({ "ok": true })).into_response(),
+        Err(msg) => Json(json!({ "ok": false, "problem": msg })).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+struct Toggle {
+    enabled: bool,
+}
+
+async fn toggle_source(St(s): St<State>, UrlPath(id): UrlPath<i64>, Json(b): Json<Toggle>) -> Response {
+    if s.db.set_source_enabled(id, b.enabled) {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        err(StatusCode::NOT_FOUND, "No such source.")
+    }
+}
+
+async fn remove_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    if s.db.remove_source(id) {
+        StatusCode::NO_CONTENT.into_response()
+    } else {
+        err(StatusCode::NOT_FOUND, "No such source.")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,5 +432,60 @@ mod tests {
         assert_eq!(code, 204);
         let (_, titles) = call(app, "GET", "/api/titles", None).await;
         assert_eq!(titles.as_array().unwrap().len(), 0);
+    }
+
+    #[tokio::test]
+    async fn preferences_are_checked_and_kept() {
+        let state = State::test();
+        let app = routes(state.clone());
+        let (_, v) = call(app.clone(), "GET", "/api/settings", None).await;
+        assert_eq!(v["prefs"]["quality"], "balanced");
+        assert_eq!(v["sources"], json!([]));
+        let (code, _) = call(app.clone(), "PUT", "/api/settings/prefs", Some(json!({"quality": "huge"}))).await;
+        assert_eq!(code, 400);
+        let (code, v) = call(app.clone(), "PUT", "/api/settings/prefs", Some(json!({"quality": "4k", "sub_size": 6}))).await;
+        assert_eq!(code, 200);
+        assert_eq!(v["sub_size"], 6);
+        let (_, v) = call(app, "GET", "/api/settings", None).await;
+        assert_eq!(v["prefs"]["quality"], "4k");
+        assert_eq!(v["prefs"]["skip_intros"], true);
+    }
+
+    #[tokio::test]
+    async fn sources_are_tested_before_saving() {
+        // A tiny feed and add-on to test against.
+        let mock = Router::new()
+            .route("/api", get(|| async { r#"<?xml version="1.0"?><caps><server title="My Prowlarr"/></caps>"# }))
+            .route("/cfg/manifest.json", get(|| async { Json(json!({"name": "Some Add-on", "resources": ["stream"]})) }))
+            .route("/nope/manifest.json", get(|| async { Json(json!({"name": "Catalog only", "resources": ["catalog"]})) }));
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let at = l.local_addr().unwrap();
+        tokio::spawn(async move { axum::serve(l, mock).await.unwrap() });
+
+        let app = routes(State::test());
+        let (code, v) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": format!("http://{at}/api?apikey=secret")}))).await;
+        assert_eq!(code, 200, "{v}");
+        assert_eq!(v["name"], "My Prowlarr");
+        let (code, v) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": format!("http://{at}/cfg/manifest.json")}))).await;
+        assert_eq!(code, 200, "{v}");
+        assert_eq!(v["kind"], "addon");
+        let (code, v) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": format!("http://{at}/nope/manifest.json")}))).await;
+        assert_eq!(code, 400);
+        assert!(v["error"].as_str().unwrap().contains("doesn't offer streams"));
+        let (code, _) = call(app.clone(), "POST", "/api/sources", Some(json!({"url": "not a url"}))).await;
+        assert_eq!(code, 400);
+
+        let (_, list) = call(app.clone(), "GET", "/api/sources", None).await;
+        assert_eq!(list.as_array().unwrap().len(), 2);
+        assert!(!list.to_string().contains("secret"));
+        let id = list[0]["id"].as_i64().unwrap();
+        let (_, v) = call(app.clone(), "POST", &format!("/api/sources/{id}/test"), None).await;
+        assert_eq!(v["ok"], true);
+        let (code, _) = call(app.clone(), "PATCH", &format!("/api/sources/{id}"), Some(json!({"enabled": false}))).await;
+        assert_eq!(code, 204);
+        let (code, _) = call(app.clone(), "DELETE", &format!("/api/sources/{id}"), None).await;
+        assert_eq!(code, 204);
+        let (_, list) = call(app, "GET", "/api/sources", None).await;
+        assert_eq!(list.as_array().unwrap().len(), 1);
     }
 }

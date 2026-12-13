@@ -107,13 +107,17 @@
       var next = st.work.phase === 'idle' ? 20000 : 2500;
       timer = setTimeout(poll, next);
       if (changed) return loadData().then(redraw);
+      if (page === 'settings' && was !== st.work.phase) return loadSettings();
       redraw();
     }).catch(function () { timer = setTimeout(poll, 10000); });
   }
 
   function loadData() {
     var jobs = [];
-    if (page !== 'film' && page !== 'series') {
+    if (page === 'settings') {
+      jobs.push(loadSettings());
+      jobs.push(api('/api/titles').then(function (t) { window.FluxPal = palette(t); }));
+    } else if (page !== 'film' && page !== 'series') {
       jobs.push(api('/api/titles').then(function (t) { S.titles = t; window.FluxPal = palette(t); }));
     } else {
       jobs.push(api('/api/titles/' + qid).then(function (t) { S.title = t; document.title = 'Flux · ' + t.title; })
@@ -126,6 +130,9 @@
     return (list || []).map(function (t) {
       return { kind: t.kind === 'show' ? 'Show' : 'Film', name: t.title, href: href(t), note: metaLine(t) };
     });
+  }
+  function loadSettings() {
+    return api('/api/settings').then(function (v) { S.cfg = v; redraw(); });
   }
   function loadSuggest() {
     api('/api/folders/suggest').then(function (f) { set({ suggest: f }); }).catch(function () { set({ suggest: [] }); });
@@ -163,7 +170,7 @@
   // ---------- pages ----------
   var PAGES = {};
   // Pages that send a brand new server to the first-time setup.
-  var SETUP_GUARD = { index: 1, library: 1, explore: 1, wishlist: 1, server: 1, film: 1, series: 1 };
+  var SETUP_GUARD = { index: 1, library: 1, explore: 1, wishlist: 1, server: 1, film: 1, series: 1, settings: 1 };
 
   PAGES.index = function () {
     var st = S.status, titles = S.titles || [];
@@ -544,6 +551,175 @@
     d.hasEps = list.length > 0;
     return d;
   }
+  // ---------- settings ----------
+  var STABS = [['media', 'Media'], ['downloads', 'Downloads'], ['metadata', 'Metadata'], ['playback', 'Playback'], ['about', 'About']];
+  var LANGS = [['original', 'Original language'], ['en', 'English'], ['pt', 'Portuguese'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'],
+    ['it', 'Italian'], ['nl', 'Dutch'], ['pl', 'Polish'], ['sv', 'Swedish'], ['tr', 'Turkish'], ['ja', 'Japanese'], ['ko', 'Korean'], ['zh', 'Chinese'], ['hi', 'Hindi'], ['ar', 'Arabic']];
+  var KINDS = { movies: 'Films', tv: 'TV', mixed: 'Films and TV' };
+  function ago(ts) {
+    if (!ts) return '';
+    var m = Math.round((Date.now() / 1000 - ts) / 60);
+    if (m < 1) return 'just now';
+    if (m < 60) return plural(m, 'minute', 'minutes') + ' ago';
+    var h = Math.round(m / 60);
+    return h < 24 ? plural(h, 'hour', 'hours') + ' ago' : day(ts);
+  }
+  function savePref(k, v) {
+    var body = {}; body[k] = v;
+    S.cfg.prefs[k] = v; redraw();
+    api('/api/settings/prefs', { method: 'PUT', body: body }).then(function (p) { S.cfg.prefs = p; redraw(); })
+      .catch(function (e) { set({ toastErr: e.message }); loadSettings(); });
+  }
+  function seg(list, cur, pick) {
+    return list.map(function (x) { return { name: x[1], cls: cur === x[0] ? 'on' : '', go: function () { pick(x[0]); } }; });
+  }
+  function confirmClick(key, run) {
+    return function () {
+      if (S.confirm !== key) { set({ confirm: key }); setTimeout(function () { if (S.confirm === key) set({ confirm: null }); }, 4000); return; }
+      set({ confirm: null }); run();
+    };
+  }
+  window.addEventListener('hashchange', function () { if (page === 'settings') redraw(); });
+
+  PAGES.settings = function () {
+    var cfg = S.cfg, st = S.status;
+    var tab = (location.hash || '').slice(1);
+    if (!STABS.some(function (x) { return x[0] === tab; })) tab = 'media';
+    var d = { t: {} };
+    d.t[tab] = !!cfg;
+    d.tabs = STABS.map(function (x) {
+      return { name: x[1], cls: tab === x[0] ? 'on' : '', go: function () { history.replaceState(null, '', '#' + x[0]); set({ open: '', confirm: null }); } };
+    });
+    if (!cfg) return d;
+    var p = cfg.prefs;
+    var reports = (st && st.work.reports) || {};
+    var busy = st && st.work.phase !== 'idle';
+    d.scanLabel = busy ? 'Scanning…' : 'Scan now';
+    d.scanNow = function () { if (!busy) api('/api/scan', { method: 'POST' }).then(poll); };
+
+    // Media
+    var libs = (st && st.libraries) || cfg.libraries;
+    d.noFolders = !libs.length;
+    d.folders = libs.map(function (l) {
+      var r = reports[l.id];
+      var empty = r && !r.files;
+      return {
+        path: l.path, kind: KINDS[l.kind] || 'Films and TV',
+        note: empty ? emptyWhy([l], reports) : plural(l.titles, 'title', 'titles') + ' · ' + plural(l.files, 'file', 'files') + (l.scanned_at ? ' · read ' + ago(l.scanned_at) : ''),
+        noteCls: empty ? 'warn' : '',
+        removeLabel: S.confirm === 'lib' + l.id ? 'Remove? Click again' : 'Remove',
+        removeCls: 'rm' + (S.confirm === 'lib' + l.id ? ' on' : ''),
+        remove: confirmClick('lib' + l.id, function () {
+          api('/api/libraries/' + l.id, { method: 'DELETE' }).then(poll).then(loadSettings);
+        })
+      };
+    });
+    d.path = S.path; d.err = S.err; d.br = browseVals();
+    d.typePath = function (e) { S.path = e.target.value; };
+    d.browse = function () { if (S.br) set({ br: null }); else browse(S.path.trim() || ''); };
+    d.kinds = seg([['movies', 'Films'], ['tv', 'TV'], ['mixed', 'Both']], S.kind, function (k) { set({ kind: k }); });
+    d.addLabel = S.busy ? 'Adding…' : 'Add folder';
+    d.add = function () {
+      if (S.busy) return;
+      set({ busy: true, err: '' });
+      addFolder(S.path.trim(), S.kind).then(loadSettings).then(function () { set({ busy: false, path: '', br: null }); })
+        .catch(function (e) { set({ busy: false, err: e.message }); });
+    };
+
+    // Downloads
+    d.sources = cfg.sources.map(function (src) {
+      var testing = S.testing === src.id;
+      return {
+        name: src.name, kind: src.kind === 'addon' ? 'Add-on' : 'Torznab / Newznab feed', shown: src.shown,
+        dot: !src.enabled ? 'off' : src.problem ? 'warn' : 'ok',
+        note: !src.enabled ? 'Turned off. Flux won\'t search it.' : src.problem ? src.problem : 'Working · checked ' + ago(src.checked_at),
+        noteCls: src.enabled && src.problem ? 'warn' : '',
+        testLabel: testing ? 'Testing…' : 'Test',
+        test: function () {
+          if (testing) return;
+          set({ testing: src.id });
+          api('/api/sources/' + src.id + '/test', { method: 'POST' }).then(loadSettings).then(function () { set({ testing: null }); }, function () { set({ testing: null }); });
+        },
+        onCls: src.enabled ? 'on' : '',
+        toggle: function () {
+          src.enabled = !src.enabled; redraw();
+          api('/api/sources/' + src.id, { method: 'PATCH', body: { enabled: src.enabled } }).then(loadSettings);
+        },
+        removeLabel: S.confirm === 'src' + src.id ? 'Remove? Click again' : 'Remove',
+        removeCls: 'rm' + (S.confirm === 'src' + src.id ? ' on' : ''),
+        remove: confirmClick('src' + src.id, function () { api('/api/sources/' + src.id, { method: 'DELETE' }).then(loadSettings); })
+      };
+    });
+    d.srcUrl = S.srcUrl || '';
+    d.srcErr = S.srcErr || '';
+    d.srcLabel = S.srcBusy ? 'Testing…' : 'Test and add';
+    d.typeSrc = function (e) { S.srcUrl = e.target.value; };
+    d.addSrc = function () {
+      if (S.srcBusy) return;
+      set({ srcBusy: true, srcErr: '' });
+      api('/api/sources', { method: 'POST', body: { url: (S.srcUrl || '').trim() } }).then(loadSettings)
+        .then(function () { set({ srcBusy: false, srcUrl: '' }); })
+        .catch(function (e) { set({ srcBusy: false, srcErr: e.message }); });
+    };
+    var Q = [
+      ['small', 'Small', 'Good on phones and laptops. Saves space.', '720p to 1080p · about 2 GB a film'],
+      ['balanced', 'Balanced', 'Sharp on a TV without filling your disks.', '1080p · about 6 GB a film'],
+      ['best', 'Best', 'The cleanest 1080p copy Flux can find.', '1080p, high bitrate · 10 to 30 GB'],
+      ['4k', '4K', '4K with HDR when there is one, 1080p if not.', '2160p · 20 to 60 GB a film']
+    ];
+    d.quality = Q.map(function (q) { return { name: q[1], text: q[2], size: q[3], cls: p.quality === q[0] ? 'on' : '', go: function () { savePref('quality', q[0]); } }; });
+    d.upgrade = seg([[0, 'Never'], [7, '7 days'], [14, '14 days'], [30, '30 days']], p.upgrade_days, function (v) { savePref('upgrade_days', v); });
+
+    // Metadata
+    var counts = st ? st : { movies: 0, shows: 0, waiting: 0 };
+    d.matchTitle = busy && st.work.phase === 'matching' ? 'Finding details · ' + nice(st.work.matched) + ' of ' + nice(st.work.to_match)
+      : counts.waiting ? plural(counts.waiting, 'title is', 'titles are') + ' still waiting for details' : 'Every title has been looked up';
+    d.matchText = st && st.work.problem ? st.work.problem : 'New files are looked up as soon as Flux finds them. Scan now checks your folders again.';
+    d.tmdbOn = cfg.tmdb; d.tmdbOff = !cfg.tmdb;
+    d.tmdbRmLabel = S.confirm === 'tmdb' ? 'Remove? Click again' : 'Remove key';
+    d.tmdbRmCls = 'rm' + (S.confirm === 'tmdb' ? ' on' : '');
+    d.tmdbRemove = confirmClick('tmdb', function () { api('/api/settings/tmdb', { method: 'DELETE' }).then(loadSettings).then(poll); });
+    d.key = S.key; d.keyErr = S.keyErr;
+    d.keyLabel = S.keyBusy ? 'Checking…' : 'Test and save';
+    d.typeKey = function (e) { S.key = e.target.value; };
+    d.saveKey = function () {
+      if (S.keyBusy) return;
+      set({ keyBusy: true, keyErr: '' });
+      api('/api/settings/tmdb', { method: 'PUT', body: { key: S.key } }).then(loadSettings).then(function () { set({ keyBusy: false, key: '' }); return poll(); })
+        .catch(function (e) { set({ keyBusy: false, keyErr: e.message }); });
+    };
+
+    // Playback
+    function langLabel(code) { var m = LANGS.filter(function (x) { return x[0] === code; })[0]; return m ? m[1] : code; }
+    function menu(name) { return function () { set({ open: S.open === name ? '' : name }); }; }
+    d.audioLabel = langLabel(p.audio_lang);
+    d.audioOpen = S.open === 'audio'; d.audioToggle = menu('audio');
+    d.audioLangs = LANGS.map(function (x) { return { label: x[1], cls: p.audio_lang === x[0] ? 'on' : '', go: function () { S.open = ''; savePref('audio_lang', x[0]); } }; });
+    d.subLabel = langLabel(p.sub_lang);
+    d.subOpen = S.open === 'sub'; d.subToggle = menu('sub');
+    d.subLangs = LANGS.slice(1).map(function (x) { return { label: x[1], cls: p.sub_lang === x[0] ? 'on' : '', go: function () { S.open = ''; savePref('sub_lang', x[0]); } }; });
+    d.subs = seg([['off', 'Off'], ['foreign', 'Other languages'], ['always', 'Always']], p.subs, function (v) { savePref('subs', v); });
+    d.subsText = { off: 'Never turned on by themselves', foreign: 'On when the audio isn\'t in your subtitle language', always: 'On for everything' }[p.subs];
+    d.sizes = seg([[4, 'Small'], [5, 'Medium'], [6, 'Large'], [8, 'Extra large']], p.sub_size, function (v) { savePref('sub_size', v); });
+    d.toggles = [
+      ['skip_intros', 'Skip intros', 'Jumps past an opening once Flux has spotted it in a show'],
+      ['autoplay_next', 'Play the next episode', 'Starts after the rating card, which you can skip'],
+      ['rate_prompt', 'Ask for a rating at the end', 'A quick star rating when a film or episode finishes']
+    ].map(function (x) { return { name: x[1], text: x[2], cls: p[x[0]] ? 'on' : '', go: function () { savePref(x[0], !p[x[0]]); } }; });
+    var light = false; try { light = localStorage.getItem('flux-theme') === 'light'; } catch (e) { }
+    d.themes = seg([['dark', 'Dark'], ['light', 'Light']], light ? 'light' : 'dark', function (v) {
+      try { localStorage.setItem('flux-theme', v); } catch (e) { }
+      document.documentElement.classList.toggle('flight', v === 'light');
+      redraw();
+    });
+
+    // About
+    d.version = cfg.version;
+    d.configDir = cfg.config_dir;
+    d.roots = (cfg.roots || []).join(', ');
+    return d;
+  };
+
   PAGES.film = detail;
   PAGES.series = detail;
 
