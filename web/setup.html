@@ -5,6 +5,7 @@
 <title>Flux · First-run setup</title>
 <link rel="icon" href="/favicon.ico">
 <script src="/flux-ui.js"></script>
+<script src="/flux-data.js"></script>
 </head>
 <body>
 <x-dc>
@@ -181,149 +182,89 @@ a{color:inherit;text-decoration:none}
 .scan .t span{color:#9A9DA3;font-weight:400}
 .pbar{height:4px;background:#24272C;border-radius:3px;margin-top:12px}
 .pbar i{display:block;height:4px;background:#F5A524;border-radius:3px}
+
+/* real setup (flux-data.js) */
+.choice.dis{opacity:.5;cursor:default}
+.lrow .m{font-size:12px;color:#9A9DA3;margin-top:4px}
+.addf2{display:flex;gap:10px;align-items:center;padding:16px 0 4px;border-top:1px solid #24272C}
+.addf2 .in{height:40px}
+.serr{font-size:14px;color:#FF8A73;padding:8px 0 4px}
+.t2{flex:1;font-size:14px;font-weight:600}
+.t2 span{display:block;font-weight:400;color:#9A9DA3;margin-top:3px}
+.later li{display:block}
 </style>
 </helmet>
 <div class="scr {{rootCls}}" style="zoom: {{z}}">
 
 <div class="hdr"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg><div class="wordm">flux</div>
- <div class="prog"><span>{{stepLabel}}</span><div class="segs"><i class="{{s0}}"></i><i class="{{s1}}"></i><i class="{{s2}}"></i><i class="{{s3}}"></i><i class="{{s4}}"></i><i class="{{s5}}"></i><i class="{{s6}}"></i></div></div>
+ <div class="prog"><span>{{d.stepLabel}}</span><div class="segs"><i class="{{d.s1}}"></i><i class="{{d.s2}}"></i><i class="{{d.s3}}"></i></div></div>
 </div>
-<div class="wm">{{wm}}</div>
+<div class="wm">{{d.wm}}</div>
 <div class="body">
 
-<sc-if value="{{st0}}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{d.st0}}">
  <div class="sh"><div class="dot"></div><h2>Welcome to Flux</h2></div>
- <div class="sub">Your films and shows, the downloads that fill them, and the server that runs it all, in one place. How do you want to start?</div>
+ <div class="sub">Your films and shows in one place. Flux reads them where they are, finds posters and details, and keeps an eye out for new files. Nothing gets copied or moved.</div>
  <div class="choices mt">
-  <button class="choice {{freshSel}}" onClick="{{pickFresh}}"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg></div><div class="ct">Start fresh</div><div class="cd">Set up Flux from scratch. You can bring in Jellyfin, Plex, Radarr and Sonarr along the way.</div><div class="cm">About 5 minutes</div></button>
-  <button class="choice {{restoreSel}}" onClick="{{pickRestore}}"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"></path><path d="M4 4v4.5h4.5"></path><path d="M12 8v4l3 2"></path></svg></div><div class="ct">Restore from a backup</div><div class="cd">Moving to a new server? Pick a .fluxbackup file and everything comes back: libraries, history, ratings and profiles.</div><div class="cm mono">Found 1 in /DATA/Backup/Flux · 3 Dec, 04:00 · 38 MB</div></button>
+  <button class="choice sel"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></div><div class="ct">Start fresh</div><div class="cd">Point Flux at your film and TV folders and add free posters and details. Takes about two minutes.</div><div class="cm">Step 1 of 3 next</div></button>
+  <div class="choice dis"><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 16l5-5 4 4 3-3 4 4"></path></svg></div><div class="ct">Restore from a backup</div><div class="cd">Moving to a new server? This arrives with nightly backups, in a later update.</div><div class="cm">Coming later</div></div>
  </div>
- <div class="host"><span>Running on zima-cube</span><i></i><span>ZimaOS 1.4</span><i></i><span>3 disks, 4.1 TB free</span><i></i><span>Flux 1.0.3</span></div>
+ <div class="host"><span>Flux {{d.version}}</span><i></i><span>{{d.hostNote}}</span></div>
 </sc-if>
 
-<sc-if value="{{st1}}" hint-placeholder-val="{{ false }}">
- <div class="sh"><div class="dot"></div><h2>Create your admin account</h2></div>
- <div class="sub">The first account runs the server. Profiles for everyone else come later in setup.</div>
- <div class="two mt">
-  <div class="pan">
-   <div class="row2"><label class="fld"><span class="lbl">Your name</span><input class="in" value="{{aName}}" onChange="{{setAName}}" placeholder="Name"></label>
-   <label class="fld"><span class="lbl">Username</span><input class="in" value="{{aUser}}" onChange="{{setAUser}}" placeholder="Used to sign in"></label></div>
-   <label class="fld"><span class="lbl">Password</span><input class="in" type="password" value="{{aPw}}" onChange="{{setAPw}}" placeholder="At least 10 characters">
-    <div class="meter"><i class="{{m0}}"></i><i class="{{m1}}"></i><i class="{{m2}}"></i><i class="{{m3}}"></i></div><div class="mtx">{{pwText}}</div></label>
-   <button class="tog" onClick="{{toggle2fa}}"><div class="tx">Two-step sign-in<span>Ask for a code from an authenticator app when signing in from a new device</span></div><div class="sw {{twoFa}}"><i></i></div></button>
-  </div>
-  <div class="note"><svg style="width:28px;height:28px;stroke:#F5A524;fill:none;stroke-width:1.6;stroke-linejoin:round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg><h3 style="margin-top:14px">You're the admin</h3><p>Only this account can:</p>
-   <ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Change the server and its storage</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Add download sources and keys</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Approve what others ask for</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Restart services and restore backups</li></ul><p class="nfoot">Nobody else will see the server controls.</p></div>
- </div>
-</sc-if>
-
-<sc-if value="{{st2}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{d.st1}}">
  <div class="sh"><div class="dot"></div><h2>Where's your media?</h2></div>
- <div class="sub">Flux looked through /DATA and found these. Untick anything that isn't films or TV.</div>
+ <div class="sub">{{d.mediaSub}}</div>
  <div class="pan mt">
-  <button class="lrow" onClick="{{tl0}}"><div class="cb {{l0}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Movies</div></div><span class="ty">Films</span></button>
-  <button class="lrow" onClick="{{tl1}}"><div class="cb {{l1}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Shows</div></div><span class="ty">TV</span></button>
-  <button class="lrow" onClick="{{tl2}}"><div class="cb {{l2}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">/DATA/Media/Anime</div></div><span class="ty">TV</span></button>
-  <div class="addf"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add another folder</div>
+  <sc-for list="{{d.folders}}" as="f"><button class="lrow" onClick="{{f.toggle}}"><div class="cb {{f.cls}}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="lp"><div class="p mono">{{f.path}}</div><div class="m">{{f.note}}</div></div><span class="ty">{{f.kind}}</span></button></sc-for>
+  <sc-if value="{{d.noFolders}}"><div class="lrow"><div class="lp"><div class="m">No folders named Movies, Films, TV or Shows under /DATA. Type the path of yours below.</div></div></div></sc-if>
+  <div class="addf2"><input class="in mono" placeholder="Another folder, like /DATA/Media/Anime" value="{{d.other}}" onChange="{{d.typeOther}}"><button class="bsec" onClick="{{d.addOther}}">Add</button></div>
+  <sc-if value="{{d.err}}"><div class="serr">{{d.err}}</div></sc-if>
  </div>
- <div class="pan" style="margin-top:16px">
-  <div class="dlrow" style="margin-top:0"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg></div><div class="lp"><div class="p">Downloads go to <span class="mono">/DATA/Media/Downloads</span></div><div class="m">Same drive as your libraries, so finished downloads move in instantly</div></div><span class="bsec">Change</span></div>
- </div>
- <div class="alt">No media yet? <b>Let Flux make the folders</b></div>
+ <div class="alt">Messy file names are fine. Flux reads the title, year, season and episode from the name or the folder.</div>
 </sc-if>
 
-<sc-if value="{{st3}}" hint-placeholder-val="{{ false }}">
- <div class="sh"><div class="dot"></div><h2>Coming from another app?</h2></div>
- <div class="sub">Flux found these running on this server. Pick what to bring over. Nothing is copied: Flux reads the same folders.</div>
- <div class="apps mt">
-  <button class="app {{a0}}" onClick="{{ta0}}"><div class="ap" style="background:#2a2346;color:#b8a6ff">J</div><div class="at"><div class="n">Jellyfin<span>10.10 · port 8096</span></div><div class="d">3 users become profiles, with 1,204 watched, resume points, favourites and ratings</div></div><div class="cb {{a0}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
-  <button class="app {{a1}}" onClick="{{ta1}}"><div class="ap" style="background:#3a2a12;color:#f0b44a">R</div><div class="at"><div class="n">Radarr<span>port 7878</span></div><div class="d">27 wanted films go on your wishlist. 2 quality profiles map to Flux presets</div></div><div class="cb {{a1}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
-  <button class="app {{a2}}" onClick="{{ta2}}"><div class="ap" style="background:#13303a;color:#5fc8e8">S</div><div class="at"><div class="n">Sonarr<span>port 8989</span></div><div class="d">12 monitored shows keep getting new episodes</div></div><div class="cb {{a2}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
-  <button class="app {{a3}}" onClick="{{ta3}}"><div class="ap" style="background:#13263a;color:#6aa8f0">q</div><div class="at"><div class="n">qBittorrent<span>port 8080</span></div><div class="d">5 active torrents carry on and keep seeding, with nothing downloaded again</div></div><div class="cb {{a3}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div></button>
- </div>
- <div class="shared"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path></svg><div><b>Your old apps keep working.</b> While they still use these folders, Flux won't rename or move anything. When you're ready, the Server page has <b>Let Flux take over</b>, with a preview and undo.</div></div>
-</sc-if>
-
-<sc-if value="{{st4}}" hint-placeholder-val="{{ false }}">
- <div class="sh"><div class="dot"></div><h2>Posters, cast and trailers</h2></div>
- <div class="sub">Flux already uses free open data. A TMDB key adds better posters, trailers and cast. It's recommended, and free.</div>
+<sc-if value="{{d.st2}}">
+ <div class="sh"><div class="dot"></div><h2>Posters, cast and backdrops</h2></div>
+ <div class="sub">Shows already get artwork from TVmaze, and films get what Wikipedia has. A free TMDB key gives every film a poster, a backdrop and its cast. Recommended, and free.</div>
  <div class="tip mt">
   <div class="tl">
-   <div class="why">TMDB gives you posters, trailers and cast for films and shows.</div>
-   <ol class="steps"><li><span>Create a free account at themoviedb.org and confirm your email</span></li><li><span>Go to <b>Profile → Settings → API</b></span></li><li><span>Choose <b>Create → Developer</b>, and fill in the form (personal use, app "Flux")</span></li><li><span>Copy the <b>API Key</b> and paste it here</span></li></ol>
-   <div class="free">Is this free? Yes, for personal use. Flux never sees your account.</div>
+   <div class="why">It takes about two minutes.</div>
+   <ol class="steps"><li><span>Create a free account at themoviedb.org and confirm your email</span></li><li><span>Open <b>Settings → API</b></span></li><li><span>Ask for a key, pick <b>Personal</b> use and fill in the short form (app name "Flux")</span></li><li><span>Copy the <b>API Key</b> and paste it here</span></li></ol>
+   <div class="free">Free for personal use. The key stays on your server.</div>
   </div>
   <div class="tr">
-   <a class="bsec" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Open themoviedb.org<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+   <a class="bsec" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Open themoviedb.org</a>
    <label class="fld" style="margin-top:28px"><span class="lbl">API key</span>
-    <div class="trow"><input class="in mono" value="{{tmdb}}" onChange="{{setTmdb}}" placeholder="Paste your key"><button class="bsec" onClick="{{testKey}}">Test</button></div></label>
-   <div class="res {{resCls}}"><sc-if value="{{keyOk}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>{{resText}}</div>
+    <div class="trow"><input class="in mono" value="{{d.key}}" onChange="{{d.typeKey}}" placeholder="Paste your key"><button class="bsec" onClick="{{d.testKey}}">{{d.testLabel}}</button></div></label>
+   <div class="res {{d.resCls}}"><sc-if value="{{d.keyOk}}"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>{{d.resText}}</div>
   </div>
  </div>
 </sc-if>
 
-<sc-if value="{{st5}}" hint-placeholder-val="{{ false }}">
- <div class="sh"><div class="dot"></div><h2>Teach Flux your taste</h2></div>
- <div class="sub">Pick 10 you love. This shapes Home and Explore from day one.</div>
- <div class="mt">
-  <div class="imp"><div class="cnt" style="margin-left:0"><b>{{picked}}</b> of 10 picked</div></div>
-  <div class="posters"><button class="po {{p0}}" onClick="{{t0}}" aria-label="Dune" style="background:linear-gradient(170deg,#c9874a,#3b2412 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Dune</div></button><button class="po {{p1}}" onClick="{{t1}}" aria-label="Past Lives" style="background:linear-gradient(170deg,#3d5a73,#14202b 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Past Lives</div></button><button class="po {{p2}}" onClick="{{t2}}" aria-label="Arrival" style="background:linear-gradient(170deg,#6f7c86,#1c2126 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Arrival</div></button><button class="po {{p3}}" onClick="{{t3}}" aria-label="Paddington 2" style="background:linear-gradient(170deg,#b5533a,#3a1a12 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Paddington 2</div></button><button class="po {{p4}}" onClick="{{t4}}" aria-label="Spirited Away" style="background:linear-gradient(170deg,#4f8a7a,#142a24 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Spirited Away</div></button><button class="po {{p5}}" onClick="{{t5}}" aria-label="The Bear" style="background:linear-gradient(170deg,#8a3a2e,#200d0a 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">The Bear</div></button><button class="po {{p6}}" onClick="{{t6}}" aria-label="Severance" style="background:linear-gradient(170deg,#2f5f78,#0c1a22 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Severance</div></button><button class="po {{p7}}" onClick="{{t7}}" aria-label="Aftersun" style="background:linear-gradient(170deg,#c99a5b,#30220f 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Aftersun</div></button><button class="po {{p8}}" onClick="{{t8}}" aria-label="Parasite" style="background:linear-gradient(170deg,#4a5d3a,#141a10 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Parasite</div></button><button class="po {{p9}}" onClick="{{t9}}" aria-label="Heat" style="background:linear-gradient(170deg,#2a3d5c,#0b111c 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Heat</div></button><button class="po {{p10}}" onClick="{{t10}}" aria-label="In the Mood for Love" style="background:linear-gradient(170deg,#9c2f2f,#240909 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">In the Mood for Love</div></button><button class="po {{p11}}" onClick="{{t11}}" aria-label="Andor" style="background:linear-gradient(170deg,#5b5548,#161410 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Andor</div></button><button class="po {{p12}}" onClick="{{t12}}" aria-label="Whiplash" style="background:linear-gradient(170deg,#a0782f,#261b08 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Whiplash</div></button><button class="po {{p13}}" onClick="{{t13}}" aria-label="Normal People" style="background:linear-gradient(170deg,#5f7a8c,#141b20 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Normal People</div></button><button class="po {{p14}}" onClick="{{t14}}" aria-label="Mad Max: Fury Road" style="background:linear-gradient(170deg,#c4682d,#2e1608 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Mad Max: Fury Road</div></button><button class="po {{p15}}" onClick="{{t15}}" aria-label="Shogun" style="background:linear-gradient(170deg,#7a3a2a,#1c0d08 75%)"><div class="pk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="pt">Shogun</div></button></div>
- </div>
-</sc-if>
-
-<sc-if value="{{st6}}" hint-placeholder-val="{{ false }}">
- <div class="sh"><div class="dot"></div><h2>Who else watches?</h2></div>
- <div class="sub">Optional. Everyone gets their own Continue watching, ratings and picks. You can add people later from the profile menu.</div>
- <div class="mt">
-  <div class="profs">
-   <div class="pf"><div class="pav" style="background:#3a2f22;color:#F5A524">{{adminInitial}}<span class="badge">Admin</span></div><div class="pn">{{adminName}}</div><div class="pr">You</div></div>
-   <sc-for list="{{profiles}}" as="p" hint-placeholder-count="0">
-    <div class="pf"><div class="pav" style="background:{{p.bg}};color:{{p.fg}}">{{p.initial}}<sc-if value="{{p.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge">{{p.kind}}</span></sc-if></div><div class="pn">{{p.name}}</div><div class="pr">{{p.kindLong}}</div></div>
-   </sc-for>
-   <sc-if value="{{canAdd}}" hint-placeholder-val="{{ true }}"><div class="pf"><button class="padd" onClick="{{openForm}}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add profile</button></div></sc-if>
-  </div>
-  <sc-if value="{{formOpen}}" hint-placeholder-val="{{ false }}">
-   <div class="pan pform">
-    <div class="prev" style="width:120px;height:120px;font-size:40px;background:{{fBg}};color:{{fFg}}">{{fInitial}}</div>
-    <div>
-     <div class="frow"><label class="fld" style="flex:1;margin:0"><span class="lbl">Name</span><input class="in" value="{{fName}}" onChange="{{setFName}}" placeholder="Who is this?"></label>
-      <div class="fld" style="width:380px;margin:0"><span class="lbl">Type</span><div class="seg3"><button class="{{k0}}" onClick="{{pk0}}">Normal</button><button class="{{k1}}" onClick="{{pk1}}">Kids</button><button class="{{k2}}" onClick="{{pk2}}">Guest</button></div></div></div>
-     <div class="tdesc" style="min-height:0;text-align:right">{{kDesc}}</div>
-     <div class="frow" style="align-items:center;margin-top:14px"><div class="sws">
-      <sc-for list="{{swatches}}" as="c" hint-placeholder-count="6"><button class="swc {{c.cls}}" style="background:{{c.bg}}" onClick="{{c.pick}}" aria-label="{{c.label}}"></button></sc-for>
-     </div><div style="flex:1"></div><button class="bghost" style="height:40px" onClick="{{closeForm}}">Cancel</button><button class="bsm" onClick="{{addProfile}}">Add profile</button></div>
-    </div>
-   </div>
-  </sc-if>
- </div>
-</sc-if>
-
-<sc-if value="{{st7}}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{d.st3}}">
  <div class="sh"><div class="dot"></div><h2>Flux is ready</h2></div>
- <div class="sub">Here's what's set up. Your library fills in while you browse.</div>
+ <div class="sub">Your library fills in while you browse.</div>
  <div class="ready mt">
   <div>
    <div class="sum">
-    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{libSummary}}<span>Auto-organize waits until you let Flux take over</span></div></div>
-    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{appSummary}}<span>{{appSub}}</span></div></div>
-    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{metaSummary}}<span>{{metaSub}}</span></div></div>
-    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></div><div class="t">{{profSummary}}<span>{{tasteSub}}</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></div><div class="t2">{{d.libSummary}}<span>{{d.libSub}}</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 16l5-5 4 4 3-3 4 4"></path></svg></div><div class="t2">{{d.metaSummary}}<span>{{d.metaSub}}</span></div></div>
    </div>
-   <div class="scan"><div class="t">Scanning your library<span>1,208 of 2,302 files</span></div><div class="pbar"><i style="width:52%"></i></div></div>
+   <div class="scan"><div class="t">{{d.scanTitle}}<span>{{d.scanNote}}</span></div><div class="pbar"><i style="width:{{d.scanPct}}"></i></div></div>
   </div>
-  <div class="note"><h3>Whenever you want</h3><p>These are optional and live in Settings.</p>
-   <ul class="later"><li>Download sources <span>Add your own</span></li><li>AI picks <span>Off</span></li><li>Remote access <span>Tailscale</span></li><li>Accent colour <span>Amber</span></li><li>Nightly backup <span>04:00, keeps 5</span></li></ul></div>
+  <div class="note"><h3>Coming in later updates</h3><p>Not set up here yet, so nothing to do now.</p>
+   <ul class="later"><li>Admin account and sign-in</li><li>Profiles for everyone else</li><li>Importing from Jellyfin, Plex and the *arr apps</li><li>Download sources</li><li>Nightly backups</li></ul></div>
  </div>
 </sc-if>
 </div>
 
 <div class="foot">
- <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}"><button class="bghost" onClick="{{back}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back</button></sc-if>
- <sc-if value="{{noBack}}" hint-placeholder-val="{{ true }}"><div class="spacer"></div></sc-if>
- <div class="hint">{{hint}}</div>
- <sc-if value="{{showSkip}}" hint-placeholder-val="{{ false }}"><button class="bghost" onClick="{{next}}">Skip for now</button></sc-if>
- <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}"><button class="bpri {{nextCls}}" onClick="{{next}}">{{nextLabel}}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button></sc-if>
- <sc-if value="{{isLast}}" hint-placeholder-val="{{ false }}"><a class="bpri" href="index.html">Go to Home<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a></sc-if>
+ <sc-if value="{{d.showBack}}"><button class="bghost" onClick="{{d.back}}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"></path></svg>Back</button></sc-if>
+ <sc-if value="{{d.noBack}}"><div class="spacer"></div></sc-if>
+ <div class="hint">{{d.hint}}</div>
+ <sc-if value="{{d.showSkip}}"><button class="bghost" onClick="{{d.skip}}">Skip for now</button></sc-if>
+ <button class="bpri {{d.nextCls}}" onClick="{{d.next}}">{{d.nextLabel}}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
 </div>
 
 </div>
@@ -336,86 +277,7 @@ class Component extends DCLogic {
     this._fit();
   }
   componentWillUnmount() { window.removeEventListener('resize', this._fit); }
-  renderVals() {
-    const s = this.state || {};
-    const set = (o) => this.setState(o);
-    const step = s.step || 0;
-    const WM = ['Welcome', 'Admin', 'Media', 'Move in', 'Posters', 'Taste', 'Who', 'Ready'];
-    const HINT = ['', '', 'You can add or change libraries anytime in Settings', 'You can also do this later from Settings', '', '', 'Kids profiles only see what you allow', ''];
-    const restore = s.mode === 'restore';
-    const libs = [s.l0 !== false, s.l1 !== false, !!s.l2];
-    const apps = [!!s.a0, !!s.a1, !!s.a2, !!s.a3];
-    const POSTERS = 16;
-    const picks = s.picks || [0, 2, 7];
-    const pw = s.aPw == null ? 'flux-at-home-2026' : s.aPw;
-    const strength = Math.min(4, Math.floor(pw.length / 4));
-    const name = s.aName == null ? 'Filipe' : s.aName;
-    const profiles = s.profiles || [];
-    const COLS = [['#3a2f22', '#F5A524', 'Amber'], ['#2b3a3f', '#7fd0e0', 'Teal'], ['#3a2234', '#f09ad8', 'Pink'], ['#25323a', '#9cc0ff', 'Blue'], ['#2f3a24', '#b8e07a', 'Green'], ['#3a2a24', '#ff9a7a', 'Coral']];
-    const fc = s.fColor == null ? 1 : s.fColor;
-    const kind = s.fKind || 0;
-    const KINDS = ['Normal', 'Kids', 'Guest'];
-    const KDESC = ['Their own history, ratings and picks. They can ask you for titles.', 'Only titles rated for kids, a simpler Home, and no Server or Settings.', 'Watches without saving history or ratings. Good for visitors.'];
-    const fName = s.fName || '';
-    const goto = (n) => set({ step: Math.max(0, Math.min(7, n)) });
-    const v = {
-      z: s.z || 0.9, rootCls: '', wm: WM[step], hint: HINT[step],
-      stepLabel: step === 0 ? 'Setup' : 'Step ' + step + ' of 7',
-      showBack: step > 0, noBack: step === 0,
-      showSkip: step === 4 || step === 5 || step === 6,
-      notLast: step < 7, isLast: step === 7,
-      nextLabel: step === 0 ? (restore ? 'Choose backup' : 'Get started') : 'Continue',
-      nextCls: (step === 1 && (!name || pw.length < 10)) ? 'off' : '',
-      next: () => { if (step === 1 && (!name || pw.length < 10)) return; if (step === 0 && restore) return; goto(step + 1); },
-      back: () => goto(step - 1),
-      freshSel: restore ? '' : 'sel', restoreSel: restore ? 'sel' : '',
-      pickFresh: () => set({ mode: 'fresh' }), pickRestore: () => set({ mode: 'restore' }),
-      aName: name, aUser: s.aUser == null ? 'filipe' : s.aUser, aPw: pw,
-      setAName: (e) => set({ aName: e.target.value }), setAUser: (e) => set({ aUser: e.target.value }), setAPw: (e) => set({ aPw: e.target.value }),
-      pwText: pw.length < 10 ? 'Too short, use at least 10 characters' : (strength >= 4 ? 'Strong password' : 'Good, a little longer is better'),
-      twoFa: s.twoFa === false ? '' : 'on', toggle2fa: () => set({ twoFa: s.twoFa === false }),
-      libCount: libs.filter(Boolean).length + 1,
-      tmdb: s.tmdb || '', setTmdb: (e) => set({ tmdb: e.target.value, tested: false }),
-      testKey: () => set({ tested: true }),
-      picked: picks.length,
-      profiles: profiles.map((p) => ({ ...p, initial: (p.name || '?').charAt(0).toUpperCase(), hasBadge: p.kind !== 'Normal', kindLong: p.kind === 'Normal' ? 'Profile' : p.kind + ' profile' })),
-      canAdd: profiles.length < 4 && !s.formOpen,
-      formOpen: !!s.formOpen,
-      openForm: () => set({ formOpen: true, fName: '', fKind: 0, fColor: (profiles.length + 1) % 6 }),
-      closeForm: () => set({ formOpen: false }),
-      setFName: (e) => set({ fName: e.target.value }),
-      fBg: COLS[fc][0], fFg: COLS[fc][1], fInitial: (fName || '?').charAt(0).toUpperCase(), fName: fName,
-      kDesc: KDESC[kind],
-      swatches: COLS.map((c, i) => ({ bg: c[1], label: c[2], cls: i === fc ? 'on' : '', pick: () => set({ fColor: i }) })),
-      addProfile: () => { if (!fName.trim()) return; set({ profiles: profiles.concat([{ name: fName.trim(), kind: KINDS[kind], bg: COLS[fc][0], fg: COLS[fc][1] }]), formOpen: false }); },
-      adminName: name || 'You', adminInitial: (name || 'Y').charAt(0).toUpperCase(),
-    };
-    for (let i = 0; i < 8; i++) v['st' + i] = step === i;
-    for (let i = 0; i < 7; i++) v['s' + i] = i < step - 1 ? 'done' : (i === step - 1 ? 'cur' : '');
-    for (let i = 0; i < 4; i++) v['m' + i] = i < strength && pw.length >= 10 ? 'on' : '';
-    for (let i = 0; i < 3; i++) { v['l' + i] = libs[i] ? 'on' : ''; v['tl' + i] = ((k, cur) => () => set({ ['l' + k]: !cur }))(i, libs[i]); }
-    for (let i = 0; i < 4; i++) { v['a' + i] = apps[i] ? 'sel on' : ''; v['ta' + i] = ((k, cur) => () => set({ ['a' + k]: !cur }))(i, apps[i]); }
-    for (let i = 0; i < POSTERS; i++) {
-      const on = picks.indexOf(i) >= 0;
-      v['p' + i] = on ? 'sel' : (picks.length >= 10 ? 'dim' : '');
-      v['t' + i] = ((k, sel) => () => set({ picks: sel ? picks.filter((x) => x !== k) : (picks.length >= 10 ? picks : picks.concat([k])) }))(i, on);
-    }
-    for (let i = 0; i < 3; i++) { v['k' + i] = i === kind ? 'on' : ''; v['pk' + i] = ((k) => () => set({ fKind: k }))(i); }
-    const keyOk = !!(s.tested && (s.tmdb || '').trim().length >= 16);
-    v.keyOk = keyOk;
-    v.resCls = keyOk ? 'good' : '';
-    v.resText = !s.tested ? 'Paste a key, then press Test' : (keyOk ? 'Working: found "Dune: Part Two"' : 'That key didn\'t work. Check you copied the API Key, not the Read Access Token.');
-    const nl = libs.filter(Boolean).length;
-    v.libSummary = nl + (nl === 1 ? ' library' : ' libraries') + ': ' + [libs[0] ? '412 films' : null, libs[1] ? '38 shows' : null, libs[2] ? '9 anime shows' : null].filter(Boolean).join(', ');
-    const an = ['Jellyfin', 'Radarr', 'Sonarr', 'qBittorrent'].filter((x, i) => apps[i]);
-    v.appSummary = an.length ? 'Brought over from ' + an.join(', ') : 'Starting without other apps';
-    v.appSub = apps[0] ? '1,204 watched and 3 users' + (apps[1] ? ', 27 on your wishlist' : '') : (apps[1] ? '27 on your wishlist' : 'You can import later from Settings');
-    v.metaSummary = keyOk ? 'TMDB connected' : 'Free open data for posters and cast';
-    v.metaSub = keyOk ? 'Posters, trailers and cast' : 'Add a TMDB key anytime in Settings';
-    v.profSummary = (profiles.length + 1) + (profiles.length ? ' profiles' : ' profile') + ': ' + [name || 'You'].concat(profiles.map((p) => p.name)).join(', ');
-    v.tasteSub = picks.length ? picks.length + ' favourites picked to shape your Home' : 'Home learns as you rate';
-    return v;
-  }
+  renderVals() { const s = this.state || {}; return { z: s.z || 0.9, rootCls: '' }; }
 }
 </script>
 </body>

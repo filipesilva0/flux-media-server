@@ -40,6 +40,7 @@ pub fn routes(state: State) -> Router {
         .route("/api/libraries", get(libraries).post(add_library))
         .route("/api/libraries/{id}", axum::routing::delete(remove_library))
         .route("/api/scan", post(scan_now))
+        .route("/api/setup/done", post(setup_done))
         .route("/api/folders", get(folders))
         .route("/api/folders/suggest", get(suggest))
         .route("/api/titles", get(titles))
@@ -63,7 +64,14 @@ async fn status(St(s): St<State>) -> Json<Value> {
         "waiting": waiting,
         "libraries": s.db.libraries(),
         "tmdb": s.db.setting("tmdb_key").is_some(),
+        "setup_done": s.db.setting("setup_done").is_some(),
+        "version": env!("CARGO_PKG_VERSION"),
     }))
+}
+
+async fn setup_done(St(s): St<State>) -> StatusCode {
+    s.db.set_setting("setup_done", Some(&crate::db::now().to_string()));
+    StatusCode::NO_CONTENT
 }
 
 async fn libraries(St(s): St<State>) -> Json<Value> {
@@ -264,7 +272,13 @@ mod tests {
         assert_eq!(st["movies"], 1);
         assert_eq!(st["libraries"][0]["files"], 1);
         assert_eq!(st["work"]["phase"], "idle");
-        assert!(st["work"]["problem"].is_string());
+        // Matching failed (no network in tests), so the title waits for the next round.
+        assert_eq!(st["waiting"], 1);
+        assert_eq!(st["setup_done"], false);
+        let (code, _) = call(app.clone(), "POST", "/api/setup/done", None).await;
+        assert_eq!(code, 204);
+        let (_, st) = call(app.clone(), "GET", "/api/status", None).await;
+        assert_eq!(st["setup_done"], true);
 
         let (_, fl) = call(app.clone(), "GET", &format!("/api/folders?path={}", dir.path().to_string_lossy()), None).await;
         assert_eq!(fl["dirs"][0]["name"], "Films");
