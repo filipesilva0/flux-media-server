@@ -1,0 +1,172 @@
+//! Background work: scans libraries, then matches new titles with metadata.
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use serde::Serialize;
+use tokio::sync::Notify;
+
+use crate::db::{self, Db, Pending};
+use crate::meta::{Client, MetaError};
+use crate::parse::LibraryKind;
+use crate::scan;
+
+/// How often libraries are rescanned on their own.
+const RESCAN_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
+/// When metadata sites can't be reached, try again after this long.
+const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+#[derive(Debug, Default, Clone, Serialize)]
+pub struct Status {
+    /// idle | scanning | matching
+    pub phase: &'static str,
+    pub folder: Option<String>,
+    pub files_seen: usize,
+    pub to_match: usize,
+    pub matched: usize,
+    pub last_scan: Option<i64>,
+    pub last_report: Option<scan::ScanReport>,
+    pub problem: Option<String>,
+}
+
+#[derive(Clone)]
+pub struct Worker {
+    db: Db,
+    meta: Client,
+    status: Arc<Mutex<Status>>,
+    kick: Arc<Notify>,
+}
+
+impl Worker {
+    pub fn new(db: Db, meta: Client) -> Worker {
+        Worker {
+            db,
+            meta,
+            status: Arc::new(Mutex::new(Status { phase: "idle", ..Default::default() })),
+            kick: Arc::new(Notify::new()),
+        }
+    }
+
+    pub fn status(&self) -> Status {
+        self.status.lock().unwrap().clone()
+    }
+
+    fn set(&self, f: impl FnOnce(&mut Status)) {
+        f(&mut self.status.lock().unwrap());
+    }
+
+    /// Ask for a scan (and matching) as soon as possible.
+    pub fn kick(&self) {
+        self.kick.notify_one();
+    }
+
+    pub fn spawn(self) {
+        tokio::spawn(async move {
+            loop {
+                self.run_once().await;
+                let wait = if self.status().problem.is_some() { RETRY_AFTER } else { RESCAN_EVERY };
+                tokio::select! {
+                    _ = self.kick.notified() => {}
+                    _ = tokio::time::sleep(wait) => {}
+                }
+            }
+        });
+    }
+
+    pub async fn run_once(&self) {
+        self.scan_all().await;
+        self.match_all().await;
+        self.set(|s| {
+            s.phase = "idle";
+            s.folder = None;
+        });
+    }
+
+    async fn scan_all(&self) {
+        let libs = self.db.libraries();
+        let mut total = scan::ScanReport::default();
+        for lib in libs {
+            self.set(|s| {
+                s.phase = "scanning";
+                s.folder = Some(lib.path.clone());
+                s.files_seen = 0;
+            });
+            let db = self.db.clone();
+            let me = self.clone();
+            let path = lib.path.clone();
+            let rep = tokio::task::spawn_blocking(move || {
+                let progress = |n: usize| me.set(|s| s.files_seen = n);
+                scan::scan_library(&db, lib.id, &PathBuf::from(&lib.path), LibraryKind::from_str(&lib.kind), &progress)
+            })
+            .await
+            .unwrap_or_default();
+            tracing::info!("scanned {}: {} files, {} new, {} gone", path, rep.files, rep.new, rep.removed);
+            total.files += rep.files;
+            total.new += rep.new;
+            total.removed += rep.removed;
+            total.skipped += rep.skipped;
+        }
+        self.set(|s| {
+            s.last_scan = Some(db::now());
+            s.last_report = Some(total);
+        });
+    }
+
+    async fn match_all(&self) {
+        let pending = self.db.pending_matches();
+        if pending.is_empty() {
+            self.set(|s| s.problem = None);
+            return;
+        }
+        self.set(|s| {
+            s.phase = "matching";
+            s.folder = None;
+            s.to_match = pending.len();
+            s.matched = 0;
+            s.problem = None;
+        });
+        let (shows, films): (Vec<Pending>, Vec<Pending>) = pending.into_iter().partition(|p| p.kind == "show");
+        // Shows and films come from different sites, so both lists run side by side.
+        tokio::join!(self.match_list(shows), self.match_list(films));
+    }
+
+    async fn match_list(&self, list: Vec<Pending>) {
+        for p in list {
+            let res = if p.kind == "show" {
+                self.meta.show(&p.title, p.year).await
+            } else {
+                self.match_film(&p).await
+            };
+            match res {
+                Ok(Some(m)) => {
+                    if let Err(e) = self.db.apply_meta(p.id, &m) {
+                        tracing::warn!("could not save details for {}: {e}", p.title);
+                    }
+                }
+                Ok(None) => {
+                    tracing::info!("no match for {} {:?}", p.title, p.year);
+                    self.db.mark_not_found(p.id);
+                }
+                Err(e) => {
+                    tracing::warn!("matching paused: {e}");
+                    self.set(|s| s.problem = Some("Couldn't reach the metadata sites. Flux tries again in 10 minutes.".into()));
+                    return;
+                }
+            }
+            self.set(|s| s.matched += 1);
+        }
+    }
+
+    async fn match_film(&self, p: &Pending) -> Result<Option<db::Meta>, MetaError> {
+        if let Some(key) = self.db.setting("tmdb_key") {
+            match self.meta.tmdb_movie(&key, &p.title, p.year).await {
+                Ok(Some(m)) => return Ok(Some(m)),
+                Ok(None) => {}
+                Err(MetaError::BadKey) => tracing::warn!("TMDB refused the key; using Wikidata"),
+                Err(e) => return Err(e),
+            }
+        }
+        self.meta.wiki_movie(&p.title, p.year).await
+    }
+}

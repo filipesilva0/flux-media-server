@@ -3,6 +3,7 @@
 # ---- build the server ----
 FROM rust:1-alpine AS build
 WORKDIR /src
+RUN apk add --no-cache musl-dev
 COPY server/Cargo.toml server/Cargo.lock ./server/
 # cache dependencies separately from the source
 RUN mkdir -p server/src && echo 'fn main() {}' > server/src/main.rs \

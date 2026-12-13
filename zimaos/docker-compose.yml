@@ -1,6 +1,6 @@
 # Flux Media Server - ZimaOS / CasaOS custom app
 #
-# STATUS: early preview. The web UI still shows sample titles.
+# STATUS: early preview. Flux scans your media folders; playback comes next.
 # Install: ZimaOS dashboard > App Store > "+" (top right) > Install a customized app
 #          > Import > paste this file > Submit.
 

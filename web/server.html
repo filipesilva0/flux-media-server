@@ -5,6 +5,7 @@
 <title>Flux · Server</title>
 <link rel="icon" href="/favicon.ico">
 <script src="/flux-ui.js"></script>
+<script src="/flux-data.js"></script>
 </head>
 <body>
 <x-dc>
@@ -438,6 +439,111 @@ html.flight svg [stroke="#C9CBD0"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
 html.flight svg[stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
 html.flight svg[fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *),html.flight svg [fill="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){fill:#5E6268}
 html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th,.tv,.act,.sbtn,.mth,.th3,.ph,.lp,.bplay,.playb,.gt,.dur,.cw,.mthumb,.thumb,.poster,.still,.bd,.backdrop,.ob.pri,.tg,.badge) *){stroke:#5E6268}
+
+/* ---- fresh install ---- */
+.fb{height:40px;padding:0 16px;border-radius:20px;background:#24272C;color:#F2F2F2;font:600 14px Inter,sans-serif;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;white-space:nowrap;text-decoration:none}
+.fb.pri{background:#F5A524;color:#0E0F11}
+.fb .ck{display:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.fb.done{background:transparent;color:#F5A524;box-shadow:inset 0 0 0 1px rgba(245,165,36,.35);pointer-events:none}
+.fb.done .ck{display:block}
+.fi{width:20px;height:20px;fill:none;stroke:#9A9DA3;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fpan{background:#1A1C20;border-radius:16px}
+.fin{height:48px;border-radius:12px;background:#0E0F11;box-shadow:inset 0 0 0 1px #2A2D33;color:#F2F2F2;font:400 16px Inter,sans-serif;padding:0 16px;outline:none;min-width:0;border:0}
+.fin:focus{box-shadow:inset 0 0 0 1px #F5A524}
+.fmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.fnote{font-size:14px;line-height:1.55;color:#9A9DA3}
+.fnote a{color:#F2F2F2;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#5C6066}
+/* home */
+.fxh{background:radial-gradient(70% 60% at 78% 30%,#17191d,#0E0F11 70%)}
+.fxt{position:absolute;z-index:3;left:64px;top:200px;width:600px}
+.fxt .htitle{font-size:84px}
+.found{position:absolute;z-index:3;left:820px;right:64px;top:184px;padding:24px 24px 12px}
+.found .fh{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px}
+.found .fh b{font-size:20px;font-weight:600}
+.found .fh span{font-size:14px;color:#9A9DA3}
+.frow{display:flex;align-items:center;gap:14px;padding:16px 4px;border-top:1px solid #24272C}
+.fh+.frow{border-top:0}
+.frow .ft{flex:1;min-width:0}
+.frow .ft b{display:block;font:500 16px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#F2F2F2}
+.frow .ft span{display:block;font-size:14px;color:#9A9DA3;margin-top:4px}
+.fother{display:flex;align-items:center;gap:10px;padding:14px 4px 10px;border-top:1px solid #24272C;font-size:14px;color:#C9CBD0}
+.fother .fin{flex:1;height:40px;font-size:14px}
+.mig{margin-top:44px;padding:24px 28px;display:flex;align-items:center;gap:28px}
+.mig .mt{flex:1}
+.mig .mt b{font-size:20px;font-weight:600;display:block}
+.mig .mt span{display:block;margin-top:6px}
+.mig .apps{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:620px}
+.content.fxc{top:680px;right:0}
+.fxc .mig{margin-right:64px}
+/* library */
+.lib0{position:absolute;z-index:2;left:64px;right:64px;top:372px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0;overflow:hidden}
+.lib0 .l{padding:44px 48px}
+.lib0 .l h3{font-size:40px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+.lib0 .l p{margin-top:14px;font-size:16px;line-height:1.55;color:#C9CBD0;max-width:520px}
+.lform{margin-top:28px;display:flex;flex-direction:column;gap:12px;max-width:560px}
+.lform .lbl{font-size:12px;color:#9A9DA3;letter-spacing:.02em}
+.lform .r{display:flex;gap:10px}
+.lform .r .fin{flex:1}
+.lseg{display:flex;background:#0E0F11;border-radius:12px;padding:4px;box-shadow:inset 0 0 0 1px #2A2D33;align-self:flex-start}
+.lseg span{height:38px;padding:0 16px;border-radius:9px;font-size:14px;display:flex;align-items:center;color:#9A9DA3}
+.lseg span.on{background:#24272C;color:#F2F2F2;font-weight:600}
+.lib0 .r2{background:#15171A;padding:44px 40px;border-left:1px solid #24272C}
+.tree{margin-top:18px;font:400 14px/1.9 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#C9CBD0;white-space:pre}
+.tree i{font-style:normal;color:#5C6066}
+.tree em{font-style:normal;color:#F5A524}
+.r2 .k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#9A9DA3}
+.r2 .fnote{margin-top:18px}
+.lib0 .foot{grid-column:1/3;border-top:1px solid #24272C;padding:20px 48px;display:flex;align-items:center;gap:14px}
+.lib0 .foot .fnote{flex:1}
+/* wishlist */
+.w0{margin-top:44px;padding:28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center}
+.w0 b{font-size:20px;font-weight:600}
+.w0 .fnote{margin-top:8px}
+.w0 .r{display:flex;gap:10px}
+.w0 .r .fin{flex:1}
+.wdash{margin-top:44px;height:132px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #24272C;display:flex;align-items:center;justify-content:center;gap:18px;font-size:16px;color:#9A9DA3}
+.wdash .fb{text-decoration:none}
+.tline{margin-top:44px;position:relative;height:120px}
+.tline .ln{position:absolute;left:0;right:0;top:34px;height:1px;background:#24272C}
+.tline .mo{position:absolute;top:0;font-size:12px;color:#9A9DA3}
+.tline .mo:after{content:"";position:absolute;left:0;top:30px;width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #3A3D43;background:#0E0F11}
+.tline .mo.now{color:#F5A524}
+.tline .mo.now:after{background:#F5A524;box-shadow:none}
+.tline .tx{position:absolute;left:0;right:0;top:66px;text-align:center;font-size:16px;color:#9A9DA3}
+/* server */
+.e0{margin-top:44px;padding:22px 24px;display:flex;align-items:center;gap:16px}
+.e0 .ft{flex:1}
+.e0 .ft b{display:block;font-size:16px;font-weight:600}
+.e0 .ft span{display:block;font-size:14px;color:#9A9DA3;margin-top:4px}
+.nobody{margin-top:44px;height:186px;border-radius:16px;box-shadow:inset 0 0 0 1.5px #24272C;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#9A9DA3;font-size:16px}
+.nobody b{color:#F2F2F2;font-size:20px;font-weight:600}
+.dk{display:grid;grid-template-columns:200px 1fr 140px;gap:24px;align-items:center;padding:12px 0;border-top:1px solid #24272C}
+.dk:first-child{border-top:0}
+.dk b{display:block;font-size:16px;font-weight:600}.dk span{display:block;font-size:14px;color:#9A9DA3;margin-top:2px}
+.dkb{height:10px;border-radius:5px;background:#24272C;overflow:hidden}.dkb i{display:block;height:100%;background:#5C6066;border-radius:5px}
+.dkv{text-align:right;font-size:16px;font-weight:600}
+html.flight .dk{border-color:#E0DED8}html.flight .dk span{color:#5E6268}html.flight .dkb{background:#EAE8E3}html.flight .dkb i{background:#A2A5AA}
+/* light */
+html.flight .fb{background:#EAE8E3;color:#15161A}
+html.flight .fb.pri{background:#F5A524;color:#0E0F11}
+html.flight .fb.done{background:transparent;color:#A86400;box-shadow:inset 0 0 0 1px rgba(168,100,0,.35)}
+html.flight .fpan{background:#FFFFFF}
+html.flight .fin{background:#F6F5F2;box-shadow:inset 0 0 0 1px #E0DED8;color:#15161A}
+html.flight .fnote,html.flight .found .fh span,html.flight .frow .ft span,html.flight .lform .lbl,html.flight .r2 .k,html.flight .tline .mo,html.flight .tline .tx,html.flight .wdash,html.flight .nobody,html.flight .e0 .ft span{color:#5E6268}
+html.flight .fnote a,html.flight .frow .ft b,html.flight .nobody b{color:#15161A}
+html.flight .fxh{background:radial-gradient(70% 60% at 78% 30%,#EFEDE8,#F6F5F2 70%)}
+html.flight .frow,html.flight .fother,html.flight .lib0 .foot{border-color:#E0DED8}
+html.flight .fother,html.flight .lib0 .l p,html.flight .tree{color:#33363B}
+html.flight .tree i{color:#8A8D93}
+html.flight .tree em,html.flight .tline .mo.now{color:#A86400}
+html.flight .lib0 .r2{background:#FBFAF8;border-color:#E0DED8}
+html.flight .lseg{background:#F6F5F2;box-shadow:inset 0 0 0 1px #E0DED8}
+html.flight .lseg span{color:#5E6268}
+html.flight .lseg span.on{background:#FFFFFF;color:#15161A;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html.flight .wdash,html.flight .nobody{box-shadow:inset 0 0 0 1.5px #E0DED8}
+html.flight .tline .ln{background:#E0DED8}
+html.flight .tline .mo:after{background:#F6F5F2;box-shadow:inset 0 0 0 1.5px #C9C6BF}
+html.flight .fi{stroke:#5E6268}
 </style>
 </helmet>
 <div class="scr {{rootCls}}" style="zoom: {{z}}">
@@ -455,122 +561,62 @@ html.flight svg [stroke="#9A9DA3"]:not(:is(.rib,.pst,.fr,.pp,.pbtn,.mini,.mp,.th
  <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Working on</h2></div>
    <div class="sub">Long jobs. These also show on the cards they affect.</div>
-   <div class="jobs" style="display:grid;grid-template-columns:1fr 1fr;margin-top:44px">
-    <div class="jb"><div class="jt"><b>Scanning TV library</b><span>64%</span></div><div class="jm">1,208 of 1,890 files · about 3 min left</div><div class="pbar"><i style="width:64%"></i></div></div>
-    <div class="jb"><div class="jt"><b>Renaming 40 films to your naming rule</b><span>12 of 40</span></div><div class="jm">Can be undone for 30 days</div><div class="pbar"><i style="width:30%"></i></div></div>
-    <div class="jb"><div class="jt"><b>Downloading 3 titles</b><span>21 MB/s</span></div><div class="jm">Dune: Part Three, The Long Tide S2 · E6, Marlowe Bay</div><div class="pbar"><i style="width:47%"></i></div></div>
-    <div class="jb" style="display:flex;align-items:center;gap:14px"><span class="sd ok"></span><div style="flex:1"><div class="jt"><b>Last backup: last night, 04:00</b><span>38 MB</span></div><div class="jm">5 kept in /DATA/Backup/Flux</div></div><div class="btn"><button class="hx" onClick="{{h.b4}}" aria-label="Back up now"></button>{{u.b4}}</div></div>
-   </div>
-  
- </div>
+   <div class="e0 fpan"><svg class="fi" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><div class="ft"><b>{{d.jobTitle}}</b><span>{{d.jobText}}</span></div><sc-if value="{{d.jobBtn}}"><a class="fb pri" href="index.html">Pick folders</a></sc-if><sc-if value="{{d.jobScan}}"><button class="fb" onClick="{{d.scanNow}}">Scan now</button></sc-if>
+</div>
+  </div>
  <div class="blk">
   <div class="sh"><div class="dot"></div><h2>Right now</h2></div>
   <div class="sub">Live, last 60 seconds</div>
   <div class="live">
    <div class="lc"><div class="lab">CPU · Intel N100</div><div class="big">23<small>%</small></div><div class="note">4 cores · 52 °C</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 54.9 L6.8 57.8 L13.6 58.5 L20.3 61.0 L27.1 64.1 L33.9 64.8 L40.7 61.8 L47.5 59.6 L54.2 57.7 L61.0 59.7 L67.8 59.5 L74.6 61.1 L81.4 63.4 L88.1 66.2 L94.9 66.2 L101.7 63.1 L108.5 60.8 L115.3 58.5 L122.0 56.4 L128.8 58.6 L135.6 60.0 L142.4 59.0 L149.2 57.4 L155.9 54.8 L162.7 52.1 L169.5 55.1 L176.3 54.3 L183.1 53.1 L189.8 53.0 L196.6 55.3 L203.4 55.5 L210.2 58.5 L216.9 55.4 L223.7 52.7 L230.5 52.4 L237.3 53.8 L244.1 50.9 L250.8 50.4 L257.6 47.6 L264.4 45.1 L271.2 45.0 L278.0 45.7 L284.7 44.9 L291.5 45.4 L298.3 47.9 L305.1 49.3 L311.9 47.0 L318.6 50.3 L325.4 53.6 L332.2 52.7 L339.0 54.3 L345.8 54.0 L352.5 54.2 L359.3 55.3 L366.1 51.8 L372.9 54.0 L379.7 54.6 L386.4 56.7 L393.2 55.8 L400.0 57.4 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 54.9 L6.8 57.8 L13.6 58.5 L20.3 61.0 L27.1 64.1 L33.9 64.8 L40.7 61.8 L47.5 59.6 L54.2 57.7 L61.0 59.7 L67.8 59.5 L74.6 61.1 L81.4 63.4 L88.1 66.2 L94.9 66.2 L101.7 63.1 L108.5 60.8 L115.3 58.5 L122.0 56.4 L128.8 58.6 L135.6 60.0 L142.4 59.0 L149.2 57.4 L155.9 54.8 L162.7 52.1 L169.5 55.1 L176.3 54.3 L183.1 53.1 L189.8 53.0 L196.6 55.3 L203.4 55.5 L210.2 58.5 L216.9 55.4 L223.7 52.7 L230.5 52.4 L237.3 53.8 L244.1 50.9 L250.8 50.4 L257.6 47.6 L264.4 45.1 L271.2 45.0 L278.0 45.7 L284.7 44.9 L291.5 45.4 L298.3 47.9 L305.1 49.3 L311.9 47.0 L318.6 50.3 L325.4 53.6 L332.2 52.7 L339.0 54.3 L345.8 54.0 L352.5 54.2 L359.3 55.3 L366.1 51.8 L372.9 54.0 L379.7 54.6 L386.4 56.7 L393.2 55.8 L400.0 57.4" fill="none" stroke="#9A9DA3" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg></div>
-   <div class="lc"><div class="lab">Memory</div><div class="big">6.1<small>of 16 GB</small></div><div class="note">Flux uses 1.4 GB</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 45.3 L6.8 45.0 L13.6 45.2 L20.3 45.0 L27.1 44.8 L33.9 45.2 L40.7 45.1 L47.5 45.0 L54.2 44.7 L61.0 44.7 L67.8 44.8 L74.6 44.8 L81.4 44.8 L88.1 44.6 L94.9 44.7 L101.7 44.4 L108.5 44.2 L115.3 44.2 L122.0 44.2 L128.8 44.1 L135.6 44.5 L142.4 44.3 L149.2 43.9 L155.9 44.0 L162.7 44.1 L169.5 43.8 L176.3 43.9 L183.1 43.8 L189.8 44.0 L196.6 44.0 L203.4 43.8 L210.2 43.9 L216.9 43.7 L223.7 43.4 L230.5 43.6 L237.3 43.8 L244.1 43.7 L250.8 43.6 L257.6 43.2 L264.4 43.4 L271.2 43.4 L278.0 43.4 L284.7 43.0 L291.5 43.2 L298.3 43.2 L305.1 43.3 L311.9 43.2 L318.6 43.1 L325.4 42.8 L332.2 43.0 L339.0 43.0 L345.8 42.8 L352.5 42.8 L359.3 42.4 L366.1 42.8 L372.9 42.5 L379.7 42.4 L386.4 42.5 L393.2 42.2 L400.0 42.4 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 45.3 L6.8 45.0 L13.6 45.2 L20.3 45.0 L27.1 44.8 L33.9 45.2 L40.7 45.1 L47.5 45.0 L54.2 44.7 L61.0 44.7 L67.8 44.8 L74.6 44.8 L81.4 44.8 L88.1 44.6 L94.9 44.7 L101.7 44.4 L108.5 44.2 L115.3 44.2 L122.0 44.2 L128.8 44.1 L135.6 44.5 L142.4 44.3 L149.2 43.9 L155.9 44.0 L162.7 44.1 L169.5 43.8 L176.3 43.9 L183.1 43.8 L189.8 44.0 L196.6 44.0 L203.4 43.8 L210.2 43.9 L216.9 43.7 L223.7 43.4 L230.5 43.6 L237.3 43.8 L244.1 43.7 L250.8 43.6 L257.6 43.2 L264.4 43.4 L271.2 43.4 L278.0 43.4 L284.7 43.0 L291.5 43.2 L298.3 43.2 L305.1 43.3 L311.9 43.2 L318.6 43.1 L325.4 42.8 L332.2 43.0 L339.0 43.0 L345.8 42.8 L352.5 42.8 L359.3 42.4 L366.1 42.8 L372.9 42.5 L379.7 42.4 L386.4 42.5 L393.2 42.2 L400.0 42.4" fill="none" stroke="#9A9DA3" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg></div>
-   <div class="lc"><div class="lab">GPU · Quick Sync</div><div class="big">41<small>%</small></div><div class="note">1 transcode since 16:38</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 65.0 L6.8 65.0 L13.6 65.0 L20.3 65.0 L27.1 65.0 L33.9 65.0 L40.7 65.0 L47.5 65.0 L54.2 65.0 L61.0 65.0 L67.8 65.0 L74.6 65.0 L81.4 65.0 L88.1 65.0 L94.9 65.0 L101.7 65.0 L108.5 65.0 L115.3 65.0 L122.0 65.0 L128.8 65.0 L135.6 65.0 L142.4 65.0 L149.2 65.0 L155.9 65.0 L162.7 65.0 L169.5 65.0 L176.3 65.0 L183.1 65.0 L189.8 65.0 L196.6 65.0 L203.4 65.0 L210.2 65.0 L216.9 65.0 L223.7 65.0 L230.5 44.3 L237.3 43.3 L244.1 45.6 L250.8 43.3 L257.6 44.3 L264.4 40.5 L271.2 40.8 L278.0 42.8 L284.7 45.6 L291.5 44.3 L298.3 44.3 L305.1 44.6 L311.9 44.4 L318.6 40.6 L325.4 44.9 L332.2 45.5 L339.0 40.2 L345.8 42.4 L352.5 39.9 L359.3 43.4 L366.1 40.4 L372.9 41.9 L379.7 41.1 L386.4 41.3 L393.2 42.8 L400.0 45.2 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 65.0 L6.8 65.0 L13.6 65.0 L20.3 65.0 L27.1 65.0 L33.9 65.0 L40.7 65.0 L47.5 65.0 L54.2 65.0 L61.0 65.0 L67.8 65.0 L74.6 65.0 L81.4 65.0 L88.1 65.0 L94.9 65.0 L101.7 65.0 L108.5 65.0 L115.3 65.0 L122.0 65.0 L128.8 65.0 L135.6 65.0 L142.4 65.0 L149.2 65.0 L155.9 65.0 L162.7 65.0 L169.5 65.0 L176.3 65.0 L183.1 65.0 L189.8 65.0 L196.6 65.0 L203.4 65.0 L210.2 65.0 L216.9 65.0 L223.7 65.0 L230.5 44.3 L237.3 43.3 L244.1 45.6 L250.8 43.3 L257.6 44.3 L264.4 40.5 L271.2 40.8 L278.0 42.8 L284.7 45.6 L291.5 44.3 L298.3 44.3 L305.1 44.6 L311.9 44.4 L318.6 40.6 L325.4 44.9 L332.2 45.5 L339.0 40.2 L345.8 42.4 L352.5 39.9 L359.3 43.4 L366.1 40.4 L372.9 41.9 L379.7 41.1 L386.4 41.3 L393.2 42.8 L400.0 45.2" fill="none" stroke="#9A9DA3" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg></div>
+   <div class="lc"><div class="lab">Memory</div><div class="big">6.1<small>of 16 GB</small></div><div class="note">Flux uses 310 MB</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 45.3 L6.8 45.0 L13.6 45.2 L20.3 45.0 L27.1 44.8 L33.9 45.2 L40.7 45.1 L47.5 45.0 L54.2 44.7 L61.0 44.7 L67.8 44.8 L74.6 44.8 L81.4 44.8 L88.1 44.6 L94.9 44.7 L101.7 44.4 L108.5 44.2 L115.3 44.2 L122.0 44.2 L128.8 44.1 L135.6 44.5 L142.4 44.3 L149.2 43.9 L155.9 44.0 L162.7 44.1 L169.5 43.8 L176.3 43.9 L183.1 43.8 L189.8 44.0 L196.6 44.0 L203.4 43.8 L210.2 43.9 L216.9 43.7 L223.7 43.4 L230.5 43.6 L237.3 43.8 L244.1 43.7 L250.8 43.6 L257.6 43.2 L264.4 43.4 L271.2 43.4 L278.0 43.4 L284.7 43.0 L291.5 43.2 L298.3 43.2 L305.1 43.3 L311.9 43.2 L318.6 43.1 L325.4 42.8 L332.2 43.0 L339.0 43.0 L345.8 42.8 L352.5 42.8 L359.3 42.4 L366.1 42.8 L372.9 42.5 L379.7 42.4 L386.4 42.5 L393.2 42.2 L400.0 42.4 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 45.3 L6.8 45.0 L13.6 45.2 L20.3 45.0 L27.1 44.8 L33.9 45.2 L40.7 45.1 L47.5 45.0 L54.2 44.7 L61.0 44.7 L67.8 44.8 L74.6 44.8 L81.4 44.8 L88.1 44.6 L94.9 44.7 L101.7 44.4 L108.5 44.2 L115.3 44.2 L122.0 44.2 L128.8 44.1 L135.6 44.5 L142.4 44.3 L149.2 43.9 L155.9 44.0 L162.7 44.1 L169.5 43.8 L176.3 43.9 L183.1 43.8 L189.8 44.0 L196.6 44.0 L203.4 43.8 L210.2 43.9 L216.9 43.7 L223.7 43.4 L230.5 43.6 L237.3 43.8 L244.1 43.7 L250.8 43.6 L257.6 43.2 L264.4 43.4 L271.2 43.4 L278.0 43.4 L284.7 43.0 L291.5 43.2 L298.3 43.2 L305.1 43.3 L311.9 43.2 L318.6 43.1 L325.4 42.8 L332.2 43.0 L339.0 43.0 L345.8 42.8 L352.5 42.8 L359.3 42.4 L366.1 42.8 L372.9 42.5 L379.7 42.4 L386.4 42.5 L393.2 42.2 L400.0 42.4" fill="none" stroke="#9A9DA3" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg></div>
+   <div class="lc"><div class="lab">GPU · Quick Sync</div><div class="big">0<small>%</small></div><div class="note">Idle, ready to transcode</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 65.0 L6.8 65.0 L13.6 65.0 L20.3 65.0 L27.1 65.0 L33.9 65.0 L40.7 65.0 L47.5 65.0 L54.2 65.0 L61.0 65.0 L67.8 65.0 L74.6 65.0 L81.4 65.0 L88.1 65.0 L94.9 65.0 L101.7 65.0 L108.5 65.0 L115.3 65.0 L122.0 65.0 L128.8 65.0 L135.6 65.0 L142.4 65.0 L149.2 65.0 L155.9 65.0 L162.7 65.0 L169.5 65.0 L176.3 65.0 L183.1 65.0 L189.8 65.0 L196.6 65.0 L203.4 65.0 L210.2 65.0 L216.9 65.0 L223.7 65.0 L230.5 44.3 L237.3 43.3 L244.1 45.6 L250.8 43.3 L257.6 44.3 L264.4 40.5 L271.2 40.8 L278.0 42.8 L284.7 45.6 L291.5 44.3 L298.3 44.3 L305.1 44.6 L311.9 44.4 L318.6 40.6 L325.4 44.9 L332.2 45.5 L339.0 40.2 L345.8 42.4 L352.5 39.9 L359.3 43.4 L366.1 40.4 L372.9 41.9 L379.7 41.1 L386.4 41.3 L393.2 42.8 L400.0 45.2 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 65.0 L6.8 65.0 L13.6 65.0 L20.3 65.0 L27.1 65.0 L33.9 65.0 L40.7 65.0 L47.5 65.0 L54.2 65.0 L61.0 65.0 L67.8 65.0 L74.6 65.0 L81.4 65.0 L88.1 65.0 L94.9 65.0 L101.7 65.0 L108.5 65.0 L115.3 65.0 L122.0 65.0 L128.8 65.0 L135.6 65.0 L142.4 65.0 L149.2 65.0 L155.9 65.0 L162.7 65.0 L169.5 65.0 L176.3 65.0 L183.1 65.0 L189.8 65.0 L196.6 65.0 L203.4 65.0 L210.2 65.0 L216.9 65.0 L223.7 65.0 L230.5 44.3 L237.3 43.3 L244.1 45.6 L250.8 43.3 L257.6 44.3 L264.4 40.5 L271.2 40.8 L278.0 42.8 L284.7 45.6 L291.5 44.3 L298.3 44.3 L305.1 44.6 L311.9 44.4 L318.6 40.6 L325.4 44.9 L332.2 45.5 L339.0 40.2 L345.8 42.4 L352.5 39.9 L359.3 43.4 L366.1 40.4 L372.9 41.9 L379.7 41.1 L386.4 41.3 L393.2 42.8 L400.0 45.2" fill="none" stroke="#9A9DA3" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg></div>
    <div class="lc"><div class="lab">Network</div>
-    <div class="netv"><div class="big"><span class="ar">↓</span>48<small>Mb/s</small></div><div class="big" style="color:var(--lf9A9DA3,#9A9DA3)"><span class="ar">↑</span>12<small>Mb/s</small></div></div>
-    <div class="note">Downloads 21 MB/s · 2 streams out</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 44.1 L6.8 40.1 L13.6 35.8 L20.3 31.2 L27.1 32.9 L33.9 31.3 L40.7 28.0 L47.5 26.5 L54.2 23.1 L61.0 22.8 L67.8 21.1 L74.6 19.1 L81.4 21.6 L88.1 17.0 L94.9 12.1 L101.7 16.7 L108.5 11.6 L115.3 11.0 L122.0 11.0 L128.8 15.9 L135.6 11.6 L142.4 15.6 L149.2 11.0 L155.9 11.0 L162.7 15.7 L169.5 19.3 L176.3 17.9 L183.1 17.1 L189.8 14.5 L196.6 11.0 L203.4 14.0 L210.2 19.4 L216.9 14.8 L223.7 20.1 L230.5 16.0 L237.3 20.2 L244.1 16.8 L250.8 13.8 L257.6 11.0 L264.4 11.0 L271.2 11.0 L278.0 14.2 L284.7 12.4 L291.5 14.2 L298.3 11.0 L305.1 11.0 L311.9 11.3 L318.6 11.0 L325.4 16.1 L332.2 21.2 L339.0 20.1 L345.8 20.3 L352.5 16.3 L359.3 15.2 L366.1 19.1 L372.9 20.5 L379.7 17.7 L386.4 17.4 L393.2 22.7 L400.0 19.0 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 44.1 L6.8 40.1 L13.6 35.8 L20.3 31.2 L27.1 32.9 L33.9 31.3 L40.7 28.0 L47.5 26.5 L54.2 23.1 L61.0 22.8 L67.8 21.1 L74.6 19.1 L81.4 21.6 L88.1 17.0 L94.9 12.1 L101.7 16.7 L108.5 11.6 L115.3 11.0 L122.0 11.0 L128.8 15.9 L135.6 11.6 L142.4 15.6 L149.2 11.0 L155.9 11.0 L162.7 15.7 L169.5 19.3 L176.3 17.9 L183.1 17.1 L189.8 14.5 L196.6 11.0 L203.4 14.0 L210.2 19.4 L216.9 14.8 L223.7 20.1 L230.5 16.0 L237.3 20.2 L244.1 16.8 L250.8 13.8 L257.6 11.0 L264.4 11.0 L271.2 11.0 L278.0 14.2 L284.7 12.4 L291.5 14.2 L298.3 11.0 L305.1 11.0 L311.9 11.3 L318.6 11.0 L325.4 16.1 L332.2 21.2 L339.0 20.1 L345.8 20.3 L352.5 16.3 L359.3 15.2 L366.1 19.1 L372.9 20.5 L379.7 17.7 L386.4 17.4 L393.2 22.7 L400.0 19.0" fill="none" stroke="#C9CBD0" stroke-width="1.6" vector-effect="non-scaling-stroke"></path><path d="M0.0 59.2 L6.8 61.2 L13.6 61.0 L20.3 61.6 L27.1 60.2 L33.9 61.1 L40.7 62.4 L47.5 62.5 L54.2 60.2 L61.0 62.2 L67.8 64.0 L74.6 63.4 L81.4 61.6 L88.1 61.5 L94.9 61.8 L101.7 60.1 L108.5 58.8 L115.3 60.9 L122.0 59.0 L128.8 60.5 L135.6 61.4 L142.4 59.8 L149.2 60.2 L155.9 58.8 L162.7 60.4 L169.5 58.6 L176.3 60.1 L183.1 61.8 L189.8 61.8 L196.6 62.6 L203.4 62.4 L210.2 60.5 L216.9 59.5 L223.7 61.8 L230.5 62.7 L237.3 62.5 L244.1 62.6 L250.8 61.5 L257.6 61.6 L264.4 63.7 L271.2 64.9 L278.0 63.2 L284.7 63.9 L291.5 62.6 L298.3 60.3 L305.1 59.7 L311.9 58.8 L318.6 58.3 L325.4 59.2 L332.2 57.2 L339.0 57.4 L345.8 55.4 L352.5 56.3 L359.3 54.6 L366.1 53.2 L372.9 52.7 L379.7 52.9 L386.4 54.7 L393.2 53.4 L400.0 54.0" fill="none" stroke="#5C6066" stroke-width="1.6" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></path></svg></div>
+    <div class="netv"><div class="big"><span class="ar">↓</span>0.2<small>Mb/s</small></div><div class="big" style="color:var(--lf9A9DA3,#9A9DA3)"><span class="ar">↑</span>0.1<small>Mb/s</small></div></div>
+    <div class="note">Nothing downloading or streaming</div><svg class="spark" viewBox="0 0 400 72" preserveAspectRatio="none"><path d="M0.0 44.1 L6.8 40.1 L13.6 35.8 L20.3 31.2 L27.1 32.9 L33.9 31.3 L40.7 28.0 L47.5 26.5 L54.2 23.1 L61.0 22.8 L67.8 21.1 L74.6 19.1 L81.4 21.6 L88.1 17.0 L94.9 12.1 L101.7 16.7 L108.5 11.6 L115.3 11.0 L122.0 11.0 L128.8 15.9 L135.6 11.6 L142.4 15.6 L149.2 11.0 L155.9 11.0 L162.7 15.7 L169.5 19.3 L176.3 17.9 L183.1 17.1 L189.8 14.5 L196.6 11.0 L203.4 14.0 L210.2 19.4 L216.9 14.8 L223.7 20.1 L230.5 16.0 L237.3 20.2 L244.1 16.8 L250.8 13.8 L257.6 11.0 L264.4 11.0 L271.2 11.0 L278.0 14.2 L284.7 12.4 L291.5 14.2 L298.3 11.0 L305.1 11.0 L311.9 11.3 L318.6 11.0 L325.4 16.1 L332.2 21.2 L339.0 20.1 L345.8 20.3 L352.5 16.3 L359.3 15.2 L366.1 19.1 L372.9 20.5 L379.7 17.7 L386.4 17.4 L393.2 22.7 L400.0 19.0 L400 72 L0 72 Z" fill="rgba(154,157,163,.10)"></path><path d="M0.0 44.1 L6.8 40.1 L13.6 35.8 L20.3 31.2 L27.1 32.9 L33.9 31.3 L40.7 28.0 L47.5 26.5 L54.2 23.1 L61.0 22.8 L67.8 21.1 L74.6 19.1 L81.4 21.6 L88.1 17.0 L94.9 12.1 L101.7 16.7 L108.5 11.6 L115.3 11.0 L122.0 11.0 L128.8 15.9 L135.6 11.6 L142.4 15.6 L149.2 11.0 L155.9 11.0 L162.7 15.7 L169.5 19.3 L176.3 17.9 L183.1 17.1 L189.8 14.5 L196.6 11.0 L203.4 14.0 L210.2 19.4 L216.9 14.8 L223.7 20.1 L230.5 16.0 L237.3 20.2 L244.1 16.8 L250.8 13.8 L257.6 11.0 L264.4 11.0 L271.2 11.0 L278.0 14.2 L284.7 12.4 L291.5 14.2 L298.3 11.0 L305.1 11.0 L311.9 11.3 L318.6 11.0 L325.4 16.1 L332.2 21.2 L339.0 20.1 L345.8 20.3 L352.5 16.3 L359.3 15.2 L366.1 19.1 L372.9 20.5 L379.7 17.7 L386.4 17.4 L393.2 22.7 L400.0 19.0" fill="none" stroke="#C9CBD0" stroke-width="1.6" vector-effect="non-scaling-stroke"></path><path d="M0.0 59.2 L6.8 61.2 L13.6 61.0 L20.3 61.6 L27.1 60.2 L33.9 61.1 L40.7 62.4 L47.5 62.5 L54.2 60.2 L61.0 62.2 L67.8 64.0 L74.6 63.4 L81.4 61.6 L88.1 61.5 L94.9 61.8 L101.7 60.1 L108.5 58.8 L115.3 60.9 L122.0 59.0 L128.8 60.5 L135.6 61.4 L142.4 59.8 L149.2 60.2 L155.9 58.8 L162.7 60.4 L169.5 58.6 L176.3 60.1 L183.1 61.8 L189.8 61.8 L196.6 62.6 L203.4 62.4 L210.2 60.5 L216.9 59.5 L223.7 61.8 L230.5 62.7 L237.3 62.5 L244.1 62.6 L250.8 61.5 L257.6 61.6 L264.4 63.7 L271.2 64.9 L278.0 63.2 L284.7 63.9 L291.5 62.6 L298.3 60.3 L305.1 59.7 L311.9 58.8 L318.6 58.3 L325.4 59.2 L332.2 57.2 L339.0 57.4 L345.8 55.4 L352.5 56.3 L359.3 54.6 L366.1 53.2 L372.9 52.7 L379.7 52.9 L386.4 54.7 L393.2 53.4 L400.0 54.0" fill="none" stroke="#5C6066" stroke-width="1.6" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></path></svg></div>
   </div>
  </div>
 
  <div class="blk two">
   <div>
    <div class="sh"><div class="dot"></div><h2>Watching now</h2></div>
-   <div class="sub">2 streams on this server</div>
-   <div class="strm">
-    <div class="sr"><div class="sth" style="background:linear-gradient(135deg,#2c3e4a,#0f171d 60%,#c07c3e)"><div class="pb"><i style="width:62%"></i></div></div>
-     <div class="sm"><div class="who"><span class="pav" style="background:var(--lb3A2F22,#3a2f22)">F</span>Filipe · Living room TV</div><div class="st1">Cold Harbour</div><div class="st2">1:04:12 of 1:43:50 · Chapter 9, The Tide Turns</div></div>
-     <div class="mode"><span class="tg">Direct play</span><br><span class="why2">4K HDR10 · Atmos · nothing converted</span></div>
-     <div class="bw"><b>38</b>Mb/s</div></div>
-    <div class="sr"><div class="sth" style="background:linear-gradient(160deg,#3d2b4a,#12101a 55%,#4a6b6e)"><div class="pb"><i style="width:24%"></i></div></div>
-     <div class="sm"><div class="who"><span class="pav" style="background:var(--lb2B3A3F,#2b3a3f)">M</span>Marta · Bedroom laptop</div><div class="st1">The Long Tide · S2 · E4 Slack Tide</div><div class="st2">11:30 of 47:02</div></div>
-     <div class="mode"><span class="tg w">Transcoding</span><br><span class="why2">4K HEVC → 1080p H.264. This browser can't play HEVC.</span></div>
-     <div class="bw"><b>8</b>Mb/s</div></div>
-   </div>
+   <div class="sub">Streams on this server</div>
+   <div class="nobody"><b>Nobody's watching</b>Streams show here with direct play or transcode, and why.</div>
   </div>
   <div>
    <div class="sh"><div class="dot"></div><h2>Needs you</h2></div>
-   <div class="sub">3 things, most urgent first</div>
+   <div class="sub">{{d.needsCount}}</div>
    <div class="needs">
-    <div class="nr"><span class="sd warn"></span><div class="nt">Disk 2 is 91% full<span>New TV episodes land here, so it fills in about 6 weeks. Reclaim space below frees 214 GB.</span></div></div>
-    <div class="nr"><span class="sd warn"></span><div class="nt">4 files need review<span>Flux wasn't sure what they are, so it didn't rename them.</span></div><div class="btn pri"><button class="hx" onClick="{{h.b5}}" aria-label="Review"></button><sc-if value="{{u.b5o}}" hint-placeholder-val="{{ false }}"><div class="dmenu"><sc-if value="{{u.b5hd}}" hint-placeholder-val="{{ false }}"><div class="dmh">{{u.b5sub}}</div></sc-if><sc-for list="{{u.b5items}}" as="it" hint-placeholder-count="3"><div class="dmi {{it.cls}}"><sc-if value="{{it.href}}" hint-placeholder-val="{{ false }}"><a class="hx" href="{{it.href}}" aria-label="{{it.label}}"></a></sc-if><sc-if value="{{it.nh}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button></sc-if>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if>Review</div></div>
-    <div class="nr"><span class="sd ok"></span><div class="nt">Update 1.0.4 is ready<span>Faster library scans, fixes subtitle sync. Backs up first.</span></div><div class="btn"><button class="hx" onClick="{{h.b6}}" aria-label="See update"></button><sc-if value="{{u.b6o}}" hint-placeholder-val="{{ false }}"><div class="dmenu dupd"><div class="dmh">What changes in 1.0.4</div><ul class="ul"><li>Library scans are about twice as fast</li><li>Fixes subtitles drifting out of sync after seeking</li><li>Wishlist shows why a title is still waiting</li></ul><div class="upb"><i style="width:{{u.b6up}}"></i></div><div class="dmh">{{u.b6upl}}</div><button class="ob pri" onClick="{{h.b6I}}">{{u.b6btn}}</button></div></sc-if>See update</div></div>
+    <sc-if value="{{d.noFolders}}"><div class="nr"><span class="sd warn"></span><div class="nt">No media folders yet<span>Add one and the first scan starts straight away.</span></div><a class="fb pri" href="library.html">Add folder</a></div></sc-if>
+    
+<div class="nr"><span class="sd warn"></span><div class="nt">No download sources<span>Wishlist items wait until you add one.</span></div><a class="fb" href="wishlist.html">Add source</a></div>
+    <div class="nr"><span class="sd ok"></span><div class="nt">Nightly backups are on<span>Saved to /DATA/Backup/Flux, keeps the last 5.</span></div></div>
    </div>
   </div>
  </div>
 
  <div class="blk">
-  <div class="sh"><div class="dot"></div><h2>Storage</h2></div>
-  <div class="sub">8.6 of 12 TB used across 3 disks</div>
-  <div class="stor">
-   <div class="pan">
-    <div class="ph"><div class="t">Disks</div><div class="m">Each square is 1/32 of the disk</div></div>
-    <div class="disk"><div class="dn">Disk 1<span>4 TB · 38 °C</span></div><div class="hm"><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:#8A5A16"></i><i style="background:#8A5A16"></i><i style="background:#8A5A16"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i></div><div class="dr2">3.6 TB<span>90%</span></div></div>
-    <div class="disk"><div class="dn">Disk 2<span>4 TB · 41 °C</span></div><div class="hm"><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:#8A5A16"></i><i style="background:#8A5A16"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i></div><div class="dr2" style="color:var(--lfE5D36A,#E5D36A)">3.6 TB<span>91%</span></div></div>
-    <div class="disk"><div class="dn">Disk 3<span>4 TB · 35 °C</span></div><div class="hm"><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb6B5A3E,#6B5A3E)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb4A4F57,#4A4F57)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i><i style="background:var(--lb24272C,#24272C)"></i></div><div class="dr2">1.4 TB<span>34%</span></div></div>
-    <div class="leg"><span><i style="background:var(--lb6B5A3E,#6B5A3E)"></i>Films</span><span><i style="background:var(--lb4A4F57,#4A4F57)"></i>TV</span><span><i style="background:#8A5A16"></i>Downloads in progress</span><span><i style="background:var(--lb24272C,#24272C)"></i>Free</span></div>
-    <div class="rec">
-     <div class="rr"><div class="t">11 films everyone has watched and rated 2★ or less<span>Keeps your ratings and history</span></div><div class="gb">163 GB</div><div class="btn"><button class="hx" onClick="{{h.b7}}" aria-label="Review"></button><sc-if value="{{u.b7o}}" hint-placeholder-val="{{ false }}"><div class="dmenu"><sc-if value="{{u.b7hd}}" hint-placeholder-val="{{ false }}"><div class="dmh">{{u.b7sub}}</div></sc-if><sc-for list="{{u.b7items}}" as="it" hint-placeholder-count="3"><div class="dmi {{it.cls}}"><sc-if value="{{it.href}}" hint-placeholder-val="{{ false }}"><a class="hx" href="{{it.href}}" aria-label="{{it.label}}"></a></sc-if><sc-if value="{{it.nh}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button></sc-if>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if>Review</div></div>
-     <div class="rr"><div class="t">Duplicate copies of 6 films<span>Keeps the best version of each</span></div><div class="gb">42 GB</div><div class="btn"><button class="hx" onClick="{{h.b8}}" aria-label="Review"></button><sc-if value="{{u.b8o}}" hint-placeholder-val="{{ false }}"><div class="dmenu"><sc-if value="{{u.b8hd}}" hint-placeholder-val="{{ false }}"><div class="dmh">{{u.b8sub}}</div></sc-if><sc-for list="{{u.b8items}}" as="it" hint-placeholder-count="3"><div class="dmi {{it.cls}}"><sc-if value="{{it.href}}" hint-placeholder-val="{{ false }}"><a class="hx" href="{{it.href}}" aria-label="{{it.label}}"></a></sc-if><sc-if value="{{it.nh}}" hint-placeholder-val="{{ true }}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button></sc-if>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if>Review</div></div>
-     <div class="rr"><div class="t">Leftovers in the downloads folder<span>Already moved to your library</span></div><div class="gb">9 GB</div><div class="btn"><button class="hx" onClick="{{h.b9}}" aria-label="Clear"></button>{{u.b9}}</div></div>
-    </div>
-   </div>
-   <div class="pan">
-    <div class="ph"><div class="t">Forecast</div><div class="m">Based on the last 30 days</div></div>
-    <div class="fcl">Full around August<span>all disks, adding about 95 GB a week</span></div>
-    <div class="fc"><svg viewBox="0 0 640 150" style="width:100%;height:150px;overflow:visible">
-<line x1="0" x2="640" y1="20.0" y2="20.0" stroke="#F0605A" stroke-opacity=".5" stroke-dasharray="2 4"></line>
-<text x="0" y="12.0" fill="#9A9DA3" font-size="12" font-family="Inter">Full · 12 TB</text>
-<line x1="0" x2="640" y1="81.0" y2="81.0" stroke="#24272C"></line>
-<path d="M0.0 97.5 L9.3 97.4 L18.5 96.6 L27.8 96.9 L37.1 96.1 L46.3 96.0 L55.6 96.0 L64.9 95.3 L74.2 95.5 L83.4 94.8 L92.7 94.8 L102.0 94.5 L111.2 93.9 L120.5 93.2 L129.8 93.6 L139.0 93.2 L148.3 92.5 L157.6 91.9 L166.8 92.0 L176.1 91.9 L185.4 91.0 L194.6 91.6 L203.9 90.6 L213.2 90.8 L222.5 90.7 L231.7 90.4 L241.0 89.9 L250.3 89.1 L259.5 89.5 L268.8 89.1 L268.8 150 L0 150 Z" fill="rgba(154,157,163,.08)"></path>
-<path d="M0.0 97.5 L9.3 97.4 L18.5 96.6 L27.8 96.9 L37.1 96.1 L46.3 96.0 L55.6 96.0 L64.9 95.3 L74.2 95.5 L83.4 94.8 L92.7 94.8 L102.0 94.5 L111.2 93.9 L120.5 93.2 L129.8 93.6 L139.0 93.2 L148.3 92.5 L157.6 91.9 L166.8 92.0 L176.1 91.9 L185.4 91.0 L194.6 91.6 L203.9 90.6 L213.2 90.8 L222.5 90.7 L231.7 90.4 L241.0 89.9 L250.3 89.1 L259.5 89.5 L268.8 89.1" fill="none" stroke="#C9CBD0" stroke-width="1.8"></path>
-<path d="M268.8 89.1 L630.0 20.0" stroke="#F5A524" stroke-width="1.8" stroke-dasharray="5 5" fill="none"></path>
-<circle cx="268.8" cy="89.1" r="4" fill="#F2F2F2"></circle>
-<circle cx="630.0" cy="20.0" r="4" fill="#F5A524"></circle>
-<text x="0" y="168" fill="#5C6066" font-size="12" font-family="Inter">Nov 12</text>
-<text x="268.8" y="168" fill="#5C6066" font-size="12" font-family="Inter" text-anchor="middle">Today · 8.6 TB</text>
-<text x="630.0" y="168" fill="#F5A524" font-size="12" font-family="Inter" text-anchor="end">August</text>
-</svg></div>
-    <div style="height:56px"></div>
-    <div class="ph"><div class="t">Added in the last 30 days</div><div class="m">408 GB</div></div>
-    <div class="leg" style="margin-top:14px;flex-direction:column;gap:10px;font-size:14px">
-     <span style="justify-content:space-between;width:100%"><span><i style="background:var(--lb6B5A3E,#6B5A3E)"></i>14 films</span><b style="color:var(--lfF2F2F2,#F2F2F2);font-weight:600">236 GB</b></span>
-     <span style="justify-content:space-between;width:100%"><span><i style="background:var(--lb4A4F57,#4A4F57)"></i>3 seasons, 31 episodes</span><b style="color:var(--lfF2F2F2,#F2F2F2);font-weight:600">172 GB</b></span>
-    </div>
-   </div>
+   <div class="sh"><div class="dot"></div><h2>Storage</h2></div>
+   <div class="sub">3 disks, 3.4 TB free. Flux hasn't stored anything yet.</div>
+   <div class="fpan" style="margin-top:44px;padding:24px 28px"><div class="dk"><div><b>Disk 1</b><span>4 TB · 38 °C</span></div><div class="dkb"><i style="width:90%"></i></div><div class="dkv">3.6 TB<span>other files</span></div></div><div class="dk"><div><b>Disk 2</b><span>4 TB · 41 °C</span></div><div class="dkb"><i style="width:90%"></i></div><div class="dkv">3.6 TB<span>other files</span></div></div><div class="dk"><div><b>Disk 3</b><span>4 TB · 35 °C</span></div><div class="dkb"><i style="width:35%"></i></div><div class="dkv">1.4 TB<span>other files</span></div></div>
+    <div class="fnote" style="margin-top:14px">Films, TV and downloads get their own colours here once Flux starts adding them, with a forecast of when the disks fill up.</div></div>
   </div>
- </div>
 
  <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Services</h2></div>
    <div class="sub">Restarted on their own if they stop</div>
    <div class="svc" style="grid-template-columns:repeat(4,1fr)">
-    <div class="sv"><span class="sd ok"></span><div class="n">Flux server<span>1.0.3 · up 12 days</span></div><div class="rs {{u.b10c}}"><button class="hx" onClick="{{h.b10}}" aria-label="Restart Flux server"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Database<span>SQLite · 214 MB</span></div><div class="rs {{u.b11c}}"><button class="hx" onClick="{{h.b11}}" aria-label="Restart Database"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Torrent engine<span>3 active · 12 seeding</span></div><div class="rs {{u.b12c}}"><button class="hx" onClick="{{h.b12}}" aria-label="Restart Torrent engine"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd warn"></span><div class="n">Indexers<span>2 of 3 answering</span></div><div class="rs {{u.b13c}}"><button class="hx" onClick="{{h.b13}}" aria-label="Restart Indexers"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Transcoder<span>Quick Sync · 1 job</span></div><div class="rs {{u.b14c}}"><button class="hx" onClick="{{h.b14}}" aria-label="Restart Transcoder"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Subtitles<span>OpenSubtitles · 38 of 200 today</span></div><div class="rs {{u.b15c}}"><button class="hx" onClick="{{h.b15}}" aria-label="Restart Subtitles"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Metadata<span>TMDB, TVmaze</span></div><div class="rs {{u.b16c}}"><button class="hx" onClick="{{h.b16}}" aria-label="Restart Metadata"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
-    <div class="sv"><span class="sd ok"></span><div class="n">Phone alerts<span>ntfy · 2 devices</span></div><div class="rs {{u.b17c}}"><button class="hx" onClick="{{h.b17}}" aria-label="Restart Phone alerts"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Flux server<span>1.0.3 · up 4 min</span></div><div class="rs {{u.b10c}}"><button class="hx" onClick="{{h.b10}}" aria-label="Restart Flux server"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Database<span>SQLite · 1 MB</span></div><div class="rs {{u.b11c}}"><button class="hx" onClick="{{h.b11}}" aria-label="Restart Database"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Torrent engine<span>Idle</span></div><div class="rs {{u.b12c}}"><button class="hx" onClick="{{h.b12}}" aria-label="Restart Torrent engine"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd warn"></span><div class="n">Indexers<span>None added yet</span></div><div class="rs {{u.b13c}}"><button class="hx" onClick="{{h.b13}}" aria-label="Restart Indexers"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Transcoder<span>Quick Sync · idle</span></div><div class="rs {{u.b14c}}"><button class="hx" onClick="{{h.b14}}" aria-label="Restart Transcoder"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Subtitles<span>OpenSubtitles · Add a key to turn on</span></div><div class="rs {{u.b15c}}"><button class="hx" onClick="{{h.b15}}" aria-label="Restart Subtitles"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Metadata<span>{{d.metaNote}}</span></div><div class="rs {{u.b16c}}"><button class="hx" onClick="{{h.b16}}" aria-label="Restart Metadata"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
+    <div class="sv"><span class="sd ok"></span><div class="n">Phone alerts<span>Off</span></div><div class="rs {{u.b17c}}"><button class="hx" onClick="{{h.b17}}" aria-label="Restart Phone alerts"></button><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"></path><path d="M20 4v4.5h-4.5"></path></svg></div></div>
    </div>
 </div>
- <div class="blk">
-  <div class="ph"><div><div class="sh"><div class="dot"></div><h2>Latest logs</h2></div><div class="sub">Everything Flux did in the last few minutes</div></div><div class="lnk"><button class="hx" onClick="{{h.m18}}" aria-label="Open logs"></button>Open logs<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M9 6l6 6-6 6"></path></svg></div></div>
-  <div class="log mono" style="margin-top:20px">
-    <div><span class="tm">16:43:51</span>  scan     The Long Tide S1E03 matched (tvmaze 48213)</div>
-    <div><span class="tm">16:43:47</span>  stream   Marta → transcode 1080p h264 (client: no hevc)</div>
-    <div><span class="tm">16:42:10</span>  <span class="w">indexer  NordicTrackers timed out after 10s, retry in 5 min</span></div>
-    <div><span class="tm">16:41:02</span>  rename   Cold.Harbour.2025.2160p → Cold Harbour (2025)</div>
-    <div><span class="tm">16:38:22</span>  <span class="e">stream   Filipe → direct play 4K HDR10</span></div>
-    <div><span class="tm">16:37:05</span>  backup   checked last night's backup, opens fine (38 MB)</div>
-    <div><span class="tm">16:35:40</span>  subs     Cold Harbour (2025) en, pt synced (offset +0.42s)</div>
-    <div><span class="tm">16:33:12</span>  download Dune: Part Three 2160p started, 4 sources</div>
-   </div>
- </div>
+ <div class="blk"><div class="sh"><div class="dot"></div><h2>Latest logs</h2></div><div class="sub">Everything Flux did since it was installed</div><div class="fpan" style="margin-top:44px;padding:20px 24px"><div style="display:grid;grid-template-columns:90px 70px 1fr;font:400 14px/1.7 ui-monospace,Menlo,monospace"><span style="color:#5C6066">16:40:02</span><span style="color:#F5A524">setup</span><span>Admin account created (2FA on)</span></div><div style="display:grid;grid-template-columns:90px 70px 1fr;font:400 14px/1.7 ui-monospace,Menlo,monospace"><span style="color:#5C6066">16:40:05</span><span style="color:#F5A524">db</span><span>SQLite database created · 0 titles</span></div><div style="display:grid;grid-template-columns:90px 70px 1fr;font:400 14px/1.7 ui-monospace,Menlo,monospace"><span style="color:#5C6066">16:40:06</span><span style="color:#F5A524">scan</span><span>Looked for media under /DATA · 2 folders look like films or TV</span></div><div style="display:grid;grid-template-columns:90px 70px 1fr;font:400 14px/1.7 ui-monospace,Menlo,monospace"><span style="color:#5C6066">16:40:09</span><span style="color:#F5A524">backup</span><span>Nightly backup scheduled for 03:00</span></div><div style="display:grid;grid-template-columns:90px 70px 1fr;font:400 14px/1.7 ui-monospace,Menlo,monospace"><span style="color:#5C6066">16:40:11</span><span style="color:#F5A524">server</span><span>Flux server 1.0.3 is up on port 8420</span></div></div></div>
 </div>
 
 
@@ -647,7 +693,7 @@ class Component extends DCLogic {
   isLight() { const v = this.V(); if (v.light !== undefined) return v.light; try { return localStorage.getItem('flux-theme') === 'light'; } catch (e) { return false; } }
   uiVals() {
     if (!this._thm) { this._thm = true; try { document.documentElement.classList.toggle('flight', this.isLight()); } catch (e) {} }
-    const CFG = {"p1": {"k": "pal"}, "m2": {"k": "theme"}, "d3": {"k": "dd"}, "b4": {"k": "busy", "label": "Back up now", "busy": "Backing up…", "done": "Backed up", "start": "Backing up to /DATA/Backup/Flux…", "end": "Backup done · 5 kept, oldest removed", "ms": 2200}, "b5": {"k": "menu", "title": "4 files need review", "sub": "Flux could not match these with confidence.", "items": [{"l": "Harbour.Lights.2019.mkv", "n": "match", "t": "Matched to Harbour Lights (2019)"}, {"l": "tide_s02_extra.mkv", "n": "match", "t": "Matched as The Long Tide · Specials"}, {"l": "VID_0412.mp4", "n": "ignore", "t": "VID_0412.mp4 ignored"}, {"l": "sample.mkv", "n": "delete", "t": "sample.mkv deleted"}]}, "b6": {"k": "upd"}, "b7": {"k": "menu", "title": "Free 163 GB", "sub": "11 films every profile watched and rated 2★ or less.", "items": [{"l": "Delete all 11", "n": "163 GB", "t": "Deleted 11 films · 163 GB freed (undo for 7 days)"}, {"l": "Keep them", "t": "Kept. Flux will not suggest these again."}]}, "b8": {"k": "menu", "title": "Duplicate copies of 6 films", "sub": "Keeps the best copy of each, by your quality preset.", "items": [{"l": "Keep the best, delete the rest", "n": "42 GB", "t": "Removed 6 duplicates · 42 GB freed"}, {"l": "Review one by one", "t": "One-by-one review comes in the next mockup round"}]}, "b9": {"k": "busy", "label": "Clear", "busy": "Clearing…", "done": "Cleared", "end": "Cleared 9 GB of leftovers", "ms": 1400}, "b10": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Flux server…", "end": "Flux server restarted and healthy", "ms": 1500}, "b11": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Database…", "end": "Database restarted and healthy", "ms": 1500}, "b12": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Torrent engine…", "end": "Torrent engine restarted and healthy", "ms": 1500}, "b13": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Indexers…", "end": "Indexers restarted and healthy", "ms": 1500}, "b14": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Transcoder…", "end": "Transcoder restarted and healthy", "ms": 1500}, "b15": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Subtitles…", "end": "Subtitles restarted and healthy", "ms": 1500}, "b16": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Metadata…", "end": "Metadata restarted and healthy", "ms": 1500}, "b17": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Phone alerts…", "end": "Phone alerts restarted and healthy", "ms": 1500}, "m18": {"k": "toast", "msg": "The full log view is the Logs tab. It comes in the next mockup round."}}, PAGE = {"pal": [{"kind": "Page", "name": "Home", "href": "index.html", "note": "Ctrl 1"}, {"kind": "Page", "name": "Library", "href": "library.html", "note": "Ctrl 2"}, {"kind": "Page", "name": "Explore", "href": "explore.html", "note": "Ctrl 3"}, {"kind": "Page", "name": "Wishlist", "href": "wishlist.html", "note": "Ctrl 4"}, {"kind": "Page", "name": "Server", "href": "server.html", "note": "Ctrl 5"}, {"kind": "Film", "name": "Cold Harbour", "href": "film.html", "note": "2026 · in library"}, {"kind": "Show", "name": "The Long Tide", "href": "series.html", "note": "S2 · E4 next"}, {"kind": "Film", "name": "Dust Meridian", "href": "film.html", "note": "2025 · in library"}, {"kind": "Film", "name": "Night Ferry", "href": "film.html", "note": "65% left"}, {"kind": "Film", "name": "Glasshouse", "href": "film.html", "note": "2024"}, {"kind": "Person", "name": "Nadia Ferro", "href": "film.html", "note": "4 titles on this server"}, {"kind": "Action", "name": "Resume Cold Harbour", "href": "player.html", "note": "52:31"}, {"kind": "Action", "name": "Switch profile", "href": "profiles.html", "note": ""}, {"kind": "Action", "name": "Run first-time setup", "href": "setup.html", "note": ""}], "rels": [["2160p WEB-DL HDR10 · Atmos", "via Torznab · public", "14.2 GB", "312 seeds", "94"], ["1080p BluRay x265 · DTS-HD", "via Torznab · public", "6.8 GB", "1,204 seeds", "81"], ["2160p REMUX · Dolby Vision", "via add-on · Stremio-style", "58.1 GB", "41 seeds", "77"], ["720p WEBRip", "via Torznab · public", "1.9 GB", "88 seeds", "42"]]}, v = this.V(), s = this.state || {}, m = s.m;
+    const CFG = {"p1": {"k": "pal"}, "m2": {"k": "theme"}, "d3": {"k": "dd"}, "b4": {"k": "busy", "label": "Back up now", "busy": "Backing up…", "done": "Backed up", "start": "Backing up to /DATA/Backup/Flux…", "end": "Backup done · 5 kept, oldest removed", "ms": 2200}, "b5": {"k": "menu", "title": "4 files need review", "sub": "Flux could not match these with confidence.", "items": [{"l": "Harbour.Lights.2019.mkv", "n": "match", "t": "Matched to Harbour Lights (2019)"}, {"l": "tide_s02_extra.mkv", "n": "match", "t": "Matched as The Long Tide · Specials"}, {"l": "VID_0412.mp4", "n": "ignore", "t": "VID_0412.mp4 ignored"}, {"l": "sample.mkv", "n": "delete", "t": "sample.mkv deleted"}]}, "b6": {"k": "upd"}, "b7": {"k": "menu", "title": "Free 163 GB", "sub": "11 films every profile watched and rated 2★ or less.", "items": [{"l": "Delete all 11", "n": "163 GB", "t": "Deleted 11 films · 163 GB freed (undo for 7 days)"}, {"l": "Keep them", "t": "Kept. Flux will not suggest these again."}]}, "b8": {"k": "menu", "title": "Duplicate copies of 6 films", "sub": "Keeps the best copy of each, by your quality preset.", "items": [{"l": "Keep the best, delete the rest", "n": "42 GB", "t": "Removed 6 duplicates · 42 GB freed"}, {"l": "Review one by one", "t": "One-by-one review comes in the next mockup round"}]}, "b9": {"k": "busy", "label": "Clear", "busy": "Clearing…", "done": "Cleared", "end": "Cleared 9 GB of leftovers", "ms": 1400}, "b10": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Flux server…", "end": "Flux server restarted and healthy", "ms": 1500}, "b11": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Database…", "end": "Database restarted and healthy", "ms": 1500}, "b12": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Torrent engine…", "end": "Torrent engine restarted and healthy", "ms": 1500}, "b13": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Indexers…", "end": "Indexers restarted and healthy", "ms": 1500}, "b14": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Transcoder…", "end": "Transcoder restarted and healthy", "ms": 1500}, "b15": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Subtitles…", "end": "Subtitles restarted and healthy", "ms": 1500}, "b16": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Metadata…", "end": "Metadata restarted and healthy", "ms": 1500}, "b17": {"k": "busy", "label": "", "busy": "", "done": "", "start": "Restarting Phone alerts…", "end": "Phone alerts restarted and healthy", "ms": 1500}, "m18": {"k": "toast", "msg": "The full log view is the Logs tab. It comes in the next mockup round."}}, PAGE = {"pal": [{"kind": "Page", "name": "Home", "href": "Main.dc.html", "note": "Ctrl 1"}, {"kind": "Page", "name": "Library", "href": "Library.dc.html", "note": "Ctrl 2"}, {"kind": "Page", "name": "Explore", "href": "Explore.dc.html", "note": "Ctrl 3"}, {"kind": "Page", "name": "Wishlist", "href": "Wishlist.dc.html", "note": "Ctrl 4"}, {"kind": "Page", "name": "Server", "href": "Server.dc.html", "note": "Ctrl 5"}, {"kind": "Action", "name": "Switch profile", "href": "Profiles.dc.html", "note": ""}, {"kind": "Action", "name": "Run first-time setup", "href": "Setup.dc.html", "note": ""}].concat(window.FluxPal || []), "rels": [["2160p WEB-DL HDR10 · Atmos", "via Torznab · public", "14.2 GB", "312 seeds", "94"], ["1080p BluRay x265 · DTS-HD", "via Torznab · public", "6.8 GB", "1,204 seeds", "81"], ["2160p REMUX · Dolby Vision", "via add-on · Stremio-style", "58.1 GB", "41 seeds", "77"], ["720p WEBRip", "via Torznab · public", "1.9 GB", "88 seeds", "42"]]}, v = this.V(), s = this.state || {}, m = s.m;
     const u = {}, h = {};
     const ribKey = (t) => 'rib:' + t, rateKey = (t) => 'rate:' + t;
     const ribState = (c) => v[ribKey(c.t)] !== undefined ? v[ribKey(c.t)] : (c.init || '');
@@ -828,7 +874,25 @@ class Component extends DCLogic {
     }
     return { u: u, h: h, mo: mo };
   }
-  renderVals() { return Object.assign(this.baseVals(), this.uiVals()); }
+
+  fxVals() {
+    const st = (this.state || {}).fx || {};
+    const set = (k) => () => this.setState({ fx: Object.assign({}, st, { [k]: true }) });
+    const fx = {};
+    const L = {
+      d1: ['Add as Films', 'Scanning · 12 of 214 matched'],
+      d2: ['Add as TV', 'Scanning · 3 of 61 shows matched'],
+      d3: ['Use for downloads', 'Download folder set'],
+      lf: ['Add folder', 'Scanning /DATA/Media/ · 0 of 2,104 files'],
+      src: ['Add source', 'Testing… 1 indexer answered'],
+      m1: ['Jellyfin', 'Jellyfin · connecting'], m2: ['Plex', 'Plex · connecting'], m3: ['Radarr', 'Radarr · connecting'],
+      m4: ['Sonarr', 'Sonarr · connecting'], m5: ['qBittorrent', 'qBittorrent · connecting'],
+    };
+    for (const k in L) { fx[k + 'C'] = st[k] ? 'done' : ''; fx[k + 'L'] = st[k] ? L[k][1] : L[k][0]; fx[k] = set(k); }
+    fx.anyDone = Object.keys(st).length > 0;
+    return { fx: fx };
+  }
+  renderVals() { return Object.assign(this.baseVals(), this.uiVals(), this.fxVals()); }
 }
 </script>
 </body>

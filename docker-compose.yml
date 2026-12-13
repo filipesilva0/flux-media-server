@@ -1,7 +1,7 @@
 # Flux Media Server - Docker Compose
 #
-# STATUS: early preview. The server runs and serves the web UI, but the pages
-# still show sample titles. Libraries and playback come next.
+# STATUS: early preview. Flux scans your media folders and shows them in the
+# Library. Playback comes next.
 
 name: flux
 

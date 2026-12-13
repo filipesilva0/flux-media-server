@@ -182,6 +182,8 @@
     function render() {
       queued = false;
       var vals = inst.renderVals ? inst.renderVals() : {};
+      // Live data from the server (see flux-data.js) is exposed to templates as {{d.*}}.
+      if (window.FluxPage) vals.d = window.FluxPage.vals();
       var frag = build(tpl.content, vals, document.createDocumentFragment());
       morph(root, frag);
       fit();
@@ -192,6 +194,7 @@
       queued = true;
       requestAnimationFrame(render);
     };
+    if (window.FluxPage) window.FluxPage.mount(inst.__schedule);
     render();
     mounted = true;
     if (inst.componentDidMount) inst.componentDidMount();
