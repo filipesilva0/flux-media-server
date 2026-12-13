@@ -27,6 +27,8 @@ pub struct Status {
     pub matched: usize,
     pub last_scan: Option<i64>,
     pub last_report: Option<scan::ScanReport>,
+    /// The last scan of each library, by library id.
+    pub reports: std::collections::BTreeMap<i64, scan::ScanReport>,
     pub problem: Option<String>,
 }
 
@@ -87,7 +89,9 @@ impl Worker {
     async fn scan_all(&self) {
         let libs = self.db.libraries();
         let mut total = scan::ScanReport::default();
+        let mut reports = std::collections::BTreeMap::new();
         for lib in libs {
+            let lib_id = lib.id;
             self.set(|s| {
                 s.phase = "scanning";
                 s.folder = Some(lib.path.clone());
@@ -102,15 +106,24 @@ impl Worker {
             })
             .await
             .unwrap_or_default();
-            tracing::info!("scanned {}: {} files, {} new, {} gone", path, rep.files, rep.new, rep.removed);
+            tracing::info!(
+                "scanned {}: {} folders, {} videos ({} new, {} gone), {} other files, {} unreadable, {} broken links",
+                path, rep.folders, rep.files, rep.new, rep.removed, rep.other_files, rep.unreadable_count, rep.broken_link_count
+            );
             total.files += rep.files;
             total.new += rep.new;
             total.removed += rep.removed;
             total.skipped += rep.skipped;
+            total.folders += rep.folders;
+            total.other_files += rep.other_files;
+            total.unreadable_count += rep.unreadable_count;
+            total.broken_link_count += rep.broken_link_count;
+            reports.insert(lib_id, rep);
         }
         self.set(|s| {
             s.last_scan = Some(db::now());
             s.last_report = Some(total);
+            s.reports = reports;
         });
     }
 
