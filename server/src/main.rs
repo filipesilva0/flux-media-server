@@ -8,6 +8,7 @@ mod db;
 mod meta;
 mod parse;
 mod scan;
+mod sources;
 mod worker;
 
 use std::{env, net::SocketAddr, path::PathBuf};
@@ -49,7 +50,7 @@ async fn main() {
     let worker = worker::Worker::new(db.clone(), meta::Client::new());
     worker.clone().spawn();
     worker.kick();
-    let state = api::State { db, worker, meta: meta::Client::new(), roots };
+    let state = api::State { db, worker, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client() };
 
     let app = app(web_dir.clone(), state);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

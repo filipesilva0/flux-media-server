@@ -14,6 +14,16 @@ const SCHEMA: &str = r#"
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sources (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL,            -- feed | addon
+  url TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  added_at INTEGER NOT NULL,
+  checked_at INTEGER,
+  problem TEXT
+);
 CREATE TABLE IF NOT EXISTS libraries (
   id INTEGER PRIMARY KEY,
   path TEXT NOT NULL UNIQUE,
