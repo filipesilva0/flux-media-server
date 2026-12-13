@@ -48,6 +48,14 @@
     ['#3a2f4a', '#14101a'], ['#2b4a4a', '#0f1a1a'], ['#4a2b3f', '#1a0f16'], ['#3f3f3f', '#141414']];
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function cssUrl(u) { return 'url("' + String(u).replace(/["\\\n\r]/g, encodeURIComponent) + '")'; }
+  // The largest copy of an image, for banners and big posters.
+  function big(url) {
+    if (!url) return url;
+    return String(url)
+      .replace(/(image\.tmdb\.org\/t\/p\/)w\d+\//, '$1original/')
+      .replace(/(assets\.fanart\.tv\/)preview\//, '$1fanart/')
+      .replace(/(static\.tvmaze\.com\/uploads\/images\/)medium_portrait\//, '$1original_untouched/');
+  }
   function art(url, seed) {
     if (url) return 'background:#1A1C20 ' + cssUrl(url) + ' center/cover no-repeat';
     var p = PALETTE[hash(seed || '') % PALETTE.length];
@@ -95,15 +103,47 @@
     };
   }
 
-  // A row of cards scrolls one full page of whole cards per arrow click.
+  // A row of cards scrolls one full page of whole cards per arrow click. Flux
+  // works out the exact card to land on, so the row never stops halfway.
+  function rowStops(c) {
+    var kids = c.children, base = kids.length ? kids[0].offsetLeft : 0;
+    var stops = [];
+    for (var i = 0; i < kids.length; i++) stops.push(kids[i].offsetLeft - base);
+    var cs = getComputedStyle(c), gap = parseFloat(cs.columnGap) || 0;
+    var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var w = kids.length ? kids[0].offsetWidth + gap : 1;
+    var per = Math.max(1, Math.round((c.clientWidth - pad + gap) / w));
+    var max = Math.max(0, c.scrollWidth - c.clientWidth);
+    return { stops: stops, per: per, max: max };
+  }
+  function nearest(r, x) {
+    var at = 0;
+    for (var i = 0; i < r.stops.length; i++) if (Math.abs(r.stops[i] - x) < Math.abs(r.stops[at] - x)) at = i;
+    return at;
+  }
+  function rowTo(c, i) {
+    var r = rowStops(c);
+    i = Math.max(0, Math.min(i, Math.max(0, r.stops.length - r.per)));
+    var x = Math.min(r.max, r.stops[i] || 0);
+    if (Math.abs(x - c.scrollLeft) < 1) return;
+    c.__going = true;
+    c.scrollTo({ left: x, behavior: 'smooth' });
+  }
   function pageRow(dir) {
     return function (e) {
       var c = e.currentTarget.closest('[data-row]').querySelector('.rowx');
-      var cs = getComputedStyle(c);
-      var pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
-      c.scrollBy({ left: dir * (c.clientWidth - pad + (parseFloat(cs.columnGap) || 0)), behavior: 'smooth' });
+      var r = rowStops(c);
+      rowTo(c, nearest(r, c.scrollLeft) + dir * r.per);
     };
   }
+  // After a swipe or a scroll-wheel move, settle on the nearest whole card.
+  document.addEventListener('scrollend', function (e) {
+    var c = e.target;
+    if (!c || !c.classList || !c.classList.contains('rowx')) return;
+    if (c.__going) { c.__going = false; return; }
+    var r = rowStops(c), i = nearest(r, c.scrollLeft);
+    if (Math.abs(r.stops[i] - c.scrollLeft) > 1 && c.scrollLeft < r.max - 1) rowTo(c, i);
+  }, true);
 
   // ---------- loading ----------
   var timer = null;
@@ -227,7 +267,8 @@
     var pool = withArt.length ? withArt : titles;
     var h = pool[S.heroAt % pool.length] || {};
     d.hero = {
-      bg: art(h.backdrop || h.poster, h.title) + (h.backdrop ? '' : ';filter:blur(28px) brightness(.55);transform:scale(1.15)'),
+      bg: h.backdrop ? art(big(h.backdrop), h.title) : '', pz: h.backdrop ? '' : 'pz',
+      post: !h.backdrop && h.poster ? art(big(h.poster), h.title) : '',
       title: h.title, tcls: tsize(h.title), href: href(h),
       kick: h.kind === 'show' ? 'Series in your library' : 'Film in your library',
       meta: [h.year, (h.genres || []).slice(0, 3).join(' · '), h.rating ? '★ ' + h.rating.toFixed(1) : ''].filter(Boolean).join('  ·  '),
@@ -557,7 +598,9 @@
     if (!t) return { loading: true };
     if (t.missing) return { missing: true, error: t.error };
     var d = { ok: true, title: t.title, tcls: tsize(t.title), show: t.kind === 'show' };
-    d.heroBg = art(t.backdrop || t.poster, t.title) + (t.backdrop ? '' : ';filter:blur(30px) brightness(.5);transform:scale(1.2)');
+    d.heroBg = t.backdrop ? art(big(t.backdrop), t.title) : '';
+    d.heroPz = t.backdrop ? '' : 'pz';
+    d.heroPost = !t.backdrop && t.poster ? art(big(t.poster), t.title) : '';
     d.poster = art(t.poster, t.title);
     d.noart = !t.poster;
     var files = t.files || [];
@@ -884,10 +927,17 @@
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
-      if (page === 'index') setInterval(function () {
-        if (Date.now() - S.heroHover < 1500) return;
-        S.heroAt++; redraw();
-      }, 9000);
+      // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
+      if (page === 'index') {
+        var heroSince = Date.now();
+        document.addEventListener('mousemove', function (e) { S.heroIn = e.clientY < window.innerHeight * 0.75 && window.scrollY < 300; });
+        document.addEventListener('mouseleave', function () { S.heroIn = false; });
+        setInterval(function () {
+          if (document.hidden || S.heroIn || Date.now() - S.heroHover < 3000) { heroSince = Date.now(); return; }
+          if (Date.now() - heroSince < 20000) return;
+          heroSince = Date.now(); S.heroAt++; redraw();
+        }, 1000);
+      }
       document.addEventListener('click', function (e) {
         if (S.open && !e.target.closest('.dmenu') && !e.target.closest('[data-dd]')) set({ open: '' });
       });
