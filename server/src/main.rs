@@ -1,7 +1,14 @@
 //! Flux Media Server.
 //!
-//! For now the server only serves the web UI and a health check. Libraries,
-//! streaming and the rest of the API are added on top of this.
+//! Serves the web UI and the API: libraries, scanning, metadata and titles.
+//! Streaming comes next.
+
+mod api;
+mod db;
+mod meta;
+mod parse;
+mod scan;
+mod worker;
 
 use std::{env, net::SocketAddr, path::PathBuf};
 
@@ -30,7 +37,21 @@ async fn main() {
         .and_then(|p| p.parse().ok())
         .unwrap_or(8484);
 
-    let app = app(web_dir.clone());
+    let config = PathBuf::from(env::var("FLUX_CONFIG_DIR").unwrap_or_else(|_| "/config".into()));
+    std::fs::create_dir_all(&config).unwrap_or_else(|e| panic!("could not create {}: {e}", config.display()));
+    let db = db::Db::open(&config.join("flux.db")).unwrap_or_else(|e| panic!("could not open the database: {e}"));
+    let roots: Vec<PathBuf> = env::var("FLUX_MEDIA_ROOTS")
+        .unwrap_or_else(|_| "/DATA".into())
+        .split(':')
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    let worker = worker::Worker::new(db.clone(), meta::Client::new());
+    worker.clone().spawn();
+    worker.kick();
+    let state = api::State { db, worker, meta: meta::Client::new(), roots };
+
+    let app = app(web_dir.clone(), state);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
@@ -43,10 +64,11 @@ async fn main() {
         .expect("server error");
 }
 
-fn app(web_dir: PathBuf) -> Router {
+fn app(web_dir: PathBuf, state: api::State) -> Router {
     let not_found = ServeFile::new(web_dir.join("index.html"));
     Router::new()
         .route("/api/health", get(health))
+        .merge(api::routes(state))
         .fallback_service(ServeDir::new(&web_dir).fallback(not_found))
         .layer(TraceLayer::new_for_http())
 }
@@ -79,6 +101,9 @@ mod tests {
 
     fn web() -> PathBuf {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../web")
+    }
+    fn app(web: PathBuf) -> Router {
+        super::app(web, api::State::test())
     }
 
     #[tokio::test]

@@ -10,7 +10,7 @@
 <p align="center">Films and TV, your whole home media stack in one self-hosted app.</p>
 
 > [!WARNING]
-> **Pre-alpha preview.** Flux installs and opens its web UI, but the pages still show sample titles, and nothing scans, plays or downloads yet. It's here so the install can be tested early. Star or watch the repo to follow along.
+> **Pre-alpha preview.** Flux scans your film and TV folders and fills the Library with them, with posters and details from free sources (TVmaze, Wikidata and Wikipedia, plus TMDB if you add your own free key). Nothing plays or downloads yet. Star or watch the repo to follow along.
 
 ## What Flux is
 
