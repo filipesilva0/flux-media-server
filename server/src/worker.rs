@@ -107,8 +107,8 @@ impl Worker {
             .await
             .unwrap_or_default();
             tracing::info!(
-                "scanned {}: {} folders, {} videos ({} new, {} gone), {} other files, {} unreadable",
-                path, rep.folders, rep.files, rep.new, rep.removed, rep.other_files, rep.unreadable_count
+                "scanned {}: {} folders, {} videos ({} new, {} gone), {} other files, {} unreadable, {} broken links",
+                path, rep.folders, rep.files, rep.new, rep.removed, rep.other_files, rep.unreadable_count, rep.broken_link_count
             );
             total.files += rep.files;
             total.new += rep.new;
@@ -117,6 +117,7 @@ impl Worker {
             total.folders += rep.folders;
             total.other_files += rep.other_files;
             total.unreadable_count += rep.unreadable_count;
+            total.broken_link_count += rep.broken_link_count;
             reports.insert(lib_id, rep);
         }
         self.set(|s| {

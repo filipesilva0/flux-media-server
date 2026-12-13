@@ -27,6 +27,9 @@ pub struct ScanReport {
     /// Folders or files Flux could not open, with the reason (first few only).
     pub unreadable: Vec<String>,
     pub unreadable_count: usize,
+    /// Links (shortcuts) whose target Flux can't reach from inside its container.
+    pub broken_links: Vec<String>,
+    pub broken_link_count: usize,
 }
 
 impl ScanReport {
@@ -76,6 +79,14 @@ pub fn scan_library(db: &Db, library_id: i64, root: &Path, kind: LibraryKind, pr
                     continue;
                 }
             };
+            if ft.is_symlink() && fs::metadata(&path).is_err() {
+                report.broken_link_count += 1;
+                if report.broken_links.len() < 3 {
+                    let target = fs::read_link(&path).map(|t| t.display().to_string()).unwrap_or_default();
+                    report.broken_links.push(format!("{} → {}", path.display(), target));
+                }
+                continue;
+            }
             if ft.is_dir() || (ft.is_symlink() && path.is_dir()) {
                 if !parse::skip_dir(&name) {
                     stack.push(path);
@@ -284,6 +295,19 @@ mod tests {
         let rep = scan_library(&db, lib, Path::new("/nope"), LibraryKind::Mixed, &|_| {});
         assert!(rep.missing);
         assert_eq!(db.titles().len(), 1);
+    }
+
+    #[test]
+    fn reports_links_that_point_nowhere() {
+        let dir = tempfile::tempdir().unwrap();
+        let r = dir.path();
+        std::os::unix::fs::symlink("/media/elsewhere/Heat (1995)", r.join("Heat (1995)")).unwrap();
+        let db = Db::memory();
+        let lib = db.add_library(&r.to_string_lossy(), "movies").unwrap();
+        let rep = scan_library(&db, lib, r, LibraryKind::Movies, &|_| {});
+        assert_eq!(rep.files, 0);
+        assert_eq!(rep.broken_link_count, 1);
+        assert!(rep.broken_links[0].ends_with("/media/elsewhere/Heat (1995)"));
     }
 
     #[test]
