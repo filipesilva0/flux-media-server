@@ -1,0 +1,67 @@
+# Flux Media Server - ZimaOS / CasaOS custom app
+#
+# STATUS: PLACEHOLDER until the first server image is published.
+# Install: ZimaOS dashboard > App Store > "+" (top right) > Install a customized app
+#          > Import > paste this file > Submit.
+
+name: flux
+
+services:
+  flux:
+    image: ghcr.io/filipesilva0/flux-media-server:latest   # not published yet
+    container_name: flux
+    restart: unless-stopped
+    network_mode: bridge
+    ports:
+      - target: 8484
+        published: "8484"
+        protocol: tcp
+    environment:
+      TZ: Etc/UTC
+      PUID: "1000"
+      PGID: "1000"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/flux/config
+        target: /config
+      - type: bind
+        source: /DATA
+        target: /DATA
+      - type: bind
+        source: /DATA/Backup/Flux
+        target: /backup
+    devices:
+      - /dev/dri:/dev/dri
+    x-casaos:
+      ports:
+        - container: "8484"
+          description:
+            en_us: Flux web UI
+      volumes:
+        - container: /config
+          description:
+            en_us: Flux database, settings and logs
+        - container: /DATA
+          description:
+            en_us: Media and downloads (the same folders as ZimaOS Files)
+        - container: /backup
+          description:
+            en_us: Nightly backups
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: flux
+  author: filipesilva0
+  developer: filipesilva0
+  category: Media
+  icon: https://raw.githubusercontent.com/filipesilva0/flux-media-server/main/branding/flux-icon-256.png
+  tagline:
+    en_us: Films and TV, your whole media stack in one app
+  description:
+    en_us: Flux Media Server replaces a media server, wanted lists, indexers, subtitles and a download client with one app and a cinematic web UI. Pre-alpha.
+  title:
+    en_us: Flux Media Server
+  index: /
+  port_map: "8484"
