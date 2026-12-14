@@ -1,7 +1,7 @@
 //! Flux Media Server.
 //!
 //! Serves the web UI and the API: libraries, scanning, metadata and titles.
-//! Streaming comes next.
+//! Playback: direct play, or remux/transcode through ffmpeg.
 
 mod api;
 mod db;
@@ -10,6 +10,7 @@ mod indexers;
 mod keys;
 mod meta;
 mod parse;
+mod play;
 mod scan;
 mod sources;
 mod system;

@@ -73,6 +73,13 @@ pub fn routes(state: State) -> Router {
         .route("/api/explore", get(explore))
         .route("/api/wishlist", get(wishlist).post(add_wish))
         .route("/api/wishlist/{id}", axum::routing::delete(remove_wish).patch(move_wish))
+        .route("/api/play/{id}", get(crate::play::info))
+        .route("/api/play/{id}/direct", get(crate::play::direct))
+        .route("/api/play/{id}/stream", get(crate::play::stream))
+        .route("/api/play/{id}/subs/{sid}", get(crate::play::subs))
+        .route("/api/play/{id}/frame", get(crate::play::frame))
+        .route("/api/progress/{id}", put(crate::play::save_progress).post(crate::play::save_progress))
+        .route("/api/continue", get(crate::play::continue_watching))
         .with_state(state)
 }
 
@@ -337,7 +344,7 @@ fn pref_ok(key: &str, v: &Value) -> bool {
     }
 }
 
-fn prefs(db: &Db) -> Value {
+pub(crate) fn prefs(db: &Db) -> Value {
     let mut p = prefs_defaults();
     if let Some(Value::Object(saved)) = db.setting("prefs").and_then(|s| serde_json::from_str::<Value>(&s).ok()) {
         for (k, v) in saved {

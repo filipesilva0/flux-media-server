@@ -78,6 +78,13 @@ CREATE TABLE IF NOT EXISTS files (
   added_at INTEGER NOT NULL,
   seen INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS progress (
+  file_id INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+  position REAL NOT NULL,        -- seconds
+  duration REAL NOT NULL,
+  watched INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS files_title ON files(title_id);
 CREATE INDEX IF NOT EXISTS episodes_title ON episodes(title_id);
 "#;
@@ -92,6 +99,19 @@ fn migrate(conn: &Connection) {
     for sql in added {
         let _ = conn.execute(sql, []);
     }
+}
+
+const FILE_COLS: &str = "SELECT f.path, f.size, f.resolution, f.source, f.added_at, f.id, p.position, p.duration, p.watched
+     FROM files f LEFT JOIN progress p ON p.file_id = f.id";
+
+/// A file the player can open.
+#[derive(Debug, Clone)]
+pub struct PlayFile {
+    pub id: i64,
+    pub path: String,
+    pub mtime: i64,
+    pub title_id: i64,
+    pub episode_id: Option<i64>,
 }
 
 pub fn now() -> i64 {
@@ -554,7 +574,11 @@ impl Db {
         let file_row = |r: &rusqlite::Row| -> rusqlite::Result<Value> {
             let path: String = r.get(0)?;
             let name = Path::new(&path).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let pos: Option<f64> = r.get(6)?;
+            let dur: Option<f64> = r.get(7)?;
             Ok(serde_json::json!({
+                "id": r.get::<_, i64>(5)?,
+                "position": pos, "duration": dur, "watched": r.get::<_, Option<i64>>(8)?.unwrap_or(0) == 1,
                 "path": path, "name": name, "size": r.get::<_, i64>(1)?,
                 "resolution": r.get::<_, Option<String>>(2)?, "source": r.get::<_, Option<String>>(3)?,
                 "added": r.get::<_, i64>(4)?,
@@ -563,7 +587,7 @@ impl Db {
         };
 
         let mut st = c
-            .prepare("SELECT path, size, resolution, source, added_at FROM files WHERE title_id = ?1 AND episode_id IS NULL ORDER BY size DESC")
+            .prepare(&format!("{FILE_COLS} WHERE f.title_id = ?1 AND f.episode_id IS NULL ORDER BY f.size DESC"))
             .unwrap();
         let files: Vec<Value> = st.query_map([id], file_row).unwrap().filter_map(Result::ok).collect();
         t["files"] = Value::Array(files);
@@ -587,7 +611,7 @@ impl Db {
             .filter_map(Result::ok)
             .collect();
         let mut fst = c
-            .prepare("SELECT path, size, resolution, source, added_at FROM files WHERE episode_id = ?1 ORDER BY size DESC")
+            .prepare(&format!("{FILE_COLS} WHERE f.episode_id = ?1 ORDER BY f.size DESC"))
             .unwrap();
         let episodes: Vec<Value> = eps
             .into_iter()
@@ -599,6 +623,138 @@ impl Db {
             .collect();
         t["episodes"] = Value::Array(episodes);
         Some(t)
+    }
+
+    // ---------- playback ----------
+    pub fn play_file(&self, id: i64) -> Option<PlayFile> {
+        self.conn()
+            .query_row("SELECT id, path, mtime, title_id, episode_id FROM files WHERE id = ?1", [id], |r| {
+                Ok(PlayFile { id: r.get(0)?, path: r.get(1)?, mtime: r.get(2)?, title_id: r.get(3)?, episode_id: r.get(4)? })
+            })
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    /// Where playback stopped. Past 92% (or the last 3 minutes) counts as watched.
+    pub fn save_progress(&self, file_id: i64, position: f64, duration: f64, watched: Option<bool>) -> bool {
+        let done = watched.unwrap_or(duration > 0.0 && (position >= duration * 0.92 || (duration > 600.0 && duration - position < 180.0)));
+        // A finished or explicitly (un)marked file starts from the beginning next time.
+        let position = if done || watched.is_some() { 0.0 } else { position };
+        self.conn()
+            .execute(
+                "INSERT INTO progress(file_id, position, duration, watched, updated_at) VALUES(?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(file_id) DO UPDATE SET position = excluded.position, duration = excluded.duration,
+                   watched = excluded.watched, updated_at = excluded.updated_at",
+                params![file_id, position.max(0.0), duration.max(0.0), done as i64, now()],
+            )
+            .map(|n| n > 0)
+            .unwrap_or(false)
+    }
+
+    /// The best file of every episode of a show, in order, with how far each was watched.
+    pub fn episode_files(&self, title_id: i64) -> Vec<Value> {
+        let c = self.conn();
+        let mut st = c
+            .prepare(
+                "SELECT e.season, e.episode, e.name, e.still, e.runtime,
+                   (SELECT f.id FROM files f WHERE f.episode_id = e.id ORDER BY f.size DESC LIMIT 1) AS fid
+                 FROM episodes e WHERE e.title_id = ?1 AND fid IS NOT NULL ORDER BY e.season = 0, e.season, e.episode",
+            )
+            .unwrap();
+        let rows: Vec<(i32, i32, Option<String>, Option<String>, Option<i64>, i64)> = st
+            .query_map([title_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)))
+            .unwrap()
+            .filter_map(Result::ok)
+            .collect();
+        rows.into_iter()
+            .map(|(s, e, name, still, runtime, fid)| {
+                let p: Option<(f64, f64, i64)> = c
+                    .query_row("SELECT position, duration, watched FROM progress WHERE file_id = ?1", [fid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                    .optional()
+                    .ok()
+                    .flatten();
+                serde_json::json!({
+                    "file_id": fid, "season": s, "episode": e, "name": name, "still": still, "runtime": runtime,
+                    "position": p.map(|p| p.0), "duration": p.map(|p| p.1), "watched": p.map(|p| p.2 == 1).unwrap_or(false),
+                })
+            })
+            .collect()
+    }
+
+    /// Continue watching: what was started and not finished, and the next episode
+    /// of shows whose last watched episode was finished. Most recent first.
+    pub fn continue_watching(&self, limit: usize) -> Vec<Value> {
+        let recent: Vec<(i64, i64, Option<i64>, f64, f64, bool, i64)> = {
+            let c = self.conn();
+            let mut st = c
+                .prepare(
+                    "SELECT f.id, f.title_id, f.episode_id, p.position, p.duration, p.watched, p.updated_at
+                     FROM progress p JOIN files f ON f.id = p.file_id ORDER BY p.updated_at DESC",
+                )
+                .unwrap();
+            let v = st
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get::<_, i64>(5)? == 1, r.get(6)?)))
+                .unwrap()
+                .filter_map(Result::ok)
+                .collect();
+            v
+        };
+        let mut seen = std::collections::HashSet::new();
+        let mut out = vec![];
+        for (fid, tid, eid, pos, dur, watched, at) in recent {
+            if !seen.insert(tid) {
+                continue;
+            }
+            let (file_id, position, duration, up_next) = if !watched {
+                if pos >= 30.0 {
+                    (fid, pos, dur, false)
+                } else if eid.is_some() {
+                    // Barely started (often the next episode that just opened): offer it from the start.
+                    (fid, 0.0, dur, true)
+                } else {
+                    continue;
+                }
+            } else if eid.is_some() {
+                // Finished an episode: offer the next one that isn't watched yet.
+                let eps = self.episode_files(tid);
+                let at_ep = eps.iter().position(|e| e["file_id"] == fid);
+                match at_ep.and_then(|i| eps.iter().skip(i + 1).find(|e| e["watched"] != true)) {
+                    Some(n) => (n["file_id"].as_i64().unwrap_or(0), n["position"].as_f64().unwrap_or(0.0), n["duration"].as_f64().unwrap_or(0.0), true),
+                    None => continue,
+                }
+            } else {
+                continue;
+            };
+            let c = self.conn();
+            let item = c
+                .query_row(
+                    "SELECT t.id, t.kind, t.title, t.year, t.poster, t.backdrop, e.season, e.episode, e.name, e.still, t.runtime, e.runtime
+                     FROM files f JOIN titles t ON t.id = f.title_id LEFT JOIN episodes e ON e.id = f.episode_id WHERE f.id = ?1",
+                    [file_id],
+                    |r| {
+                        Ok(serde_json::json!({
+                            "file_id": file_id, "title_id": r.get::<_, i64>(0)?, "kind": r.get::<_, String>(1)?,
+                            "title": r.get::<_, String>(2)?, "year": r.get::<_, Option<i32>>(3)?,
+                            "poster": r.get::<_, Option<String>>(4)?, "backdrop": r.get::<_, Option<String>>(5)?,
+                            "season": r.get::<_, Option<i32>>(6)?, "episode": r.get::<_, Option<i32>>(7)?,
+                            "episode_name": r.get::<_, Option<String>>(8)?, "still": r.get::<_, Option<String>>(9)?,
+                            "runtime": r.get::<_, Option<i64>>(11)?.or(r.get::<_, Option<i64>>(10)?),
+                            "position": position, "duration": duration, "up_next": up_next, "at": at,
+                        }))
+                    },
+                )
+                .optional()
+                .ok()
+                .flatten();
+            if let Some(i) = item {
+                out.push(i);
+            }
+            if out.len() >= limit {
+                break;
+            }
+        }
+        out
     }
 }
 
@@ -670,5 +826,39 @@ mod tests {
         assert_eq!(t["episodes"][0]["files"].as_array().unwrap().len(), 1);
         assert_eq!(t["episodes"][1]["files"].as_array().unwrap().len(), 0);
         assert!(db.pending_matches().is_empty());
+    }
+
+    #[test]
+    fn progress_resumes_and_offers_the_next_episode() {
+        let db = Db::memory();
+        let lib = db.add_library("/m", "mixed").unwrap();
+        db.upsert_file(lib, "/m/heat.mkv", 10, 1, "movie", "Heat", Some(1995), None, None, None).unwrap();
+        db.upsert_file(lib, "/m/s/e1.mkv", 5, 1, "show", "Severance", None, Some((1, 1)), None, None).unwrap();
+        db.upsert_file(lib, "/m/s/e2.mkv", 5, 1, "show", "Severance", None, Some((1, 2)), None, None).unwrap();
+        let id = |p: &str| db.conn().query_row("SELECT id FROM files WHERE path = ?1", [p], |r| r.get::<_, i64>(0)).unwrap();
+        let (heat, e1, e2) = (id("/m/heat.mkv"), id("/m/s/e1.mkv"), id("/m/s/e2.mkv"));
+
+        // Under 30 s is not worth resuming.
+        db.save_progress(heat, 10.0, 6000.0, None);
+        assert!(db.continue_watching(10).is_empty());
+        db.save_progress(heat, 1200.0, 6000.0, None);
+        let c = db.continue_watching(10);
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0]["position"], 1200.0);
+
+        // Finishing episode 1 offers episode 2 from the start.
+        db.save_progress(e1, 2500.0, 2600.0, None);
+        let c: Vec<Value> = db.continue_watching(10).into_iter().filter(|x| x["kind"] == "show").collect();
+        assert_eq!(c[0]["file_id"], e2);
+        assert_eq!(c[0]["up_next"], true);
+        assert_eq!(c[0]["episode"], 2);
+        let show = db.title(c[0]["title_id"].as_i64().unwrap()).unwrap();
+        assert_eq!(show["episodes"][0]["files"][0]["watched"], true);
+
+        // Finishing the film removes it from the row.
+        db.save_progress(heat, 5900.0, 6000.0, None);
+        assert_eq!(db.continue_watching(10).len(), 1);
+        assert_eq!(db.continue_watching(10)[0]["file_id"], e2);
+        assert_eq!(db.episode_files(c[0]["title_id"].as_i64().unwrap()).len(), 2);
     }
 }

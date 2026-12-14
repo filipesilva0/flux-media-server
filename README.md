@@ -10,7 +10,7 @@
 <p align="center">Films and TV, your whole home media stack in one self-hosted app.</p>
 
 > [!WARNING]
-> **Pre-alpha preview.** Flux scans your film and TV folders and fills the Library with them, with posters and details from free sources (TVmaze, Wikidata and Wikipedia, plus TMDB if you add your own free key). Nothing plays or downloads yet. Star or watch the repo to follow along.
+> **Pre-alpha preview.** Flux scans your film and TV folders and fills the Library with them, with posters and details from free sources (TVmaze, Wikidata and Wikipedia, plus TMDB if you add your own free key). Films and episodes play in the browser: directly when the browser can open the file, otherwise converted on the fly with ffmpeg. Nothing downloads yet. Star or watch the repo to follow along.
 
 ## What Flux is
 
