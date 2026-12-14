@@ -334,6 +334,25 @@ pub async fn gate(St(s): St<State>, mut req: Request, next: Next) -> Response {
     next.run(req).await
 }
 
+/// Pages of the web UI need a signed-in profile too: anyone else is sent to
+/// Who's watching before any page loads. The picker and the first-time setup
+/// stay open, and so do scripts, styles and images.
+pub async fn pages(St(s): St<State>, req: Request, next: Next) -> Response {
+    let path = req.uri().path();
+    let last = path.rsplit('/').next().unwrap_or("");
+    let page = !path.starts_with("/api/") && (last.is_empty() || last.ends_with(".html") || !last.contains('.'));
+    let open = matches!(last, "profiles.html" | "setup.html");
+    if page && !open && req.method() == Method::GET && cookie(req.headers()).and_then(|t| s.db.session(&t)).is_none() {
+        let mut back = path.trim_start_matches('/').to_string();
+        if let Some(q) = req.uri().query() {
+            back = format!("{back}?{q}");
+        }
+        let to = if back.is_empty() { "/profiles.html".to_string() } else { format!("/profiles.html?next={}", urlencoding::encode(&back)) };
+        return (StatusCode::FOUND, [(header::LOCATION, to), (header::CACHE_CONTROL, "no-store".to_string())]).into_response();
+    }
+    next.run(req).await
+}
+
 /// The profile of a request that passed the gate as signed in.
 pub type Who = Extension<Me>;
 

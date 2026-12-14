@@ -66,7 +66,9 @@
   function build(src, scope, out) {
     for (var n = src.firstChild; n; n = n.nextSibling) {
       if (n.nodeType === 3) {
-        out.appendChild(document.createTextNode(n.data.indexOf('{{') < 0 ? n.data : interp(n.data, scope)));
+        // A value that isn't there yet shows as nothing, never as "undefined".
+        var tx = n.data.indexOf('{{') < 0 ? n.data : interp(n.data, scope);
+        out.appendChild(document.createTextNode(tx == null || tx === false ? '' : String(tx)));
         continue;
       }
       if (n.nodeType !== 1) continue;
