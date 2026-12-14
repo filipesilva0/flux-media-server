@@ -22,10 +22,15 @@ mod worker;
 
 use std::{env, net::SocketAddr, path::PathBuf};
 
-use axum::{routing::get, Json, Router};
+use axum::{
+    http::{header, HeaderValue},
+    routing::get,
+    Json, Router,
+};
 use serde_json::{json, Value};
 use tower_http::{
     services::{ServeDir, ServeFile},
+    set_header::SetResponseHeader,
     trace::TraceLayer,
 };
 
@@ -86,7 +91,13 @@ fn app(web_dir: PathBuf, state: api::State) -> Router {
     Router::new()
         .route("/api/health", get(health))
         .merge(api::routes(state))
-        .fallback_service(ServeDir::new(&web_dir).fallback(not_found))
+        // The pages change with every update: browsers must check for a new copy
+        // each time (a quick 304 when nothing changed) instead of reusing an old one.
+        .fallback_service(SetResponseHeader::overriding(
+            ServeDir::new(&web_dir).fallback(not_found),
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-cache"),
+        ))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -142,6 +153,7 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(res.status(), 200);
+        assert_eq!(res.headers()["cache-control"], "no-cache");
         let body = axum::body::to_bytes(res.into_body(), 1 << 22).await.unwrap();
         assert!(String::from_utf8_lossy(&body).contains("flux-ui.js"));
     }
