@@ -23,7 +23,9 @@
     // home
     heroAt: 0, heroHover: 0,
     // series
-    season: null, ep: 0
+    season: null, ep: 0, epAuto: true,
+    // continue watching (home)
+    cont: []
   };
   function set(p) { for (var k in p) S[k] = p[k]; redraw(); }
 
@@ -95,6 +97,23 @@
   function metaLine(t) {
     if (t.kind === 'show') return [t.year, t.seasons ? plural(t.seasons, 'season', 'seasons') : '', plural(t.episodes, 'episode', 'episodes')].filter(Boolean).join(' · ');
     return [t.year, t.runtime ? runtime(t.runtime) : ''].filter(Boolean).join(' · ');
+  }
+  function playHref(fileId, from) { return 'player.html?file=' + fileId + (from != null ? '&t=' + from : ''); }
+  function clock(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0');
+  }
+  // The hero Play button: resume when a file was left partway.
+  function playButton(d, f, prefix) {
+    d.canPlay = !!f;
+    if (!f) return;
+    var resume = !f.watched && f.position > 30;
+    d.playHref = playHref(f.id);
+    d.playLabel = (resume ? 'Resume' : 'Play') + (prefix ? ' ' + prefix : '');
+    d.playNote = resume && f.duration ? Math.max(1, Math.round((f.duration - f.position) / 60)) + ' min left' : '';
+    d.restart = resume;
+    d.restartHref = playHref(f.id, 0);
   }
   function card(t) {
     return {
@@ -171,6 +190,7 @@
       jobs.push(api('/api/titles').then(function (t) { window.FluxPal = palette(t); }));
     } else if (page !== 'film' && page !== 'series') {
       jobs.push(api('/api/titles').then(function (t) { S.titles = t; window.FluxPal = palette(t); }));
+      if (page === 'index') jobs.push(api('/api/continue').then(function (c) { S.cont = c || []; }).catch(function () { S.cont = []; }));
     } else {
       jobs.push(api('/api/titles/' + qid).then(function (t) { S.title = t; document.title = 'Flux · ' + t.title; })
         .catch(function (e) { S.title = { missing: true, error: e.message }; }));
@@ -280,11 +300,25 @@
     var recent = titles.slice().sort(function (a, b) { return (b.added || 0) - (a.added || 0); }).slice(0, 18);
     var films = titles.filter(function (t) { return t.kind === 'movie'; });
     var shows = titles.filter(function (t) { return t.kind === 'show'; });
-    var rows = [{ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent }];
+    var rows = [];
+    if (S.cont.length) {
+      rows.push({
+        wm: 'Resume', title: 'Continue watching', sub: 'Pick up where you left off', cards: S.cont.map(function (c) {
+          var ep = c.season != null ? 'S' + c.season + ' · E' + c.episode : '';
+          var left = c.duration && c.position ? Math.max(1, Math.round((c.duration - c.position) / 60)) : 0;
+          return {
+            id: c.title_id, title: c.title, href: playHref(c.file_id), bg: art(c.poster, c.title), noart: !c.poster, rating: '',
+            meta: c.up_next ? (ep ? 'Next · ' + ep : 'Up next') : [ep, left ? left + ' min left' : ''].filter(Boolean).join(' · '),
+            pct: !c.up_next && c.duration ? Math.min(100, Math.round(100 * c.position / c.duration)) + '%' : ''
+          };
+        })
+      });
+    }
+    rows.push({ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent });
     if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30) });
     if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30) });
     d.rows = rows.map(function (r) {
-      return { wm: r.wm, title: r.title, sub: r.sub, items: r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
+      return { wm: r.wm, title: r.title, sub: r.sub, items: r.cards || r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
     });
     return d;
   };
@@ -660,7 +694,7 @@
     o.memNote = l.memory.flux ? 'Flux uses ' + size(l.memory.flux) : '';
     var m = spark(HIST.mem, 100); o.memLine = m.line; o.memArea = m.area;
     o.gpu = l.gpu ? 'Shared with Flux' : 'Not shared';
-    o.gpuNote = l.gpu ? 'Flux can use it for transcoding once playback arrives.' : 'Flux plays files as they are. Transcoding comes later.';
+    o.gpuNote = l.gpu ? 'Flux converts video on the CPU for now. Using this GPU comes in a later update.' : 'Flux converts video on the CPU when a browser can\'t play a file.';
     o.rx = mbit(l.net.rx_bits); o.tx = mbit(l.net.tx_bits);
     var top = Math.max.apply(null, HIST.rx.concat(HIST.tx, [1]));
     var r = spark(HIST.rx, top), t = spark(HIST.tx, top);
@@ -689,7 +723,7 @@
       { name: 'Metadata', note: 'TVmaze, Wikidata' + (tmdb ? ', TMDB (your key)' : ''), dot: st && st.work.problem ? 'warn' : 'ok' },
       { name: 'Download sources', note: v.sources ? v.sources_on + ' of ' + plural(v.sources, 'source', 'sources') + ' on' : 'None added yet', dot: v.sources_on ? 'ok' : 'warn' },
       { name: 'Downloads', note: 'Coming in a later update', dot: 'off' },
-      { name: 'Playback', note: 'Coming in a later update', dot: 'off' },
+      { name: 'Playback', note: 'Plays files as they are, or converts them with ffmpeg when a browser can\'t', dot: 'ok' },
       { name: 'Subtitles', note: 'Coming in a later update', dot: 'off' }
     ];
     var logs = (v.logs || []).slice(-60).reverse();
@@ -769,13 +803,24 @@
       };
     }
 
-    if (!d.show) { d.cp = copyCard(files, t.runtime); return d; }
+    if (!d.show) { d.cp = copyCard(files, t.runtime); playButton(d, files[0], ''); return d; }
 
     // Episodes, one season at a time.
     var seasons = {};
     eps.forEach(function (e) { (seasons[e.season] = seasons[e.season] || []).push(e); });
     var nums = Object.keys(seasons).map(Number).sort(function (a, b) { return (a === 0) - (b === 0) || a - b; });
     var withFiles = nums.filter(function (n) { return seasonsOwned[n]; });
+    // Until the person picks, start on the episode to watch next.
+    if (S.epAuto) {
+      var order = [];
+      nums.filter(function (n) { return n !== 0; }).concat(nums.indexOf(0) >= 0 ? [0] : []).forEach(function (n) { seasons[n].forEach(function (e) { if (e.files.length) order.push(e); }); });
+      var last = -1;
+      order.forEach(function (e, i) { var f = e.files[0]; if (f.watched || f.position) last = i; });
+      var nx = last < 0 ? order[0] : (!order[last].files[0].watched ? order[last] : order[last + 1] || order[last]);
+      if (nx) { S.season = nx.season; S.ep = seasons[nx.season].indexOf(nx); }
+      S.epAuto = false;
+      setTimeout(function () { var r = document.querySelector('.erow2'), c = r && r.querySelector('.ec.cur'); if (c && r.firstElementChild) r.scrollLeft = c.offsetLeft - r.firstElementChild.offsetLeft; }, 60);
+    }
     var cur = S.season !== null && seasons[S.season] ? S.season : (withFiles[0] !== undefined ? withFiles[0] : nums[0]);
     var list = seasons[cur] || [];
     var at = Math.min(S.ep, Math.max(0, list.length - 1));
@@ -788,15 +833,17 @@
       return { label: sname(n), note: (seasonsOwned[n] || 0) + ' of ' + seasons[n].length, cls: n === cur ? 'on' : '', go: function () { set({ season: n, ep: 0, open: '' }); setTimeout(function () { var r = document.querySelector('.erow2'); if (r) r.scrollLeft = 0; }, 0); } };
     });
     d.eps = list.map(function (e, i) {
-      var here = e.files.length > 0;
+      var here = e.files.length > 0, f = e.files[0] || {};
+      var pct = f.watched ? 100 : f.position && f.duration ? Math.round(100 * f.position / f.duration) : 0;
       return {
+        pct: pct ? pct + '%' : '',
         cls: (i === at ? 'cur' : '') + (here ? '' : ' dim'),
         bg: art(e.still, (e.name || '') + e.episode),
         pick: function () { set({ ep: i }); },
         num: 'Episode ' + e.episode + (e.runtime ? ' · ' + e.runtime + ' min' : ''),
         name: e.name || 'Episode ' + e.episode,
         desc: e.overview || '',
-        state: here ? (e.files[0].resolution || 'On this server') : (e.airdate && new Date(e.airdate) > new Date() ? 'Airs ' + airday(e.airdate) : 'Not on this server'),
+        state: here ? (f.watched ? 'Watched' : pct ? Math.max(1, Math.round((f.duration - f.position) / 60)) + ' min left' : (f.resolution || 'On this server')) : (e.airdate && new Date(e.airdate) > new Date() ? 'Airs ' + airday(e.airdate) : 'Not on this server'),
         here: here
       };
     });
@@ -804,6 +851,7 @@
     d.next = pageRow(1);
     var e = list[at];
     d.epTag = e ? 'S' + e.season + ' · E' + e.episode + (e.name ? ' ' + e.name : '') : '';
+    playButton(d, e && e.files[0], e ? 'S' + e.season + ' · E' + e.episode : '');
     d.cp = e ? copyCard(e.files, e.runtime || t.runtime, e.airdate && new Date(e.airdate) > new Date() ? 'This episode airs ' + airday(e.airdate) + '.' : 'This episode isn\'t on this server.') : { none: 'Pick an episode above.' };
     d.hasEps = list.length > 0;
     return d;
@@ -856,7 +904,7 @@
     opensubtitles: {
       cost: 'free · about 3 minutes', title: 'Subtitles in any language',
       why: 'Finds subtitles that match your exact file, in the language you picked under Playback.',
-      on: 'Subtitles will be fetched from OpenSubtitles.', later: 'Saved now, used once the player arrives.',
+      on: 'Subtitles will be fetched from OpenSubtitles.', later: 'Saved now. The player already uses subtitles inside and beside your files; fetching from OpenSubtitles comes later.',
       steps: [['Make a free account at ', 'opensubtitles.com', 'https://www.opensubtitles.com/'], ['Open ', 'API consumers', 'https://www.opensubtitles.com/consumers', ' and create a new consumer'], ['Copy its API key and paste it here']]
     },
     trakt: {
@@ -1120,6 +1168,8 @@
     mount: function (r) {
       redraw = r;
       loadData().then(redraw).catch(function () { });
+      // Coming back from the player: show the new progress.
+      window.addEventListener('pageshow', function (e) { if (e.persisted) loadData().then(redraw).catch(function () { }); });
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
       if (page === 'explore') loadExplore();

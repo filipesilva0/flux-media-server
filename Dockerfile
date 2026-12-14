@@ -14,6 +14,8 @@ RUN touch server/src/main.rs && cargo build --release --manifest-path server/Car
 
 # ---- runtime image ----
 FROM alpine:3
+# ffmpeg/ffprobe: reading files and converting what browsers can't play
+RUN apk add --no-cache ffmpeg
 COPY --from=build /src/server/target/release/flux-server /usr/local/bin/flux-server
 COPY web /app/web
 
