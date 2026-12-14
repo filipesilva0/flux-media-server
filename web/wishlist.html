@@ -545,6 +545,20 @@ html.flight .fi{stroke:#5E6268}
 .rm:hover{background:var(--lb24272C,#24272C);color:var(--lfF2F2F2,#F2F2F2)}
 .rm.on{color:#FF8A73}
 .snote{margin:14px 0 0 14px;font-size:14px}
+/* On its way (downloads) */
+.dr .dm{min-width:0}
+.dt,.dmm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dp{min-width:0}
+.dps .dnote{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dps .ss.warn{color:#FF8A73}
+.dps .ss.ok{color:#3FBF7F}
+.pbar i{transition:width .6s}
+.pbar i.dim{background:#5C6066}
+.pbar i.ok{background:#3FBF7F}
+.pbar i.warn{background:#FF8A73}
+.dbtn{display:flex;gap:2px;flex:none;width:200px;justify-content:flex-end}
+.fb.dlb{height:34px;padding:0 14px;font-size:14px}
+.srw.rhit .st span.warn{color:#FF8A73}
 
 </style>
 </helmet>
@@ -566,17 +580,27 @@ html.flight .fi{stroke:#5E6268}
   <div class="hd"><div></div>
   <div class="seg"><div class="{{u.q17}}"><button class="hx" onClick="{{h.q17}}" aria-label="Overview"></button>Overview</div><div class="{{u.q18}}"><button class="hx" onClick="{{h.q18}}" aria-label="Calendar"></button>Calendar</div><div class="{{u.q19}}"><button class="hx" onClick="{{h.q19}}" aria-label="All items"></button>All items</div></div></div>
   <div class="blk">
+   <div class="sh"><div class="dot"></div><h2>On its way</h2></div>
+   <div class="sub">{{d.dlSub}}</div>
+   <sc-if value="{{d.noDl}}"><div class="wdash">Nothing downloading. Press Find releases on anything you're looking for, then Download.<a class="fb" href="settings.html#downloads">Download settings</a></div></sc-if>
+   <sc-if value="{{d.anyDl}}"><div class="dl">
+    <sc-for list="{{d.dls}}" as="x"><div class="dr"><div class="mp" style="{{x.bg}}"></div><div class="dm"><div class="dt" title="{{x.title}}">{{x.title}}</div><div class="dmm" title="{{x.name}}">{{x.meta}}</div></div>
+     <div class="dp"><div class="dps"><span class="ss {{x.ssCls}}">{{x.status}}</span><span class="dnote" title="{{x.note}}">{{x.note}}</span><b>{{x.pct}}</b></div><div class="pbar"><i class="{{x.barCls}}" style="width:{{x.pct}}"></i></div></div>
+     <div class="dbtn"><sc-if value="{{x.canPause}}"><button class="rm" onClick="{{x.pause}}">Pause</button></sc-if><sc-if value="{{x.canResume}}"><button class="rm" onClick="{{x.resume}}">{{x.resumeLabel}}</button></sc-if><button class="{{x.rmCls}}" onClick="{{x.remove}}">{{x.rmLabel}}</button></div></div></sc-for>
+   </div></sc-if>
+  </div>
+  <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Looking for</h2></div>
    <div class="sub">You pressed Get it. Flux finds releases for these on your indexers.</div>
    <sc-if value="{{d.noGet}}"><div class="wdash">Nothing yet. Press + on any poster in Explore and pick Get it.<a class="fb" href="explore.html">Open Explore</a></div></sc-if>
    <sc-if value="{{d.anyGet}}"><div class="sp fpan wl">
     <sc-for list="{{d.get}}" as="w"><div class="wrow"><div class="wth" style="{{w.bg}}"></div><div class="st"><b>{{w.title}}</b><span>{{w.meta}}</span><span class="{{w.noteCls}}">{{w.note}}</span></div>
      <button class="fb" onClick="{{w.find}}">{{w.findLabel}}</button><button class="rm" onClick="{{w.later}}">Save for later</button><button class="{{w.rmCls}}" onClick="{{w.remove}}">{{w.rmLabel}}</button></div>
-     <sc-if value="{{w.open}}"><div class="whits"><sc-for list="{{w.hits}}" as="h"><div class="srw rhit"><div class="st"><b title="{{h.title}}">{{h.title}}</b><span>{{h.meta}}</span></div><sc-if value="{{h.res}}"><span class="pill">{{h.res}}</span></sc-if><div class="hseed"><b>{{h.seeds}}</b><span>seeders</span></div>
-      <sc-if value="{{h.magnet}}"><button class="rm" onClick="{{h.copy}}">{{h.copyLabel}}</button><a class="rm" href="{{h.magnet}}">Open</a></sc-if><sc-if value="{{h.link}}"><a class="rm" href="{{h.link}}" target="_blank" rel="noopener">Open</a></sc-if></div></sc-for></div></sc-if>
+     <sc-if value="{{w.open}}"><div class="whits"><sc-for list="{{w.hits}}" as="h"><div class="srw rhit"><div class="st"><b title="{{h.title}}">{{h.title}}</b><span>{{h.meta}}</span><sc-if value="{{h.err}}"><span class="warn">{{h.err}}</span></sc-if></div><sc-if value="{{h.res}}"><span class="pill">{{h.res}}</span></sc-if><div class="hseed"><b>{{h.seeds}}</b><span>seeders</span></div>
+      <sc-if value="{{h.canDl}}"><button class="fb dlb" onClick="{{h.dl}}">{{h.dlLabel}}</button></sc-if><sc-if value="{{h.dlDone}}"><a class="rm" href="wishlist.html">On its way ›</a></sc-if><sc-if value="{{h.magnet}}"><button class="rm" onClick="{{h.copy}}">{{h.copyLabel}}</button></sc-if><sc-if value="{{h.link}}"><a class="rm" href="{{h.link}}" target="_blank" rel="noopener">Open</a></sc-if></div></sc-for></div></sc-if>
     </sc-for>
    </div>
-   <div class="fnote snote">Flux can't download yet; that arrives with the download engine. Until then, Copy or Open hands a release to the torrent app on your computer.</div></sc-if>
+   </sc-if>
   </div>
   <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Saved for later</h2></div>

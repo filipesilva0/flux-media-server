@@ -608,6 +608,9 @@ html.flight .fi{stroke:#5E6268}
 .hseed b{display:block;font-size:14px;font-weight:600}
 .hseed span{font-size:11px;color:var(--lf9A9DA3,#9A9DA3)}
 a.rm{text-decoration:none;display:inline-block}
+.fb.dlb{height:34px;padding:0 14px;font-size:14px}
+.srw.rhit .st span.warn{color:#FF8A73}
+.st span.warn{color:#FF8A73}
 
 </style>
 </helmet>
@@ -653,7 +656,7 @@ a.rm{text-decoration:none;display:inline-block}
    <div class="sh"><div class="dot"></div><h2>Organize</h2></div>
    <div class="sub">Tidy names and folders, so every film and season sits where you expect</div>
    <div class="sp fpan sorg">
-    <div><span class="pill">Coming in a later update</span><b>Flux only reads your folders today.</b><p class="fnote">It never moves or renames anything yet. When organizing arrives, you'll see a preview first and can undo it. New downloads will be filed the same way.</p></div>
+    <div><span class="pill">New downloads: on</span><b>Everything Flux downloads is filed like this.</b><p class="fnote">Films get their own folder, shows a folder per season, all named after the title. Files that were already in your folders stay as they are; tidying those, with a preview and undo, comes in a later update. Change where downloads go under Downloads.</p></div>
     <div class="tree fmono"><i>Movies/</i>
   Dune Part Two (2024)/
     Dune Part Two (2024).mkv
@@ -666,6 +669,19 @@ a.rm{text-decoration:none;display:inline-block}
 </sc-if>
 
 <sc-if value="{{d.t.downloads}}">
+  <div class="blk">
+   <div class="sh"><div class="dot"></div><h2>Downloading</h2></div>
+   <div class="sub">Flux downloads releases itself, then renames them and files them into your library</div>
+   <div class="sp fpan">
+    <div class="srw"><div class="st"><b>Download folder</b><span>Where releases go while they download. Use a drive with room for a few films.</span></div></div>
+    <div class="sadd sfirst"><div class="r"><input class="fin fmono" placeholder="{{d.dlDefault}}" value="{{d.dlDir}}" onChange="{{d.typeDlDir}}"><button class="fb pri" onClick="{{d.saveDlDir}}">{{d.dlDirLabel}}</button></div>
+     <sc-if value="{{d.dlDirErr}}"><div class="ferr">{{d.dlDirErr}}</div></sc-if><sc-if value="{{d.dlDirNote}}"><div class="fnote">{{d.dlDirNote}}</div></sc-if></div>
+    <div class="srw"><div class="st"><b>File finished downloads into the library</b><span>{{d.orgText}}</span></div><div class="tg {{d.orgCls}}"><button class="hx" onClick="{{d.orgToggle}}" aria-label="File finished downloads into the library"></button><i></i></div></div>
+    <sc-for list="{{d.targets}}" as="x"><div class="srw"><div class="st"><b>{{x.name}}</b><span class="fmono {{x.noteCls}}">{{x.path}}</span></div><div class="chip3" data-dd="1"><button class="hx" onClick="{{x.toggle}}" aria-label="{{x.name}}"></button>{{x.label}}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"></path></svg>
+     <sc-if value="{{x.open}}"><div class="dmenu dright dscroll"><sc-for list="{{x.opts}}" as="it"><div class="dmi {{it.cls}}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button>{{it.label}}<small>{{it.note}}</small></div></sc-for></div></sc-if></div></div></sc-for>
+    <div class="srw"><div class="st"><b>Torrent port {{d.dlPort}}</b><span>Downloads work without touching your router. Forwarding this port (TCP and UDP) to your server lets more people connect, so downloads get faster.</span></div><a class="rm" href="wishlist.html">See downloads ›</a></div>
+   </div>
+  </div>
   <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Indexers</h2></div>
    <div class="sub">Public sites Flux already knows how to search, like Prowlarr. All off until you turn one on.</div>
@@ -692,10 +708,10 @@ a.rm{text-decoration:none;display:inline-block}
    <div class="sp fpan">
     <div class="sadd sfirst"><div class="r"><input class="fin" placeholder="A film or show, e.g. Frieren 1080p" value="{{d.sq}}" onChange="{{d.typeSq}}" onKeyDown="{{d.sqKey}}"><button class="fb pri" onClick="{{d.runSearch}}">{{d.sqLabel}}</button></div>
      <sc-if value="{{d.sqNote}}"><div class="fnote">{{d.sqNote}}</div></sc-if><sc-if value="{{d.sqErr}}"><div class="ferr">{{d.sqErr}}</div></sc-if></div>
-    <sc-for list="{{d.hits}}" as="h"><div class="srw rhit"><div class="st"><b title="{{h.title}}">{{h.title}}</b><span>{{h.meta}}</span></div><sc-if value="{{h.res}}"><span class="pill">{{h.res}}</span></sc-if><div class="hseed"><b>{{h.seeds}}</b><span>seeders</span></div>
-     <sc-if value="{{h.magnet}}"><button class="rm" onClick="{{h.copy}}">{{h.copyLabel}}</button><a class="rm" href="{{h.magnet}}">Open</a></sc-if><sc-if value="{{h.link}}"><a class="rm" href="{{h.link}}" target="_blank" rel="noopener">Open</a></sc-if></div></sc-for>
+    <sc-for list="{{d.hits}}" as="h"><div class="srw rhit"><div class="st"><b title="{{h.title}}">{{h.title}}</b><span>{{h.meta}}</span><sc-if value="{{h.err}}"><span class="warn">{{h.err}}</span></sc-if></div><sc-if value="{{h.res}}"><span class="pill">{{h.res}}</span></sc-if><div class="hseed"><b>{{h.seeds}}</b><span>seeders</span></div>
+     <sc-if value="{{h.canDl}}"><button class="fb dlb" onClick="{{h.dl}}">{{h.dlLabel}}</button></sc-if><sc-if value="{{h.dlDone}}"><a class="rm" href="wishlist.html">On its way ›</a></sc-if><sc-if value="{{h.magnet}}"><button class="rm" onClick="{{h.copy}}">{{h.copyLabel}}</button></sc-if><sc-if value="{{h.link}}"><a class="rm" href="{{h.link}}" target="_blank" rel="noopener">Open</a></sc-if></div></sc-for>
    </div>
-   <div class="fnote snote">Flux can't download yet; that arrives with the download engine. Until then, Copy or Open hands a release to the torrent app on your computer.</div>
+   <div class="fnote snote">Download sends a release to Flux's own download engine. Copy gives you the magnet link for another app.</div>
   </div>
   <div class="blk">
    <div class="sh"><div class="dot"></div><h2>Quality</h2></div>

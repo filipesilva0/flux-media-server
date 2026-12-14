@@ -1,7 +1,7 @@
 # Flux Media Server - Docker Compose
 #
-# STATUS: early preview. Flux scans your media folders and shows them in the
-# Library. Playback comes next.
+# STATUS: early preview. Flux scans your media folders, plays them in the
+# browser and downloads new releases into them.
 
 name: flux
 
@@ -12,6 +12,8 @@ services:
     restart: unless-stopped
     ports:
       - "8484:8484"            # Flux web UI and API
+      - "6881:6881"            # torrents (optional: forward it in your router for faster downloads)
+      - "6881:6881/udp"
     environment:
       - TZ=Etc/UTC       # change to your time zone
     volumes:

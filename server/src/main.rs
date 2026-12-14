@@ -2,13 +2,16 @@
 //!
 //! Serves the web UI and the API: libraries, scanning, metadata and titles.
 //! Playback: direct play, or remux/transcode through ffmpeg.
+//! Downloads: a built-in torrent client that files finished downloads into the library.
 
 mod api;
 mod db;
+mod downloads;
 mod explore;
 mod indexers;
 mod keys;
 mod meta;
+mod organize;
 mod parse;
 mod play;
 mod scan;
@@ -60,7 +63,9 @@ async fn main() {
     let worker = worker::Worker::new(db.clone(), meta::Client::new());
     worker.clone().spawn();
     worker.kick();
-    let state = api::State { db, worker, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client(), started: std::time::Instant::now() };
+    let downloads = downloads::Downloads::new(db.clone(), worker.clone(), config.clone(), roots.clone(), true);
+    downloads.spawn();
+    let state = api::State { db, worker, downloads, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client(), started: std::time::Instant::now() };
 
     let app = app(web_dir.clone(), state);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

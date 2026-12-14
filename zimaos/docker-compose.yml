@@ -1,6 +1,7 @@
 # Flux Media Server - ZimaOS / CasaOS custom app
 #
-# STATUS: early preview. Flux scans your media folders and plays them in the browser.
+# STATUS: early preview. Flux scans your media folders, plays them in the browser
+# and downloads new releases into them.
 # Install: ZimaOS dashboard > App Store > "+" (top right) > Install a customized app
 #          > Import > paste this file > Submit.
 
@@ -16,6 +17,12 @@ services:
       - target: 8484
         published: "8484"
         protocol: tcp
+      - target: 6881
+        published: "6881"
+        protocol: tcp
+      - target: 6881
+        published: "6881"
+        protocol: udp
     environment:
       TZ: Etc/UTC
     volumes:
@@ -33,6 +40,9 @@ services:
         - container: "8484"
           description:
             en_us: Flux web UI
+        - container: "6881"
+          description:
+            en_us: Torrents (optional, forward it in your router for faster downloads)
       volumes:
         - container: /config
           description:

@@ -22,7 +22,7 @@ COPY web /app/web
 ENV FLUX_PORT=8484 \
     FLUX_WEB_DIR=/app/web
 VOLUME ["/config"]
-EXPOSE 8484
+EXPOSE 8484 6881 6881/udp
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget -qO- http://127.0.0.1:8484/api/health >/dev/null || exit 1
 
