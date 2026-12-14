@@ -74,6 +74,7 @@ pub fn routes(state: State) -> Router {
         .route("/api/indexers/{id}", post(add_indexer))
         .route("/api/search", get(search))
         .route("/api/explore", get(explore))
+        .route("/api/explore/{id}", get(explore_list))
         .route("/api/wishlist", get(wishlist).post(add_wish))
         .route("/api/wishlist/{id}", axum::routing::delete(remove_wish).patch(move_wish))
         .route("/api/play/{id}", get(crate::play::info))
@@ -537,6 +538,28 @@ async fn explore(St(s): St<State>) -> Response {
             Json(v).into_response()
         }
         Err(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't load Explore right now ({e}). Flux tries again when you come back.")),
+    }
+}
+
+#[derive(Deserialize)]
+struct PageQ {
+    page: Option<i64>,
+}
+
+/// "See all" on Explore: one list, a page at a time.
+async fn explore_list(St(s): St<State>, UrlPath(id): UrlPath<String>, Query(q): Query<PageQ>) -> Response {
+    let key = s.db.setting("tmdb_key");
+    if !crate::explore::known(&id, key.is_some()) {
+        return err(StatusCode::NOT_FOUND, "Explore has no list by that name. Go back to Explore and pick one.");
+    }
+    match crate::explore::list_page(&s.meta, key.as_deref(), &id, q.page.unwrap_or(1)).await {
+        Ok(mut v) => {
+            if let Some(items) = v["items"].as_array_mut() {
+                crate::explore::mark(items, &s.db.library_index(), &s.db.wishlist());
+            }
+            Json(v).into_response()
+        }
+        Err(e) => err(StatusCode::BAD_GATEWAY, &format!("Couldn't load this list right now ({e}). Scroll again to retry.")),
     }
 }
 
