@@ -10,6 +10,17 @@
  */
 (function () {
   'use strict';
+  // Who's watching is asked every time the web UI is opened: each new tab or
+  // window starts at the profile picker (profiles.html), which marks the tab.
+  var file = location.pathname.split('/').pop() || 'index.html';
+  if (!/^(profiles|setup)\.html$/.test(file)) {
+    try {
+      if (!sessionStorage.getItem('flux-who')) {
+        location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
+        return;
+      }
+    } catch (e) { }
+  }
   var hide = document.createElement('style');
   hide.textContent = 'x-dc{display:none!important}' +
     // Website sizing (see fit() below): content keeps a readable width and is

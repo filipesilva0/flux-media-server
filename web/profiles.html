@@ -11,7 +11,7 @@
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
 <style>
-body{margin:0;background:#0E0F11;overflow:hidden}
+body{margin:0;background:#0E0F11}
 *{box-sizing:border-box;margin:0;padding:0}
 .scr{width:1600px;height:1000px;background:#0E0F11;font-family:Inter,sans-serif;color:#F2F2F2;overflow:hidden;position:relative;margin:0 auto}
 svg{display:block}
@@ -200,37 +200,83 @@ a{color:inherit;text-decoration:none}
 .mbox .sh h2{font-size:28px}
 .pform2{margin-top:28px;display:grid;grid-template-columns:170px minmax(0,1fr);gap:28px;align-items:start}
 .pin{display:flex;align-items:center;gap:10px;font-size:14px;color:#9A9DA3;margin-top:4px}
+
+/* real profiles (accounts) */
+.pa{border:0;cursor:pointer;color:inherit;font-family:inherit}
+.pa.sel{box-shadow:0 0 0 3px #F5A524}
+.pa:focus-visible{outline:none;box-shadow:0 0 0 3px #FFB84D}
+.pr2{min-height:16px}
+.below{position:absolute;left:50%;transform:translateX(-50%);top:590px;width:820px;z-index:3}
+.below.form{top:560px}
+.ask{display:flex;align-items:center;gap:12px;background:#1A1C20;border-radius:16px;padding:16px 16px 16px 24px}
+.ask .lbl{margin:0;flex:none;font-size:14px;color:#C9CBD0;font-weight:600}
+.ask .in{flex:1;height:44px}
+.ask .err,.fpan2 .err{font-size:14px;color:#FF8A73}
+.msg{text-align:center;font-size:14px;color:#9A9DA3;margin-top:14px;min-height:20px}
+.msg.err{color:#FF8A73}
+.fpan2{background:#1A1C20;border-radius:16px;padding:28px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:28px;align-items:start}
+.fpan2 h3{font-size:20px;font-weight:600;margin-bottom:18px}
+.fpan2 .fa{align-items:center}
+.swc{border:0;cursor:pointer}
+.bdel{height:40px;padding:0 16px;border-radius:20px;font-size:14px;font-weight:600;color:#9A9DA3;margin-left:auto}
+.bdel:hover{background:#24272C;color:#F2F2F2}
+.bdel.on{color:#FF8A73}
+.hdr .back{margin-left:auto;height:40px;padding:0 18px;border-radius:20px;box-shadow:inset 0 0 0 1px #24272C;font-size:14px;font-weight:600;color:#C9CBD0;display:flex;align-items:center}
+.lead2{position:absolute;left:0;right:0;top:300px;text-align:center;font-size:16px;color:#9A9DA3;z-index:2}
+.scr.tall{height:1200px}
+.below.form.first{top:300px}
+.fnote{font-size:14px;color:#9A9DA3;line-height:1.5;margin:-8px 0 18px}
+.loading{position:absolute;left:0;right:0;top:400px;text-align:center;font-size:14px;color:#5C6066}
 </style>
 </helmet>
 <div class="scr {{rootCls}}" style="zoom: {{z}}">
 
-<div class="hdr"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg><div class="wordm">flux</div></div>
+<div class="hdr"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg><div class="wordm">flux</div>
+ <sc-if value="{{canBack}}"><a class="back" href="{{backHref}}">Back to {{meName}}'s Flux</a></sc-if>
+</div>
 <div class="wm2">Profiles</div>
+<sc-if value="{{loading}}"><div class="loading">{{loadMsg}}</div></sc-if>
+
+<sc-if value="{{picking}}">
 <div class="who">
- <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+ <sc-for list="{{people}}" as="p">
   <div class="pf2">
-   <a class="pa" href="index.html" style="background:{{p.bg}};color:{{p.fg}}" aria-label="Watch as {{p.name}}">{{p.initial}}<sc-if value="{{p.badge}}" hint-placeholder-val="{{ false }}"><span class="badge">{{p.kind}}</span></sc-if><sc-if value="{{editing}}" hint-placeholder-val="{{ false }}"><span class="ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></span></sc-if></a>
+   <button class="pa {{p.cls}}" style="background:{{p.bg}};color:{{p.fg}}" onClick="{{p.go}}" aria-label="{{p.aria}}">{{p.initial}}<sc-if value="{{editing}}"><span class="ed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg></span></sc-if></button>
    <div class="pn2">{{p.name}}</div>
-   <div class="pr2"><sc-if value="{{p.lock}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>{{p.role}}</div>
+   <div class="pr2"><sc-if value="{{p.lock}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></sc-if>{{p.role}}</div>
   </div>
  </sc-for>
- <sc-if value="{{canAdd}}" hint-placeholder-val="{{ true }}"><div class="pf2"><button class="padd2" onClick="{{openForm}}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add profile</button></div></sc-if>
+ <sc-if value="{{canAdd}}"><div class="pf2"><button class="padd2" onClick="{{openAdd}}"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg>Add profile</button></div></sc-if>
 </div>
-<div class="manage"><button class="{{manCls}}" onClick="{{toggleEdit}}">{{manLabel}}</button></div>
-<sc-if value="{{formOpen}}" hint-placeholder-val="{{ false }}">
- <div class="modal"><div class="mbox">
-  <div class="sh"><div class="dot"></div><h2>New profile</h2></div>
-  <div class="pform2">
-   <div><div class="prev" style="width:170px;height:170px;font-size:40px;background:{{fBg}};color:{{fFg}}">{{fInitial}}</div></div>
-   <div>
-    <label class="fld"><span class="lbl">Name</span><input class="in" value="{{fName}}" onChange="{{setFName}}" placeholder="Who is this?"></label>
-    <div class="fld"><span class="lbl">Type</span><div class="seg3"><button class="{{k0}}" onClick="{{pk0}}">Normal</button><button class="{{k1}}" onClick="{{pk1}}">Kids</button><button class="{{k2}}" onClick="{{pk2}}">Guest</button></div><div class="tdesc">{{kDesc}}</div></div>
-    <div class="fld"><span class="lbl">Colour</span><div class="sws"><sc-for list="{{swatches}}" as="c" hint-placeholder-count="6"><button class="swc {{c.cls}}" style="background:{{c.bg}}" onClick="{{c.pick}}" aria-label="{{c.label}}"></button></sc-for></div></div>
-    <button class="tog" onClick="{{togglePin}}" style="margin-top:4px"><div class="tx">Lock with a PIN<span>Asks for 4 digits before anyone opens this profile</span></div><div class="sw {{pinCls}}"><i></i></div></button>
-    <div class="fa"><button class="bsm" onClick="{{addProfile}}">Add profile</button><button class="bghost" style="height:40px" onClick="{{closeForm}}">Cancel</button></div>
-   </div>
+
+<sc-if value="{{asking}}"><div class="below">
+ <div class="ask"><span class="lbl">{{askLabel}}</span><input class="in" type="password" inputmode="{{askMode}}" autocomplete="current-password" value="{{secret}}" onChange="{{typeSecret}}" onKeyDown="{{secretKey}}" placeholder="{{askHint}}" autofocus><button class="bsm" onClick="{{submit}}">{{openLabel}}</button><button class="bghost" style="height:40px" onClick="{{closeAll}}">Cancel</button></div>
+ <div class="msg {{msgCls}}">{{msg}}</div>
+</div></sc-if>
+
+<sc-if value="{{formOpen}}"><div class="below form {{formCls}}">
+ <div class="fpan2">
+  <div class="prev" style="background:{{fBg}};color:{{fFg}}">{{fInitial}}</div>
+  <div>
+   <h3>{{formTitle}}</h3>
+   <sc-if value="{{fFirst}}"><p class="fnote">Flux now has profiles, and asks who's watching each time it opens. The first profile is the admin: the only one that can download, add folders and change settings. Your watch history moves to it.</p></sc-if>
+   <label class="fld"><span class="lbl">Name</span><input class="in" value="{{fName}}" onChange="{{typeFName}}" placeholder="Who is this?" maxlength="30"></label>
+   <div class="fld"><span class="lbl">Colour</span><div class="sws"><sc-for list="{{swatches}}" as="c"><button class="swc {{c.cls}}" style="background:{{c.bg}}" onClick="{{c.pick}}" aria-label="{{c.label}}"></button></sc-for></div></div>
+   <sc-if value="{{fIsAdmin}}"><div class="row2">
+    <label class="fld"><span class="lbl">{{passLabel}}</span><input class="in" type="password" autocomplete="new-password" value="{{fPass}}" onChange="{{typeFPass}}" placeholder="{{passHint}}"></label>
+    <label class="fld"><span class="lbl">Password again</span><input class="in" type="password" autocomplete="new-password" value="{{fPass2}}" onChange="{{typeFPass2}}"></label>
+   </div></sc-if>
+   <sc-if value="{{fNotAdmin}}">
+    <button class="tog" onClick="{{togglePin}}"><div class="tx">Lock with a PIN<span>{{pinNote}}</span></div><div class="sw {{pinCls}}"><i></i></div></button>
+    <sc-if value="{{fPinOn}}"><label class="fld" style="margin-top:14px"><span class="lbl">{{pinLabel}}</span><input class="in" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" value="{{fPin}}" onChange="{{typeFPin}}" placeholder="4 to 8 digits"></label></sc-if>
+   </sc-if>
+   <div class="fa"><button class="bsm" onClick="{{save}}">{{saveLabel}}</button><sc-if value="{{canCancel}}"><button class="bghost" style="height:40px" onClick="{{closeAll}}">Cancel</button></sc-if><sc-if value="{{canRemove}}"><button class="bdel {{rmCls}}" onClick="{{removeIt}}">{{rmLabel}}</button></sc-if></div>
+   <sc-if value="{{fErr}}"><div class="err" style="margin-top:12px">{{fErr}}</div></sc-if>
   </div>
- </div></div>
+ </div>
+</div></sc-if>
+
+<sc-if value="{{showManage}}"><div class="manage"><button class="{{manCls}}" onClick="{{toggleEdit}}">{{manLabel}}</button></div></sc-if>
 </sc-if>
 
 </div>
@@ -241,41 +287,164 @@ class Component extends DCLogic {
     this._fit = () => this.setState({ z: Math.min(window.innerWidth / 1600, window.innerHeight / 1000) });
     window.addEventListener('resize', this._fit);
     this._fit();
+    this.load();
   }
   componentWillUnmount() { window.removeEventListener('resize', this._fit); }
+
+  api(path, opts) {
+    opts = opts || {};
+    const init = { method: opts.method || 'GET', headers: {} };
+    if (opts.body !== undefined) { init.body = JSON.stringify(opts.body); init.headers['content-type'] = 'application/json'; }
+    return fetch(path, init).then((r) => r.text().then((t) => {
+      let j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+      if (!r.ok) throw new Error((j && j.error) || ('The server answered ' + r.status));
+      return j;
+    }));
+  }
+  who() { try { return sessionStorage.getItem('flux-who'); } catch (e) { return null; } }
+  // Where to go once a profile is picked: only pages of this web UI.
+  next() {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^[a-z]+\.html([?#][^\s]*)?$/.test(n) && !/^profiles\.html/.test(n) ? n : 'index.html';
+  }
+  load() {
+    return Promise.all([this.api('/api/profiles'), this.api('/api/me')]).then(([p, m]) => {
+      // Nothing set up yet: the setup makes the admin profile.
+      if (!p.profiles.length && !p.setup_done) { location.replace('setup.html'); return; }
+      this.setState({ list: p.profiles, me: m.me, loaded: true, loadErr: '' });
+      if (!p.profiles.length) this.openForm(null);
+    }).catch((e) => this.setState({ loadErr: e.message }));
+  }
+  // The admin signed in on this tab may manage profiles.
+  adminHere() { const s = this.state; return !!(s.me && s.me.admin && this.who() === String(s.me.id)); }
+  enter(p) {
+    try { sessionStorage.setItem('flux-who', String(p.id)); } catch (e) { }
+    if (this.state.thenManage) { this.setState({ me: p, editing: true, thenManage: false, sel: null, secret: '', msg: '' }); return; }
+    location.href = this.next();
+  }
+  login(p, secret) {
+    if (this.state.busy) return;
+    this.setState({ busy: true, msg: '', msgErr: false });
+    this.api('/api/login', { method: 'POST', body: { id: p.id, secret: secret || null } })
+      .then((v) => { this.setState({ busy: false }); this.enter(v.me); })
+      .catch((e) => this.setState({ busy: false, msg: e.message, msgErr: true, secret: '' }));
+  }
+  pick(p) {
+    const s = this.state;
+    if (s.editing) { this.openForm(p); return; }
+    if (!p.locked) { this.login(p); return; }
+    this.setState({ sel: p.id, secret: '', msg: '', formOpen: false });
+    setTimeout(() => { const i = document.querySelector('.ask .in'); if (i) i.focus(); }, 60);
+  }
+  openForm(p) {
+    const list = this.state.list || [];
+    this.setState({
+      formOpen: true, sel: null, fFor: p ? p.id : null, fFirst: !list.length,
+      fName: p ? p.name : '', fColor: p ? p.color : [0, 1, 2, 3, 4, 5].concat([list.length % 6]).find((c) => !list.some((x) => x.color === c)), fPinOn: !!(p && p.locked), fPin: '', fPass: '', fPass2: '', fErr: '', confirmRm: false
+    });
+  }
+  save() {
+    const s = this.state, list = s.list || [];
+    const p = list.find((x) => x.id === s.fFor);
+    const isAdmin = s.fFirst || (p && p.admin);
+    const name = (s.fName || '').trim();
+    if (!name) return this.setState({ fErr: 'Type a name.' });
+    const body = { name: name, color: s.fColor };
+    if (isAdmin) {
+      if (s.fFirst || s.fPass) {
+        if ((s.fPass || '').length < 6) return this.setState({ fErr: 'The password needs at least 6 characters.' });
+        if (s.fPass !== s.fPass2) return this.setState({ fErr: 'The two passwords are different.' });
+        body.secret = s.fPass;
+      }
+    } else if (s.fPinOn) {
+      if (s.fPin) {
+        if (!/^\d{4,8}$/.test(s.fPin)) return this.setState({ fErr: 'A PIN is 4 to 8 digits.' });
+        body.secret = s.fPin;
+      } else if (!(p && p.locked)) return this.setState({ fErr: 'Type a PIN, or turn the lock off.' });
+    } else if (p && p.locked) body.secret = '';
+    this.setState({ busy: true, fErr: '' });
+    const req = p ? this.api('/api/profiles/' + p.id, { method: 'PATCH', body: body }) : this.api('/api/profiles', { method: 'POST', body: body });
+    req.then((v) => {
+      this.setState({ busy: false, formOpen: false });
+      if (s.fFirst && v.profile) { this.enter(v.profile); return; }
+      return this.load();
+    }).catch((e) => this.setState({ busy: false, fErr: e.message }));
+  }
+  remove() {
+    const s = this.state;
+    if (!s.confirmRm) { this.setState({ confirmRm: true }); return; }
+    this.api('/api/profiles/' + s.fFor, { method: 'DELETE' }).then(() => { this.setState({ formOpen: false }); return this.load(); })
+      .catch((e) => this.setState({ fErr: e.message }));
+  }
+
   renderVals() {
     const s = this.state || {};
     const set = (o) => this.setState(o);
     const COLS = [['#3a2f22', '#F5A524', 'Amber'], ['#2b3a3f', '#7fd0e0', 'Teal'], ['#3a2234', '#f09ad8', 'Pink'], ['#25323a', '#9cc0ff', 'Blue'], ['#2f3a24', '#b8e07a', 'Green'], ['#3a2a24', '#ff9a7a', 'Coral']];
-    const KINDS = ['Normal', 'Kids', 'Guest'];
-    const KDESC = ['Their own history, ratings and picks. They can ask you for titles.', 'Only titles rated for kids, a simpler Home, and no Server or Settings.', 'Watches without saving history or ratings. Good for visitors.'];
-    const base = [
-      { name: 'Filipe', kind: 'Normal', c: 0, lock: true, role: 'Admin' },
-      { name: 'Marta', kind: 'Normal', c: 1, lock: false, role: 'Profile' },
-      { name: 'Kids', kind: 'Kids', c: 4, lock: false, role: 'Kids profile' },
-    ];
-    const all = base.concat(s.added || []);
-    const fc = s.fColor == null ? 2 : s.fColor;
-    const kind = s.fKind || 0;
-    const fName = s.fName || '';
-    const editing = !!s.editing;
+    const col = (i) => COLS[(i || 0) % COLS.length];
+    const list = s.list || [];
+    const here = this.adminHere();
+    const editing = !!s.editing && here;
+    const selP = list.find((x) => x.id === s.sel);
+    const fP = list.find((x) => x.id === s.fFor);
+    const fIsAdmin = !!(s.fFirst || (fP && fP.admin));
+    const fc = col(s.fColor);
+    const signedHere = !!(s.me && this.who() === String(s.me.id));
     const v = {
-      z: s.z || 0.9, rootCls: '', editing: editing,
-      people: all.map((p) => ({ name: p.name, kind: p.kind, initial: p.name.charAt(0).toUpperCase(), bg: COLS[p.c][0], fg: COLS[p.c][1], badge: p.kind !== 'Normal', lock: !!p.lock, role: p.role })),
-      canAdd: all.length < 6,
+      z: s.z || 0.9, rootCls: s.formOpen ? 'tall' : '',
+      loading: !s.loaded, loadMsg: s.loadErr || 'Loading profiles…',
+      picking: !!s.loaded, editing: editing,
+      canBack: signedHere && !s.fFirst, backHref: this.next(), meName: s.me ? s.me.name : '',
+      people: list.map((p) => ({
+        name: p.name, initial: p.name.charAt(0).toUpperCase(), bg: col(p.color)[0], fg: col(p.color)[1],
+        lock: p.locked, role: p.admin ? 'Admin' : p.locked ? 'PIN' : '',
+        cls: s.sel === p.id || (s.formOpen && s.fFor === p.id) ? 'sel' : '',
+        aria: editing ? 'Edit ' + p.name : 'Watch as ' + p.name,
+        go: () => this.pick(p)
+      })),
+      canAdd: editing && list.length < 12,
+      openAdd: () => this.openForm(null),
+      showManage: list.length > 0 && !s.formOpen && !selP,
       manLabel: editing ? 'Done' : 'Manage profiles', manCls: editing ? 'on' : '',
-      toggleEdit: () => set({ editing: !editing }),
-      formOpen: !!s.formOpen,
-      openForm: () => set({ formOpen: true, fName: '', fKind: 0, fColor: all.length % 6, fPin: false }),
-      closeForm: () => set({ formOpen: false }),
-      setFName: (e) => set({ fName: e.target.value }),
-      fName: fName, fBg: COLS[fc][0], fFg: COLS[fc][1], fInitial: (fName || '?').charAt(0).toUpperCase(),
-      kDesc: KDESC[kind],
-      swatches: COLS.map((c, i) => ({ bg: c[1], label: c[2], cls: i === fc ? 'on' : '', pick: () => set({ fColor: i }) })),
-      pinCls: s.fPin ? 'on' : '', togglePin: () => set({ fPin: !s.fPin }),
-      addProfile: () => { if (!fName.trim()) return; set({ added: (s.added || []).concat([{ name: fName.trim(), kind: KINDS[kind], c: fc, lock: !!s.fPin, role: kind === 0 ? 'Profile' : KINDS[kind] + ' profile' }]), formOpen: false }); },
+      toggleEdit: () => {
+        if (editing) { set({ editing: false, formOpen: false }); return; }
+        if (here) { set({ editing: true }); return; }
+        // Managing needs the admin: ask for the admin's password first.
+        const a = list.find((x) => x.admin);
+        if (a) { set({ sel: a.id, secret: '', msg: 'Sign in as the admin to manage profiles.', msgErr: false, thenManage: true }); setTimeout(() => { const i = document.querySelector('.ask .in'); if (i) i.focus(); }, 60); }
+      },
+      // signing in to a locked profile
+      asking: !!selP && !s.formOpen,
+      askLabel: selP ? (selP.admin ? selP.name + "'s password" : selP.name + "'s PIN") : '',
+      askHint: selP && selP.admin ? 'Password' : '4 to 8 digits', askMode: selP && selP.admin ? 'text' : 'numeric',
+      secret: s.secret || '',
+      typeSecret: (e) => { this.state.secret = e.target.value; },
+      secretKey: (e) => { if (e.key === 'Enter') this.login(selP, e.target.value); else if (e.key === 'Escape') set({ sel: null, thenManage: false, msg: '' }); },
+      submit: () => this.login(selP, this.state.secret),
+      openLabel: s.busy ? 'Checking…' : 'Open',
+      msg: s.msg || '', msgCls: s.msgErr ? 'err' : '',
+      closeAll: () => set({ sel: null, formOpen: false, thenManage: false, msg: '', fErr: '' }),
+      // add or edit form
+      formOpen: !!s.formOpen, formCls: s.fFirst ? 'first' : '', fFirst: !!s.fFirst, canCancel: !s.fFirst,
+      formTitle: s.fFirst ? 'Make the admin profile' : fP ? 'Edit ' + fP.name : 'New profile',
+      fName: s.fName || '', typeFName: (e) => set({ fName: e.target.value }),
+      fBg: fc[0], fFg: fc[1], fInitial: (s.fName || '?').trim().charAt(0).toUpperCase() || '?',
+      swatches: COLS.map((c, i) => ({ bg: c[1], label: c[2], cls: i === s.fColor ? 'on' : '', pick: () => set({ fColor: i }) })),
+      fIsAdmin: fIsAdmin, fNotAdmin: !fIsAdmin,
+      passLabel: s.fFirst ? 'Password' : 'New password', passHint: s.fFirst ? 'At least 6 characters' : 'Leave empty to keep it',
+      fPass: s.fPass || '', fPass2: s.fPass2 || '',
+      typeFPass: (e) => { this.state.fPass = e.target.value; }, typeFPass2: (e) => { this.state.fPass2 = e.target.value; },
+      fPinOn: !!s.fPinOn, pinCls: s.fPinOn ? 'on' : '', togglePin: () => set({ fPinOn: !s.fPinOn }),
+      pinNote: 'Asks for the PIN before anyone opens this profile',
+      pinLabel: fP && fP.locked ? 'New PIN (leave empty to keep it)' : 'PIN',
+      fPin: s.fPin || '', typeFPin: (e) => { this.state.fPin = e.target.value; },
+      saveLabel: s.busy ? 'Saving…' : s.fFirst ? 'Create admin' : fP ? 'Save' : 'Add profile',
+      save: () => this.save(),
+      canRemove: !!fP && !fP.admin,
+      rmLabel: s.confirmRm ? 'Remove ' + (fP ? fP.name : '') + ' and their history? Click again' : 'Remove profile',
+      rmCls: s.confirmRm ? 'on' : '', removeIt: () => this.remove(),
+      fErr: s.fErr || ''
     };
-    for (let i = 0; i < 3; i++) { v['k' + i] = i === kind ? 'on' : ''; v['pk' + i] = ((k) => () => set({ fKind: k }))(i); }
     return v;
   }
 }

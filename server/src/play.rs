@@ -262,7 +262,7 @@ async fn can_tonemap() -> bool {
 // ---------- handlers ----------
 
 /// GET /api/play/{file}: everything the player needs before it starts.
-pub async fn info(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+pub async fn info(St(s): St<State>, axum::Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>) -> Response {
     let Some(f) = s.db.play_file(id) else { return err(StatusCode::NOT_FOUND, "That file is not on this server any more.") };
     let path = PathBuf::from(&f.path);
     if !path.exists() {
@@ -273,7 +273,7 @@ pub async fn info(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
         Err(e) => return err(StatusCode::UNPROCESSABLE_ENTITY, &e),
     };
     let media = summary(&raw, &path);
-    let t = s.db.title(f.title_id).unwrap_or(Value::Null);
+    let t = s.db.title(f.title_id, me.id).unwrap_or(Value::Null);
     let mut episode = Value::Null;
     let mut file = json!({ "id": f.id, "name": path.file_name().map(|n| n.to_string_lossy().into_owned()) });
     let pick = |list: &Value| list.as_array().and_then(|l| l.iter().find(|x| x["id"] == f.id).cloned());
@@ -291,7 +291,7 @@ pub async fn info(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
     if let Some(o) = file.as_object_mut() {
         o.remove("path");
     }
-    let episodes = if f.episode_id.is_some() { Value::Array(s.db.episode_files(f.title_id)) } else { Value::Array(vec![]) };
+    let episodes = if f.episode_id.is_some() { Value::Array(s.db.episode_files(f.title_id, me.id)) } else { Value::Array(vec![]) };
     Json(json!({
         "file": file,
         "title": {
@@ -521,18 +521,18 @@ pub struct Progress {
 }
 
 /// PUT or POST /api/progress/{file}: where playback is. POST is for navigator.sendBeacon on the way out.
-pub async fn save_progress(St(s): St<State>, UrlPath(id): UrlPath<i64>, body: axum::body::Bytes) -> Response {
+pub async fn save_progress(St(s): St<State>, axum::Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>, body: axum::body::Bytes) -> Response {
     let Ok(p) = serde_json::from_slice::<Progress>(&body) else { return err(StatusCode::BAD_REQUEST, "Send position and duration in seconds.") };
     if !p.position.is_finite() || !p.duration.is_finite() || s.db.play_file(id).is_none() {
         return err(StatusCode::BAD_REQUEST, "That isn't a file or a position Flux knows.");
     }
-    s.db.save_progress(id, p.position, p.duration, p.watched);
+    s.db.save_progress(me.id, id, p.position, p.duration, p.watched);
     StatusCode::NO_CONTENT.into_response()
 }
 
 /// GET /api/continue: the Continue watching row.
-pub async fn continue_watching(St(s): St<State>) -> Json<Value> {
-    Json(Value::Array(s.db.continue_watching(20)))
+pub async fn continue_watching(St(s): St<State>, axum::Extension(me): crate::auth::Who) -> Json<Value> {
+    Json(Value::Array(s.db.continue_watching(me.id, 20)))
 }
 
 #[cfg(test)]

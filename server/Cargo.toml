@@ -23,6 +23,8 @@ tokio-util = { version = "0.7", features = ["io"] }
 tower = { version = "0.5", features = ["util"] }
 librqbit = { version = "9.1.0", default-features = false, features = ["rust-tls"] }
 bytes = "1"
+argon2 = { version = "0.5", features = ["std"] }
+getrandom = "0.2"
 
 [profile.release]
 lto = true

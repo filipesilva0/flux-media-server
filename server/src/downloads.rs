@@ -50,7 +50,7 @@ const FIND_FOR: Duration = Duration::from_secs(15 * 60);
 /// Finished downloads stay on the list this long.
 const SHOW_DONE_FOR: i64 = 7 * 24 * 60 * 60;
 
-#[derive(Debug, Deserialize, Default)]
+#[derive(Debug, Deserialize, serde::Serialize, Default, Clone)]
 pub struct NewDownload {
     #[serde(default)]
     pub magnet: Option<String>,
