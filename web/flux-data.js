@@ -522,12 +522,27 @@
     return d;
   };
 
-  // One release in a search answer, with Copy and Open for the magnet.
-  function hitRow(h, key) {
+  // One release in a search answer: Download sends it to Flux's own download
+  // engine; Copy gives the magnet link to another app. ctx says what it is for.
+  S.dlBusy = {}; S.dlDone = {}; S.dlErr = {};
+  function hitRow(h, key, ctx) {
+    var torrent = h.kind === 'torrent' && (h.magnet || h.link);
+    var id = (h.magnet || h.link || key);
     return {
       title: h.title, res: h.resolution || '', seeds: h.kind === 'torrent' ? nice(h.seeders) : '·',
       meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
-      magnet: h.magnet || '', link: !h.magnet && h.link ? h.link : '',
+      magnet: h.magnet || '', link: !torrent && h.link ? h.link : '',
+      canDl: !!torrent && !S.dlDone[id], dlDone: !!S.dlDone[id], err: S.dlErr[id] || '',
+      dlLabel: S.dlBusy[id] ? 'Adding…' : 'Download',
+      dl: function () {
+        if (S.dlBusy[id]) return;
+        S.dlBusy[id] = true; S.dlErr[id] = ''; redraw();
+        var body = { magnet: h.magnet || null, link: h.magnet ? null : h.link, name: h.title };
+        if (ctx) { body.kind = ctx.kind; body.title = ctx.title; body.year = ctx.year || null; body.poster = ctx.poster || null; body.wish_id = ctx.wish_id || null; }
+        api('/api/downloads', { method: 'POST', body: body })
+          .then(function () { S.dlBusy[id] = false; S.dlDone[id] = true; redraw(); if (page === 'wishlist') loadDls(); })
+          .catch(function (e) { S.dlBusy[id] = false; S.dlErr[id] = e.message; redraw(); });
+      },
       copyLabel: S.copied === key ? 'Copied' : 'Copy',
       copy: function () {
         var done = function () { set({ copied: key }); setTimeout(function () { if (S.copied === key) set({ copied: null }); }, 2000); };
@@ -535,6 +550,62 @@
         else { var t = document.createElement('textarea'); t.value = h.magnet; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (er) { } t.remove(); done(); }
       }
     };
+  }
+
+  // ---------- downloads (Wishlist › On its way) ----------
+  var dlTimer = null;
+  function loadDls() {
+    clearTimeout(dlTimer);
+    return api('/api/downloads').then(function (v) {
+      S.dls = v; S.dlActErr = '';
+      var busy = v.items.some(function (x) { return x.state !== 'done' && x.state !== 'failed'; });
+      dlTimer = setTimeout(function () { if (document.hidden) { dlTimer = setTimeout(loadDls, 5000); } else loadDls(); }, busy ? 2000 : 15000);
+      redraw();
+    }).catch(function () { dlTimer = setTimeout(loadDls, 10000); });
+  }
+  function rate(bps) { return bps >= 1048576 ? (bps / 1048576).toFixed(1) + ' MB/s' : Math.round((bps || 0) / 1024) + ' KB/s'; }
+  function left(sec) {
+    if (sec < 90) return 'under 2 min left';
+    var m = Math.round(sec / 60);
+    if (m < 90) return 'about ' + m + ' min left';
+    var h = Math.round(m / 60);
+    return h < 48 ? 'about ' + plural(h, 'hour', 'hours') + ' left' : 'about ' + plural(Math.round(h / 24), 'day', 'days') + ' left';
+  }
+  function dlAct(x, what) {
+    var req = what === 'remove' ? api('/api/downloads/' + x.id, { method: 'DELETE' }) : api('/api/downloads/' + x.id + '/' + what, { method: 'POST' });
+    return req.then(loadDls).catch(function (e) { set({ dlActErr: e.message }); });
+  }
+  function dlRow(x) {
+    var pct = x.total ? Math.min(100, Math.floor(100 * x.done / x.total)) : 0;
+    var o = {
+      title: x.title ? x.title + (x.year && x.kind === 'movie' ? ' (' + x.year + ')' : '') : x.name,
+      name: x.name, bg: art(x.poster, x.title || x.name),
+      meta: [x.title ? x.name : '', x.kind === 'show' ? 'Show' : x.kind === 'movie' ? 'Film' : '', x.total ? size(x.total) : ''].filter(Boolean).join(' · '),
+      pct: (x.state === 'done' ? 100 : pct) + '%', ssCls: '', barCls: '', note: '',
+      canPause: x.state === 'downloading' || x.state === 'starting', canResume: x.state === 'paused' || x.state === 'failed',
+      resumeLabel: x.state === 'failed' ? 'Try again' : 'Resume',
+      pause: function () { dlAct(x, 'pause'); }, resume: function () { dlAct(x, 'resume'); }
+    };
+    var rmKey = 'dl' + x.id;
+    var done = x.state === 'done';
+    o.rmLabel = S.confirm === rmKey ? (done ? 'Clear' : 'Delete it? Click again') : done ? 'Clear' : 'Remove';
+    o.rmCls = 'rm' + (S.confirm === rmKey ? ' on' : '');
+    o.remove = done ? function () { dlAct(x, 'remove'); } : confirmClick(rmKey, function () { dlAct(x, 'remove'); });
+    if (x.state === 'starting') { o.status = 'Getting ready'; o.note = x.problem || 'Asking other people for the file list'; o.barCls = 'dim'; }
+    else if (x.state === 'downloading') {
+      o.status = 'Downloading';
+      o.note = x.speed ? rate(x.speed) + (x.eta != null ? ' · ' + left(x.eta) : '') + (x.peers ? ' · ' + plural(x.peers, 'person', 'people') : '')
+        : x.peers ? 'Connected to ' + plural(x.peers, 'person', 'people') + ', waiting for data' : 'Looking for people sharing it';
+    }
+    else if (x.state === 'paused') { o.status = 'Paused'; o.note = x.total ? size(x.done) + ' of ' + size(x.total) : ''; o.barCls = 'dim'; }
+    else if (x.state === 'organizing') { o.status = 'Organizing'; o.note = 'Renaming and moving it into your library'; o.barCls = 'dim'; }
+    else if (done) {
+      o.status = 'In your library'; o.ssCls = 'ok'; o.barCls = 'ok';
+      var to = (x.filed_to || [])[0] || '';
+      o.note = to ? to.replace(/\/[^/]*$/, '') : 'Finished ' + ago(x.finished_at);
+    }
+    else { o.status = 'Problem'; o.ssCls = 'warn'; o.barCls = 'warn'; o.note = x.problem || 'Something went wrong.'; }
+    return o;
   }
 
   // ---------- Explore and wishlist ----------
@@ -597,7 +668,8 @@
           (f.res.sources.length ? ' · ' + f.res.sources.map(function (x) { return x.name + ': ' + (x.problem || x.found); }).join(' · ') : ' · no indexers are on');
       o.noteCls = f && f.err ? 'warn' : '';
       o.open = !!(f && f.open && f.res);
-      o.hits = o.open ? f.res.hits.slice(0, 25).map(function (h, i) { return hitRow(h, 'w' + w.id + ':' + i); }) : [];
+      var ctx = { kind: w.kind, title: w.title, year: w.year, poster: w.poster, wish_id: w.id };
+      o.hits = o.open ? f.res.hits.slice(0, 25).map(function (h, i) { return hitRow(h, 'w' + w.id + ':' + i, ctx); }) : [];
       o.findLabel = f && f.busy ? 'Searching…' : o.open ? 'Hide releases' : 'Find releases';
       o.find = function () {
         if (f && f.busy) return;
@@ -610,6 +682,12 @@
       };
       return o;
     }
+    var dls = S.dls ? S.dls.items : [];
+    d.dls = dls.map(dlRow);
+    d.anyDl = dls.length > 0; d.noDl = !!S.dls && !dls.length;
+    var active = dls.filter(function (x) { return x.state === 'downloading'; });
+    var speed = active.reduce(function (a, x) { return a + (x.speed || 0); }, 0);
+    d.dlSub = S.dlActErr ? S.dlActErr : active.length ? plural(active.length, 'download', 'downloads') + ' running' + (speed ? ' · ' + rate(speed) : '') : 'Downloads and where they were filed';
     d.get = list.filter(function (w) { return w.state === 'get'; }).map(row);
     d.saved = list.filter(function (w) { return w.state === 'saved'; }).map(row);
     d.anyGet = d.get.length > 0; d.noGet = !!S.wish && !d.anyGet;
@@ -989,6 +1067,43 @@
         }
       };
     });
+    var ds = cfg.downloads || {};
+    d.dlDefault = ds.default_dir || '';
+    d.dlDir = S.dlDir != null ? S.dlDir : ds.dir || '';
+    d.typeDlDir = function (e) { S.dlDir = e.target.value; };
+    d.dlDirErr = S.dlDirErr || '';
+    d.dlDirNote = S.dlDirSaved ? 'Saved. New downloads go here.' : '';
+    d.dlDirLabel = S.dlDirBusy ? 'Saving…' : 'Save';
+    d.saveDlDir = function () {
+      if (S.dlDirBusy) return;
+      set({ dlDirBusy: true, dlDirErr: '', dlDirSaved: false });
+      api('/api/settings/downloads', { method: 'PUT', body: { dir: d.dlDir.trim() } })
+        .then(function (v) { cfg.downloads = v; set({ dlDirBusy: false, dlDir: null, dlDirSaved: true }); })
+        .catch(function (e) { set({ dlDirBusy: false, dlDirErr: e.message }); });
+    };
+    var org = p.organize !== false;
+    d.orgCls = org ? 'on' : '';
+    d.orgText = org ? 'Renamed like Films/Heat (1995)/Heat (1995).mkv and TV/Severance/Season 01/Severance - S01E01.mkv, then added to your library.'
+      : 'Off: finished downloads stay in the download folder as they are.';
+    d.orgToggle = function () { savePref('organize', !org); };
+    d.dlPort = ds.port || 6881;
+    d.targets = [['films', 'Films go to', 'movies'], ['shows', 'Shows go to', 'tv']].map(function (t) {
+      var cur = ds[t[0]];
+      var pick = function (lib) {
+        S.open = '';
+        api('/api/settings/downloads', { method: 'PUT', body: { target: t[0], library: lib } }).then(function (v) { cfg.downloads = v; redraw(); })
+          .catch(function (e) { set({ dlDirErr: e.message }); });
+      };
+      var fit = libs.filter(function (l) { return l.kind === t[2] || l.kind === 'mixed'; });
+      return {
+        name: t[1], path: cur ? cur.path : 'No ' + (t[0] === 'films' ? 'films' : 'TV') + ' folder yet. Add one under Media.',
+        noteCls: cur ? '' : 'warn', label: cur ? (libs.filter(function (l) { return l.id === cur.library; })[0] || { path: '' }).path.split('/').pop() || 'Folder' : 'None',
+        open: S.open === 'dl' + t[0], toggle: function () { set({ open: S.open === 'dl' + t[0] ? '' : 'dl' + t[0] }); },
+        opts: [{ label: 'Automatic', note: 'The first ' + (t[0] === 'films' ? 'films' : 'TV') + ' folder', cls: '', go: function () { pick(null); } }].concat(fit.map(function (l) {
+          return { label: l.path, note: KINDS[l.kind] || '', cls: cur && cur.library === l.id ? 'on' : '', go: function () { pick(l.id); } };
+        }))
+      };
+    });
     d.sq = S.sq || ''; d.sqErr = S.sqErr || '';
     d.sqLabel = S.sqBusy ? 'Searching…' : 'Search';
     d.typeSq = function (e) { S.sq = e.target.value; };
@@ -1173,7 +1288,7 @@
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
       if (page === 'explore') loadExplore();
-      if (page === 'wishlist') loadWish();
+      if (page === 'wishlist') { loadWish(); loadDls(); }
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
       if (page === 'index') {

@@ -185,6 +185,7 @@ impl Db {
         let conn = Connection::open(path)?;
         conn.execute_batch(SCHEMA)?;
         conn.execute_batch(crate::explore::WISHLIST_SCHEMA)?;
+        conn.execute_batch(crate::downloads::SCHEMA)?;
         migrate(&conn);
         Ok(Db(Arc::new(Mutex::new(conn))))
     }
@@ -194,6 +195,7 @@ impl Db {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(SCHEMA).unwrap();
         conn.execute_batch(crate::explore::WISHLIST_SCHEMA).unwrap();
+        conn.execute_batch(crate::downloads::SCHEMA).unwrap();
         migrate(&conn);
         Db(Arc::new(Mutex::new(conn)))
     }

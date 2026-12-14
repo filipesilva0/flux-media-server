@@ -20,6 +20,7 @@ use crate::worker::Worker;
 pub struct State {
     pub db: Db,
     pub worker: Worker,
+    pub downloads: crate::downloads::Downloads,
     pub meta: Client,
     /// Where the folder picker starts and where Flux looks for media folders.
     pub roots: Vec<PathBuf>,
@@ -34,8 +35,10 @@ impl State {
     pub fn test() -> State {
         let db = Db::memory();
         let meta = Client::with_hosts("http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", std::time::Duration::ZERO);
+        let worker = Worker::new(db.clone(), meta.clone());
         State {
-            worker: Worker::new(db.clone(), meta.clone()),
+            downloads: crate::downloads::Downloads::new(db.clone(), worker.clone(), std::env::temp_dir(), vec![std::env::temp_dir()], false),
+            worker,
             db,
             meta,
             roots: vec![std::env::temp_dir()],
@@ -80,6 +83,12 @@ pub fn routes(state: State) -> Router {
         .route("/api/play/{id}/frame", get(crate::play::frame))
         .route("/api/progress/{id}", put(crate::play::save_progress).post(crate::play::save_progress))
         .route("/api/continue", get(crate::play::continue_watching))
+        .route("/api/downloads", get(downloads).post(add_download))
+        .route("/api/downloads/done", axum::routing::delete(clear_downloads))
+        .route("/api/downloads/{id}", axum::routing::delete(remove_download))
+        .route("/api/downloads/{id}/pause", post(pause_download))
+        .route("/api/downloads/{id}/resume", post(resume_download))
+        .route("/api/settings/downloads", put(set_download_settings))
         .with_state(state)
 }
 
@@ -329,6 +338,7 @@ fn prefs_defaults() -> Value {
         "skip_intros": true,
         "autoplay_next": true,
         "rate_prompt": true,
+        "organize": true,
     })
 }
 
@@ -339,7 +349,7 @@ fn pref_ok(key: &str, v: &Value) -> bool {
         "audio_lang" | "sub_lang" => v.as_str().map(|s| (2..=8).contains(&s.len()) && s.chars().all(|c| c.is_ascii_alphabetic())).unwrap_or(false),
         "subs" => matches!(v.as_str(), Some("off" | "foreign" | "always")),
         "sub_size" => matches!(v.as_i64(), Some(3..=9)),
-        "skip_intros" | "autoplay_next" | "rate_prompt" => v.is_boolean(),
+        "skip_intros" | "autoplay_next" | "rate_prompt" | "organize" => v.is_boolean(),
         _ => false,
     }
 }
@@ -366,7 +376,70 @@ async fn settings(St(s): St<State>) -> Json<Value> {
         "version": env!("CARGO_PKG_VERSION"),
         "config_dir": s.config_dir,
         "roots": s.roots,
+        "downloads": s.downloads.settings(),
     }))
+}
+
+// ---------- downloads ----------
+
+async fn downloads(St(s): St<State>) -> Json<Value> {
+    Json(json!({ "items": s.downloads.list(), "settings": s.downloads.settings() }))
+}
+
+async fn add_download(St(s): St<State>, Json(b): Json<crate::downloads::NewDownload>) -> Response {
+    match s.downloads.add(b).await {
+        Ok(id) => Json(json!({ "id": id })).into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, &e),
+    }
+}
+
+async fn pause_download(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    match s.downloads.pause(id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, &e),
+    }
+}
+
+async fn resume_download(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    match s.downloads.resume(id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => err(StatusCode::BAD_REQUEST, &e),
+    }
+}
+
+async fn remove_download(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
+    match s.downloads.remove(id).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => err(StatusCode::NOT_FOUND, &e),
+    }
+}
+
+async fn clear_downloads(St(s): St<State>) -> StatusCode {
+    s.downloads.clear_done();
+    StatusCode::NO_CONTENT
+}
+
+#[derive(Deserialize)]
+struct DownloadSettings {
+    dir: Option<String>,
+    /// "films" | "shows", with the library folder to file them into (null = automatic).
+    target: Option<String>,
+    #[serde(default)]
+    library: Option<i64>,
+}
+
+async fn set_download_settings(St(s): St<State>, Json(b): Json<DownloadSettings>) -> Response {
+    if let Some(dir) = b.dir {
+        if let Err(e) = s.downloads.set_dir(&dir) {
+            return err(StatusCode::BAD_REQUEST, &e);
+        }
+    }
+    if let Some(t) = b.target {
+        if let Err(e) = s.downloads.set_target(&t, b.library) {
+            return err(StatusCode::BAD_REQUEST, &e);
+        }
+    }
+    Json(s.downloads.settings()).into_response()
 }
 
 async fn set_prefs(St(s): St<State>, Json(b): Json<Value>) -> Response {

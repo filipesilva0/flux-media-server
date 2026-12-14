@@ -10,7 +10,7 @@
 <p align="center">Films and TV, your whole home media stack in one self-hosted app.</p>
 
 > [!WARNING]
-> **Pre-alpha preview.** Flux scans your film and TV folders and fills the Library with them, with posters and details from free sources (TVmaze, Wikidata and Wikipedia, plus TMDB if you add your own free key). Films and episodes play in the browser: directly when the browser can open the file, otherwise converted on the fly with ffmpeg. Nothing downloads yet. Star or watch the repo to follow along.
+> **Pre-alpha preview.** Flux scans your film and TV folders and fills the Library with them, with posters and details from free sources (TVmaze, Wikidata and Wikipedia, plus TMDB if you add your own free key). Films and episodes play in the browser: directly when the browser can open the file, otherwise converted on the fly with ffmpeg. Flux searches the indexers you turn on and downloads releases with its own torrent engine, then renames them and files them into your library. Star or watch the repo to follow along.
 
 ## What Flux is
 
@@ -56,6 +56,17 @@ See [`docker-compose.yml`](docker-compose.yml) for the ports and volumes. The im
 4. Open Flux from the dashboard and follow the setup wizard.
 
 Flux mounts `/DATA`, so its folder picker shows the same folders as ZimaOS Files.
+
+## Downloads
+
+Press **Download** on any release in a search (Settings › Downloads, or Find releases on the Wishlist). Flux downloads it with its built-in torrent engine into `/DATA/Downloads/Flux` (change it in Settings › Downloads), shows the progress under Wishlist › On its way, and when it's done renames it and moves it into your library:
+
+```
+Movies/Heat (1995)/Heat (1995).mkv
+TV Shows/Severance/Season 01/Severance - S01E01 - Good News About Hell.mkv
+```
+
+Only video and subtitle files are downloaded; samples, `.nfo`, `.exe` and the like are skipped. Downloads work without opening anything on your router. Forwarding port 6881 (TCP and UDP) to the server lets more people connect, which makes downloads faster. Set `FLUX_TORRENT_PORT` to use another port.
 
 ## Development
 
