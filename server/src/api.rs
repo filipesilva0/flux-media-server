@@ -7,7 +7,7 @@ use axum::{
     http::StatusCode,
     response::{IntoResponse, Response},
     routing::{get, post, put},
-    Json, Router,
+    Extension, Json, Router,
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -28,12 +28,19 @@ pub struct State {
     /// For testing download sources (user-supplied addresses).
     pub http: reqwest::Client,
     pub started: std::time::Instant,
+    /// Wrong passwords and PINs, to slow down guessing.
+    pub tries: crate::auth::Tries,
 }
 
 impl State {
     #[cfg(test)]
     pub fn test() -> State {
         let db = Db::memory();
+        // Tests act as the admin, signed in with the session "test-admin".
+        let admin = db.add_profile("Admin", 0, Some("password")).unwrap();
+        db.conn()
+            .execute("INSERT INTO sessions(token, profile_id, created_at, seen_at) VALUES('test-admin', ?1, ?2, ?2)", rusqlite::params![admin.id, crate::db::now()])
+            .unwrap();
         let meta = Client::with_hosts("http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", "http://127.0.0.1:9", std::time::Duration::ZERO);
         let worker = Worker::new(db.clone(), meta.clone());
         State {
@@ -45,12 +52,23 @@ impl State {
             config_dir: std::env::temp_dir(),
             http: crate::sources::client(),
             started: std::time::Instant::now(),
+            tries: Default::default(),
         }
     }
 }
 
 pub fn routes(state: State) -> Router {
+    use crate::auth;
     Router::new()
+        .route("/api/profiles", get(auth::list).post(auth::add))
+        .route("/api/profiles/{id}", axum::routing::patch(auth::edit).delete(auth::remove))
+        .route("/api/login", post(auth::login))
+        .route("/api/logout", post(auth::logout))
+        .route("/api/me", get(auth::me))
+        .route("/api/requests", get(auth::requests))
+        .route("/api/requests/{id}", axum::routing::delete(auth::cancel))
+        .route("/api/requests/{id}/approve", post(auth::approve))
+        .route("/api/requests/{id}/decline", post(auth::decline))
         .route("/api/status", get(status))
         .route("/api/system", get(system))
         .route("/api/libraries", get(libraries).post(add_library))
@@ -90,6 +108,7 @@ pub fn routes(state: State) -> Router {
         .route("/api/downloads/{id}/pause", post(pause_download))
         .route("/api/downloads/{id}/resume", post(resume_download))
         .route("/api/settings/downloads", put(set_download_settings))
+        .route_layer(axum::middleware::from_fn_with_state(state.clone(), crate::auth::gate))
         .with_state(state)
 }
 
@@ -108,6 +127,7 @@ async fn status(St(s): St<State>) -> Json<Value> {
         "libraries": s.db.libraries(),
         "tmdb": s.db.setting("tmdb_key").is_some(),
         "setup_done": s.db.setting("setup_done").is_some(),
+        "profiles": s.db.profile_count(),
         "version": env!("CARGO_PKG_VERSION"),
     }))
 }
@@ -241,8 +261,8 @@ async fn titles(St(s): St<State>) -> Json<Value> {
     Json(json!(s.db.titles()))
 }
 
-async fn title(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
-    match s.db.title(id) {
+async fn title(St(s): St<State>, Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>) -> Response {
+    match s.db.title(id, me.id) {
         Some(t) => Json(t).into_response(),
         None => err(StatusCode::NOT_FOUND, "That title is not on this server."),
     }
@@ -387,7 +407,16 @@ async fn downloads(St(s): St<State>) -> Json<Value> {
     Json(json!({ "items": s.downloads.list(), "settings": s.downloads.settings() }))
 }
 
-async fn add_download(St(s): St<State>, Json(b): Json<crate::downloads::NewDownload>) -> Response {
+/// POST /api/downloads: the admin downloads; anyone else asks the admin.
+async fn add_download(St(s): St<State>, Extension(me): crate::auth::Who, Json(v): Json<Value>) -> Response {
+    let Ok(b) = serde_json::from_value::<crate::downloads::NewDownload>(v.clone()) else { return err(StatusCode::BAD_REQUEST, "That isn't a download Flux understands.") };
+    if !me.admin {
+        if b.magnet.as_deref().unwrap_or("").is_empty() && b.link.as_deref().unwrap_or("").is_empty() {
+            return err(StatusCode::BAD_REQUEST, "That release has no magnet or torrent link.");
+        }
+        let id = s.db.add_request(me.id, &b, v["size"].as_i64());
+        return (StatusCode::ACCEPTED, Json(json!({ "requested": id }))).into_response();
+    }
     match s.downloads.add(b).await {
         Ok(id) => Json(json!({ "id": id })).into_response(),
         Err(e) => err(StatusCode::BAD_REQUEST, &e),
@@ -710,7 +739,7 @@ mod tests {
     use tower::ServiceExt;
 
     async fn call(app: Router, method: &str, uri: &str, body: Option<Value>) -> (u16, Value) {
-        let mut req = Request::builder().method(method).uri(uri);
+        let mut req = Request::builder().method(method).uri(uri).header("cookie", "flux_session=test-admin");
         let body = match body {
             Some(b) => {
                 req = req.header("content-type", "application/json");
@@ -722,6 +751,101 @@ mod tests {
         let code = res.status().as_u16();
         let bytes = axum::body::to_bytes(res.into_body(), 1 << 22).await.unwrap();
         (code, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// A request as someone else: `cookie` is the raw Cookie header ("" = nobody).
+    async fn call_as(app: Router, cookie: &str, method: &str, uri: &str, body: Option<Value>) -> (u16, Value, Option<String>) {
+        let mut req = Request::builder().method(method).uri(uri).header("content-type", "application/json");
+        if !cookie.is_empty() {
+            req = req.header("cookie", cookie);
+        }
+        let res = app.oneshot(req.body(body.map(|b| Body::from(b.to_string())).unwrap_or_default()).unwrap()).await.unwrap();
+        let code = res.status().as_u16();
+        let set = res.headers().get("set-cookie").map(|v| v.to_str().unwrap().split(';').next().unwrap().to_string());
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 22).await.unwrap();
+        (code, serde_json::from_slice(&bytes).unwrap_or(Value::Null), set)
+    }
+
+    #[tokio::test]
+    async fn profiles_sign_in_and_ask_the_admin_to_download() {
+        let state = State::test();
+        let app = routes(state.clone());
+        let admin = "flux_session=test-admin";
+
+        // Nobody signed in: the picker works, the rest does not.
+        let (c, v, _) = call_as(app.clone(), "", "GET", "/api/profiles", None).await;
+        assert_eq!(c, 200);
+        assert_eq!(v["profiles"][0]["admin"], true);
+        assert_eq!(v["profiles"][0]["locked"], true);
+        assert_eq!(call_as(app.clone(), "", "GET", "/api/titles", None).await.0, 401);
+        assert_eq!(call_as(app.clone(), "flux_session=made-up", "GET", "/api/titles", None).await.0, 401);
+        // Only the admin adds profiles; a PIN is digits.
+        assert_eq!(call_as(app.clone(), "", "POST", "/api/profiles", Some(json!({"name": "Rui"}))).await.0, 401);
+        assert_eq!(call_as(app.clone(), admin, "POST", "/api/profiles", Some(json!({"name": "Rui", "secret": "12ab"}))).await.0, 400);
+        let (c, v, _) = call_as(app.clone(), admin, "POST", "/api/profiles", Some(json!({"name": "Rui", "color": 2, "secret": "1234"}))).await;
+        assert_eq!(c, 200, "{v}");
+        let rui = v["profile"]["id"].as_i64().unwrap();
+
+        // Signing in needs the PIN.
+        let (c, _, _) = call_as(app.clone(), "", "POST", "/api/login", Some(json!({"id": rui, "secret": "9999"}))).await;
+        assert_eq!(c, 403);
+        let (c, v, set) = call_as(app.clone(), "", "POST", "/api/login", Some(json!({"id": rui, "secret": "1234"}))).await;
+        assert_eq!(c, 200);
+        assert_eq!(v["me"]["name"], "Rui");
+        let rui_c = set.unwrap();
+        let (_, v, _) = call_as(app.clone(), &rui_c, "GET", "/api/me", None).await;
+        assert_eq!(v["me"]["admin"], false);
+
+        // Rui watches but can't change the server.
+        assert_eq!(call_as(app.clone(), &rui_c, "GET", "/api/titles", None).await.0, 200);
+        assert_eq!(call_as(app.clone(), &rui_c, "GET", "/api/continue", None).await.0, 200);
+        assert_eq!(call_as(app.clone(), &rui_c, "GET", "/api/settings", None).await.0, 403);
+        assert_eq!(call_as(app.clone(), &rui_c, "POST", "/api/libraries", Some(json!({"path": "/tmp", "kind": "mixed"}))).await.0, 403);
+        assert_eq!(call_as(app.clone(), &rui_c, "PATCH", &format!("/api/profiles/{rui}"), Some(json!({"secret": ""}))).await.0, 403);
+
+        // A download from Rui becomes a request for the admin.
+        let dl = json!({"magnet": "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567", "name": "Heat 1995 1080p", "kind": "movie", "title": "Heat", "year": 1995, "size": 7000000000i64});
+        let (c, v, _) = call_as(app.clone(), &rui_c, "POST", "/api/downloads", Some(dl.clone())).await;
+        assert_eq!(c, 202);
+        let req = v["requested"].as_i64().unwrap();
+        // Asking twice is still one request.
+        assert_eq!(call_as(app.clone(), &rui_c, "POST", "/api/downloads", Some(dl)).await.1["requested"], req);
+        assert!(state.downloads.list().is_empty());
+        let (_, v, _) = call_as(app.clone(), admin, "GET", "/api/requests", None).await;
+        assert_eq!(v.as_array().unwrap().len(), 1);
+        assert_eq!(v[0]["by"]["name"], "Rui");
+        assert_eq!(v[0]["size"], 7000000000i64);
+        let (_, v, _) = call_as(app.clone(), admin, "GET", "/api/me", None).await;
+        assert_eq!(v["requests"], 1);
+        assert_eq!(call_as(app.clone(), &rui_c, "POST", &format!("/api/requests/{req}/approve"), None).await.0, 403);
+        assert_eq!(call_as(app.clone(), admin, "POST", &format!("/api/requests/{req}/decline"), None).await.0, 204);
+        let (_, v, _) = call_as(app.clone(), &rui_c, "GET", "/api/requests", None).await;
+        assert_eq!(v[0]["state"], "declined");
+
+        // Signing out ends the session.
+        call_as(app.clone(), &rui_c, "POST", "/api/logout", None).await;
+        assert_eq!(call_as(app.clone(), &rui_c, "GET", "/api/titles", None).await.0, 401);
+        // Removing Rui; the admin stays.
+        assert_eq!(call_as(app.clone(), admin, "DELETE", &format!("/api/profiles/{rui}"), None).await.0, 204);
+        assert_eq!(call_as(app.clone(), admin, "DELETE", "/api/profiles/1", None).await.0, 400);
+    }
+
+    #[tokio::test]
+    async fn the_first_profile_is_the_admin() {
+        let mut state = State::test();
+        state.db = Db::memory();
+        let app = routes(state.clone());
+        let (_, v, _) = call_as(app.clone(), "", "GET", "/api/status", None).await;
+        assert_eq!(v["profiles"], 0);
+        assert_eq!(call_as(app.clone(), "", "POST", "/api/profiles", Some(json!({"name": "Filipe"}))).await.0, 400);
+        assert_eq!(call_as(app.clone(), "", "POST", "/api/profiles", Some(json!({"name": "Filipe", "secret": "short"}))).await.0, 400);
+        let (c, v, set) = call_as(app.clone(), "", "POST", "/api/profiles", Some(json!({"name": "Filipe", "secret": "long enough"}))).await;
+        assert_eq!(c, 200);
+        assert_eq!(v["profile"]["admin"], true);
+        let me = set.unwrap();
+        assert_eq!(call_as(app.clone(), &me, "GET", "/api/settings", None).await.0, 200);
+        // The second one made without signing in is refused.
+        assert_eq!(call_as(app.clone(), "", "POST", "/api/profiles", Some(json!({"name": "Eve", "secret": "long enough"}))).await.0, 401);
     }
 
     #[tokio::test]

@@ -188,6 +188,12 @@ body.wait .spin{display:block}
 <div class="fail" id="fail"><div><h1 id="fh">This can't play right now.</h1><p id="fp"></p><a id="fa" href="library.html">Back to your library</a></div></div>
 
 <script>
+// Who's watching is asked every time the web UI is opened (once per tab).
+(function () {
+  try { if (!sessionStorage.getItem('flux-who')) location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search)); } catch (e) { }
+})();
+</script>
+<script>
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
@@ -213,6 +219,10 @@ body.wait .spin{display:block}
     return fetch(path, opts).then(function (r) {
       return r.text().then(function (t) {
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+        if (r.status === 401 && j && j.signin) {
+          try { sessionStorage.removeItem('flux-who'); } catch (e) { }
+          location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search));
+        }
         if (!r.ok) throw new Error((j && j.error) || ('The server answered ' + r.status));
         return j;
       });

@@ -192,12 +192,15 @@ a{color:inherit;text-decoration:none}
 .t2{flex:1;font-size:14px;font-weight:600}
 .t2 span{display:block;font-weight:400;color:#9A9DA3;margin-top:3px}
 .later li{display:block}
+.who1{display:flex;align-items:center;gap:18px}
+.pav1{width:72px;height:72px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:600;flex:none}
+.swc{border:0;cursor:pointer}
 </style>
 </helmet>
 <div class="scr {{rootCls}}" style="zoom: {{z}}">
 
 <div class="hdr"><svg class="logo" viewBox="0 0 256 256" aria-hidden="true"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg><div class="wordm">flux</div>
- <div class="prog"><span>{{d.stepLabel}}</span><div class="segs"><i class="{{d.s1}}"></i><i class="{{d.s2}}"></i><i class="{{d.s3}}"></i></div></div>
+ <div class="prog"><span>{{d.stepLabel}}</span><div class="segs"><i class="{{d.s1}}"></i><i class="{{d.s2}}"></i><i class="{{d.s3}}"></i><i class="{{d.s4}}"></i></div></div>
 </div>
 <div class="wm">{{d.wm}}</div>
 <div class="body">
@@ -206,13 +209,34 @@ a{color:inherit;text-decoration:none}
  <div class="sh"><div class="dot"></div><h2>Welcome to Flux</h2></div>
  <div class="sub">Your films and shows in one place. Flux reads them where they are, finds posters and details, and keeps an eye out for new files. Nothing gets copied or moved.</div>
  <div class="choices mt">
-  <button class="choice sel"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></div><div class="ct">Start fresh</div><div class="cd">Point Flux at your film and TV folders and add free posters and details. Takes about two minutes.</div><div class="cm">Step 1 of 3 next</div></button>
+  <button class="choice sel"><div class="radio"></div><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></div><div class="ct">Start fresh</div><div class="cd">Make your admin profile, point Flux at your film and TV folders and add free posters and details. Takes about two minutes.</div><div class="cm">Step 1 of 4 next</div></button>
   <div class="choice dis"><div class="ic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 16l5-5 4 4 3-3 4 4"></path></svg></div><div class="ct">Restore from a backup</div><div class="cd">Moving to a new server? This arrives with nightly backups, in a later update.</div><div class="cm">Coming later</div></div>
  </div>
  <div class="host"><span>Flux {{d.version}}</span><i></i><span>{{d.hostNote}}</span></div>
 </sc-if>
 
 <sc-if value="{{d.st1}}">
+ <div class="sh"><div class="dot"></div><h2>{{d.adminTitle}}</h2></div>
+ <div class="sub">{{d.adminSub}}</div>
+ <div class="two mt">
+  <div class="pan">
+   <sc-if value="{{d.adminForm}}">
+    <label class="fld"><span class="lbl">Your name</span><input class="in" value="{{d.aName}}" onChange="{{d.typeAName}}" placeholder="Shown on Who's watching" autocomplete="username" maxlength="30"></label>
+    <div class="row2">
+     <label class="fld"><span class="lbl">Password</span><input class="in" type="password" value="{{d.aPass}}" onChange="{{d.typeAPass}}" placeholder="At least 6 characters" autocomplete="new-password"></label>
+     <label class="fld"><span class="lbl">Password again</span><input class="in" type="password" value="{{d.aPass2}}" onChange="{{d.typeAPass2}}" autocomplete="new-password"></label>
+    </div>
+    <div class="fld"><span class="lbl">Colour</span><div class="sws"><sc-for list="{{d.swatches}}" as="c"><button class="swc {{c.cls}}" style="background:{{c.bg}}" onClick="{{c.pick}}" aria-label="{{c.label}}"></button></sc-for></div></div>
+   </sc-if>
+   <sc-if value="{{d.adminDone}}"><div class="who1"><div class="pav1" style="{{d.aStyle}}">{{d.aInitial}}</div><div class="t2">{{d.aDoneName}}<span>Admin · signed in on this browser</span></div></div></sc-if>
+   <sc-if value="{{d.err}}"><div class="serr">{{d.err}}</div></sc-if>
+  </div>
+  <div class="note"><h3>What the admin does</h3><p>Everyone else gets a profile of their own, with their own Continue watching. Flux asks who's watching each time it opens.</p>
+   <ul class="later"><li>Downloads, and approves what other profiles ask for</li><li>Adds folders and changes settings</li><li>Adds and removes profiles</li></ul></div>
+ </div>
+</sc-if>
+
+<sc-if value="{{d.st2}}">
  <div class="sh"><div class="dot"></div><h2>Where's your media?</h2></div>
  <div class="sub">{{d.mediaSub}}</div>
  <div class="pan mt">
@@ -224,7 +248,7 @@ a{color:inherit;text-decoration:none}
  <div class="alt">Messy file names are fine. Flux reads the title, year, season and episode from the name or the folder.</div>
 </sc-if>
 
-<sc-if value="{{d.st2}}">
+<sc-if value="{{d.st3}}">
  <div class="sh"><div class="dot"></div><h2>Posters, cast and backdrops</h2></div>
  <div class="sub">Shows already get artwork from TVmaze, and films get what Wikipedia has. A free TMDB key gives every film a poster, a backdrop and its cast. Recommended, and free.</div>
  <div class="tip mt">
@@ -242,7 +266,7 @@ a{color:inherit;text-decoration:none}
  </div>
 </sc-if>
 
-<sc-if value="{{d.st3}}">
+<sc-if value="{{d.st4}}">
  <div class="sh"><div class="dot"></div><h2>Flux is ready</h2></div>
  <div class="sub">Your library fills in while you browse.</div>
  <div class="ready mt">
@@ -250,11 +274,12 @@ a{color:inherit;text-decoration:none}
    <div class="sum">
     <div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg></div><div class="t2">{{d.libSummary}}<span>{{d.libSub}}</span></div></div>
     <div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M4 16l5-5 4 4 3-3 4 4"></path></svg></div><div class="t2">{{d.metaSummary}}<span>{{d.metaSub}}</span></div></div>
+    <div class="sr"><div class="si"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F5A524" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></div><div class="t2">{{d.profSummary}}<span>Add profiles for everyone else from Switch profile, in the menu under your picture.</span></div></div>
    </div>
    <div class="scan"><div class="t">{{d.scanTitle}}<span>{{d.scanNote}}</span></div><div class="pbar"><i style="width:{{d.scanPct}}"></i></div></div>
   </div>
   <div class="note"><h3>Coming in later updates</h3><p>Not set up here yet, so nothing to do now.</p>
-   <ul class="later"><li>Admin account and sign-in</li><li>Profiles for everyone else</li><li>Importing from Jellyfin, Plex and the *arr apps</li><li>Download sources</li><li>Nightly backups</li></ul></div>
+   <ul class="later"><li>Importing from Jellyfin, Plex and the *arr apps</li><li>Download sources</li><li>Nightly backups</li></ul></div>
  </div>
 </sc-if>
 </div>

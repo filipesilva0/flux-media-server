@@ -5,6 +5,7 @@
 //! Downloads: a built-in torrent client that files finished downloads into the library.
 
 mod api;
+mod auth;
 mod db;
 mod downloads;
 mod explore;
@@ -65,7 +66,7 @@ async fn main() {
     worker.kick();
     let downloads = downloads::Downloads::new(db.clone(), worker.clone(), config.clone(), roots.clone(), true);
     downloads.spawn();
-    let state = api::State { db, worker, downloads, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client(), started: std::time::Instant::now() };
+    let state = api::State { db, worker, downloads, meta: meta::Client::new(), roots, config_dir: config.clone(), http: sources::client(), started: std::time::Instant::now(), tries: auth::Tries::default() };
 
     let app = app(web_dir.clone(), state);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));

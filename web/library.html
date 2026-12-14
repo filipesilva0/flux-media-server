@@ -479,6 +479,7 @@ html.flight .fi{stroke:#5E6268}
 .dpal .pi small{flex:none}
 .dpal .dmh{padding:10px;font-size:14px;color:var(--lf9A9DA3,#9A9DA3)}
 
+.top .av{position:relative}.avn{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:#F5A524;box-shadow:0 0 0 2px #0E0F11}
 /* live data (flux-data.js) */
 .scr{height:auto!important;min-height:100vh;padding-bottom:140px;display:flow-root}
 .page{position:relative!important;top:auto!important;left:auto!important;right:auto!important;margin:290px 64px 0}
@@ -535,9 +536,9 @@ html.flight .fi{stroke:#5E6268}
 <div class="top {{topCls}} {{topClear}}"><svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
 <nav class="tabs"><a href="index.html">Home</a><a class="on" href="library.html">Library</a><a href="explore.html">Explore</a><a href="wishlist.html">Wishlist</a></nav>
 <div class="search" data-dd="1"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg><input class="sq" type="search" placeholder="Search or jump anywhere" aria-label="Search titles and pages" autocomplete="off" spellcheck="false" value="{{d.q.text}}" onChange="{{d.q.type}}" onClick="{{d.q.show}}" onKeyDown="{{d.q.key}}"><span class="kbd">Ctrl K</span><sc-if value="{{d.q.on}}"><div class="dmenu dpal"><sc-for list="{{d.q.res}}" as="r"><a class="pi {{r.cls}}" href="{{r.href}}"><span class="pk">{{r.kind}}</span><span class="pn">{{r.name}}</span><small>{{r.note}}</small></a></sc-for><sc-if value="{{d.q.none}}"><div class="dmh">Nothing on this server matches “{{d.q.text}}”.</div></sc-if></div></sc-if></div>
-<div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div>
+<sc-if value="{{d.me.admin}}"><div class="ib"><a class="hit" href="server.html" aria-label="Server"></a><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="7" rx="2"></rect><rect x="4" y="13" width="16" height="7" rx="2"></rect><path d="M8 7.5h.01M8 16.5h.01"></path></svg></div></sc-if>
 <div class="ib"><button class="hx" onClick="{{h.m2}}" aria-label="Switch light or dark mode"></button><sc-if value="{{u.m2}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"></path></svg></sc-if><sc-if value="{{u.m2n}}" hint-placeholder-val="{{ false }}"><svg class="i" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if></div>
-<div class="av"><button class="hx" onClick="{{h.d3}}" aria-label="Account menu"></button>F</div></div>
+<div class="av" style="{{d.me.style}}"><button class="hx" onClick="{{h.d3}}" aria-label="Account menu"></button>{{d.me.initial}}<sc-if value="{{d.me.reqs}}"><i class="avn"></i></sc-if></div></div>
 
 
 <div class="wmF">Library</div>
@@ -583,12 +584,12 @@ html.flight .fi{stroke:#5E6268}
   <sc-if value="{{d.sortOpen}}"><div class="dmenu"><div class="dmh">Sort by</div><sc-for list="{{d.sorts}}" as="it"><div class="dmi {{it.cls}}"><button class="hx" onClick="{{it.go}}" aria-label="{{it.label}}"></button>{{it.label}}</div></sc-for></div></sc-if></div>
  <div class="sp2"></div>
  <div class="lwork">{{d.work}}</div>
- <div class="chip2" data-dd="1"><button class="hx" onClick="{{d.foldToggle}}" aria-label="Folders"></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Folders
+ <sc-if value="{{d.me.admin}}"><div class="chip2" data-dd="1"><button class="hx" onClick="{{d.foldToggle}}" aria-label="Folders"></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Folders
   <sc-if value="{{d.foldOpen}}"><div class="dmenu dright dfold"><div class="dmh">Folders Flux reads</div>
    <sc-for list="{{d.folders}}" as="f"><div class="dfr"><div><b class="fmono">{{f.path}}</b><small>{{f.note}}</small></div><button class="{{f.removeCls}}" onClick="{{f.remove}}">{{f.removeLabel}}</button></div></sc-for>
    <div class="dmi"><button class="hx" onClick="{{d.scanNow}}" aria-label="Scan now"></button>Scan for new files now</div>
    <div class="dmi on"><button class="hx" onClick="{{d.addMore}}" aria-label="Add a folder"></button>Add a folder</div>
-  </div></sc-if></div>
+  </div></sc-if></div></sc-if>
  <div class="vt"><div class="{{d.gridCls}}"><button class="hx" onClick="{{d.gridView}}" aria-label="Grid view"></button><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="7" height="7" rx="1.5"></rect><rect x="13" y="4" width="7" height="7" rx="1.5"></rect><rect x="4" y="13" width="7" height="7" rx="1.5"></rect><rect x="13" y="13" width="7" height="7" rx="1.5"></rect></svg></div><div class="{{d.listOn}}"><button class="hx" onClick="{{d.listView}}" aria-label="List view"></button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"></path></svg></div></div>
 </div></div>
 <div class="page {{d.listCls}}">
@@ -627,10 +628,8 @@ html.flight .fi{stroke:#5E6268}
 <ul class="ul"><li>Library scans are about twice as fast</li><li>Fixes subtitles drifting out of sync after seeking</li><li>Wishlist shows why a title is still waiting</li></ul>
 <div class="upb"><i style="width:{{mo.up}}"></i></div><div class="os">{{mo.upl}}</div><button class="ob pri" style="text-align:center" onClick="{{h.install}}">{{mo.ubtn}}</button></div></sc-if>
 <sc-if value="{{mo.ddb}}" hint-placeholder-val="{{ false }}"><div class="ovb" style="background:transparent"><button class="hx" onClick="{{h.close}}" aria-label="Close menu"></button></div></sc-if>
-<sc-if value="{{mo.dd}}" hint-placeholder-val="{{ false }}"><div class="ddm"><div class="ddh"><div class="dda">F</div><div>Filipe<small>Admin · this server</small></div></div>
-<a class="mi" href="profiles.html">Switch profile<small>3 profiles</small></a>
-<button class="mi" onClick="{{h.ddSettings}}">Settings</button>
-<a class="mi" href="server.html">Server<small>all running</small></a></div></sc-if>
+<sc-if value="{{mo.dd}}" hint-placeholder-val="{{ false }}"><div class="ddm"><div class="ddh"><div class="dda" style="{{d.me.style}}">{{d.me.initial}}</div><div>{{d.me.name}}<small>{{d.me.role}}</small></div></div>
+<sc-if value="{{d.me.reqs}}"><a class="mi" href="wishlist.html#requests">Download requests<small>{{d.me.reqs}} waiting</small></a></sc-if><a class="mi" href="profiles.html">Switch profile<small>{{d.me.count}}</small></a><sc-if value="{{d.me.admin}}"><button class="mi" onClick="{{h.ddSettings}}">Settings</button><a class="mi" href="server.html">Server</a></sc-if><button class="mi" onClick="{{d.me.signOut}}">Sign out</button></div></sc-if>
 <sc-if value="{{mo.toast}}" hint-placeholder-val="{{ false }}"><div class="tst">{{mo.toast}}</div></sc-if>
 </div>
 </x-dc>

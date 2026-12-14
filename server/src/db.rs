@@ -85,6 +85,47 @@ CREATE TABLE IF NOT EXISTS progress (
   watched INTEGER NOT NULL DEFAULT 0,
   updated_at INTEGER NOT NULL
 );
+-- Profiles: the first one is the admin. secret = argon2 hash of a password (admin) or PIN.
+CREATE TABLE IF NOT EXISTS profiles (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  admin INTEGER NOT NULL DEFAULT 0,
+  color INTEGER NOT NULL DEFAULT 0,
+  secret TEXT,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  created_at INTEGER NOT NULL,
+  seen_at INTEGER NOT NULL
+);
+-- Where each profile is in each file (replaces the old per-file progress table).
+CREATE TABLE IF NOT EXISTS watch (
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  file_id INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  position REAL NOT NULL,
+  duration REAL NOT NULL,
+  watched INTEGER NOT NULL DEFAULT 0,
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY (profile_id, file_id)
+);
+-- Downloads asked for by profiles that can't download; the admin approves or declines.
+CREATE TABLE IF NOT EXISTS requests (
+  id INTEGER PRIMARY KEY,
+  profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT '',
+  title TEXT,
+  year INTEGER,
+  poster TEXT,
+  size INTEGER,
+  body TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'waiting',   -- waiting | approved | declined
+  download_id INTEGER,
+  created_at INTEGER NOT NULL,
+  decided_at INTEGER
+);
 CREATE INDEX IF NOT EXISTS files_title ON files(title_id);
 CREATE INDEX IF NOT EXISTS episodes_title ON episodes(title_id);
 "#;
@@ -101,8 +142,13 @@ fn migrate(conn: &Connection) {
     }
 }
 
-const FILE_COLS: &str = "SELECT f.path, f.size, f.resolution, f.source, f.added_at, f.id, p.position, p.duration, p.watched
-     FROM files f LEFT JOIN progress p ON p.file_id = f.id";
+/// Files with how far `profile` got in each.
+fn file_cols(profile: i64) -> String {
+    format!(
+        "SELECT f.path, f.size, f.resolution, f.source, f.added_at, f.id, p.position, p.duration, p.watched
+         FROM files f LEFT JOIN watch p ON p.file_id = f.id AND p.profile_id = {profile}"
+    )
+}
 
 /// A file the player can open.
 #[derive(Debug, Clone)]
@@ -540,7 +586,7 @@ impl Db {
         .collect()
     }
 
-    pub fn title(&self, id: i64) -> Option<Value> {
+    pub fn title(&self, id: i64, profile: i64) -> Option<Value> {
         let c = self.conn();
         let mut t = c
             .query_row(
@@ -589,7 +635,7 @@ impl Db {
         };
 
         let mut st = c
-            .prepare(&format!("{FILE_COLS} WHERE f.title_id = ?1 AND f.episode_id IS NULL ORDER BY f.size DESC"))
+            .prepare(&format!("{} WHERE f.title_id = ?1 AND f.episode_id IS NULL ORDER BY f.size DESC", file_cols(profile)))
             .unwrap();
         let files: Vec<Value> = st.query_map([id], file_row).unwrap().filter_map(Result::ok).collect();
         t["files"] = Value::Array(files);
@@ -613,7 +659,7 @@ impl Db {
             .filter_map(Result::ok)
             .collect();
         let mut fst = c
-            .prepare(&format!("{FILE_COLS} WHERE f.episode_id = ?1 ORDER BY f.size DESC"))
+            .prepare(&format!("{} WHERE f.episode_id = ?1 ORDER BY f.size DESC", file_cols(profile)))
             .unwrap();
         let episodes: Vec<Value> = eps
             .into_iter()
@@ -639,23 +685,23 @@ impl Db {
     }
 
     /// Where playback stopped. Past 92% (or the last 3 minutes) counts as watched.
-    pub fn save_progress(&self, file_id: i64, position: f64, duration: f64, watched: Option<bool>) -> bool {
+    pub fn save_progress(&self, profile: i64, file_id: i64, position: f64, duration: f64, watched: Option<bool>) -> bool {
         let done = watched.unwrap_or(duration > 0.0 && (position >= duration * 0.92 || (duration > 600.0 && duration - position < 180.0)));
         // A finished or explicitly (un)marked file starts from the beginning next time.
         let position = if done || watched.is_some() { 0.0 } else { position };
         self.conn()
             .execute(
-                "INSERT INTO progress(file_id, position, duration, watched, updated_at) VALUES(?1, ?2, ?3, ?4, ?5)
-                 ON CONFLICT(file_id) DO UPDATE SET position = excluded.position, duration = excluded.duration,
+                "INSERT INTO watch(profile_id, file_id, position, duration, watched, updated_at) VALUES(?6, ?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(profile_id, file_id) DO UPDATE SET position = excluded.position, duration = excluded.duration,
                    watched = excluded.watched, updated_at = excluded.updated_at",
-                params![file_id, position.max(0.0), duration.max(0.0), done as i64, now()],
+                params![file_id, position.max(0.0), duration.max(0.0), done as i64, now(), profile],
             )
             .map(|n| n > 0)
             .unwrap_or(false)
     }
 
     /// The best file of every episode of a show, in order, with how far each was watched.
-    pub fn episode_files(&self, title_id: i64) -> Vec<Value> {
+    pub fn episode_files(&self, title_id: i64, profile: i64) -> Vec<Value> {
         let c = self.conn();
         let mut st = c
             .prepare(
@@ -672,7 +718,7 @@ impl Db {
         rows.into_iter()
             .map(|(s, e, name, still, runtime, fid)| {
                 let p: Option<(f64, f64, i64)> = c
-                    .query_row("SELECT position, duration, watched FROM progress WHERE file_id = ?1", [fid], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                    .query_row("SELECT position, duration, watched FROM watch WHERE file_id = ?1 AND profile_id = ?2", [fid, profile], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
                     .optional()
                     .ok()
                     .flatten();
@@ -686,17 +732,17 @@ impl Db {
 
     /// Continue watching: what was started and not finished, and the next episode
     /// of shows whose last watched episode was finished. Most recent first.
-    pub fn continue_watching(&self, limit: usize) -> Vec<Value> {
+    pub fn continue_watching(&self, profile: i64, limit: usize) -> Vec<Value> {
         let recent: Vec<(i64, i64, Option<i64>, f64, f64, bool, i64)> = {
             let c = self.conn();
             let mut st = c
                 .prepare(
                     "SELECT f.id, f.title_id, f.episode_id, p.position, p.duration, p.watched, p.updated_at
-                     FROM progress p JOIN files f ON f.id = p.file_id ORDER BY p.updated_at DESC",
+                     FROM watch p JOIN files f ON f.id = p.file_id WHERE p.profile_id = ?1 ORDER BY p.updated_at DESC",
                 )
                 .unwrap();
             let v = st
-                .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get::<_, i64>(5)? == 1, r.get(6)?)))
+                .query_map([profile], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get::<_, i64>(5)? == 1, r.get(6)?)))
                 .unwrap()
                 .filter_map(Result::ok)
                 .collect();
@@ -719,7 +765,7 @@ impl Db {
                 }
             } else if eid.is_some() {
                 // Finished an episode: offer the next one that isn't watched yet.
-                let eps = self.episode_files(tid);
+                let eps = self.episode_files(tid, profile);
                 let at_ep = eps.iter().position(|e| e["file_id"] == fid);
                 match at_ep.and_then(|i| eps.iter().skip(i + 1).find(|e| e["watched"] != true)) {
                     Some(n) => (n["file_id"].as_i64().unwrap_or(0), n["position"].as_f64().unwrap_or(0.0), n["duration"].as_f64().unwrap_or(0.0), true),
@@ -774,7 +820,7 @@ mod tests {
         db.apply_meta(id, &m).unwrap();
         assert_eq!(db.titles_needing_art().len(), 1);
         db.set_art(id, Some("other.jpg"), Some("back.jpg"));
-        let t = db.title(id).unwrap();
+        let t = db.title(id, 0).unwrap();
         assert_eq!(t["poster"], "tvmaze.jpg");
         assert_eq!(t["backdrop"], "back.jpg");
         assert!(db.titles_needing_art().is_empty());
@@ -822,7 +868,7 @@ mod tests {
             ..Default::default()
         };
         db.apply_meta(id, &m).unwrap();
-        let t = db.title(id).unwrap();
+        let t = db.title(id, 0).unwrap();
         assert_eq!(t["poster"], "p.jpg");
         assert_eq!(t["episodes"].as_array().unwrap().len(), 2);
         assert_eq!(t["episodes"][0]["files"].as_array().unwrap().len(), 1);
@@ -839,28 +885,57 @@ mod tests {
         db.upsert_file(lib, "/m/s/e2.mkv", 5, 1, "show", "Severance", None, Some((1, 2)), None, None).unwrap();
         let id = |p: &str| db.conn().query_row("SELECT id FROM files WHERE path = ?1", [p], |r| r.get::<_, i64>(0)).unwrap();
         let (heat, e1, e2) = (id("/m/heat.mkv"), id("/m/s/e1.mkv"), id("/m/s/e2.mkv"));
+        let me = db.add_profile("Ana", 0, Some("secret1")).unwrap().id;
 
         // Under 30 s is not worth resuming.
-        db.save_progress(heat, 10.0, 6000.0, None);
-        assert!(db.continue_watching(10).is_empty());
-        db.save_progress(heat, 1200.0, 6000.0, None);
-        let c = db.continue_watching(10);
+        db.save_progress(me, heat, 10.0, 6000.0, None);
+        assert!(db.continue_watching(me, 10).is_empty());
+        db.save_progress(me, heat, 1200.0, 6000.0, None);
+        let c = db.continue_watching(me, 10);
         assert_eq!(c.len(), 1);
         assert_eq!(c[0]["position"], 1200.0);
 
         // Finishing episode 1 offers episode 2 from the start.
-        db.save_progress(e1, 2500.0, 2600.0, None);
-        let c: Vec<Value> = db.continue_watching(10).into_iter().filter(|x| x["kind"] == "show").collect();
+        db.save_progress(me, e1, 2500.0, 2600.0, None);
+        let c: Vec<Value> = db.continue_watching(me, 10).into_iter().filter(|x| x["kind"] == "show").collect();
         assert_eq!(c[0]["file_id"], e2);
         assert_eq!(c[0]["up_next"], true);
         assert_eq!(c[0]["episode"], 2);
-        let show = db.title(c[0]["title_id"].as_i64().unwrap()).unwrap();
+        let show = db.title(c[0]["title_id"].as_i64().unwrap(), me).unwrap();
         assert_eq!(show["episodes"][0]["files"][0]["watched"], true);
 
         // Finishing the film removes it from the row.
-        db.save_progress(heat, 5900.0, 6000.0, None);
-        assert_eq!(db.continue_watching(10).len(), 1);
-        assert_eq!(db.continue_watching(10)[0]["file_id"], e2);
-        assert_eq!(db.episode_files(c[0]["title_id"].as_i64().unwrap()).len(), 2);
+        db.save_progress(me, heat, 5900.0, 6000.0, None);
+        assert_eq!(db.continue_watching(me, 10).len(), 1);
+        assert_eq!(db.continue_watching(me, 10)[0]["file_id"], e2);
+        assert_eq!(db.episode_files(c[0]["title_id"].as_i64().unwrap(), me).len(), 2);
+    }
+
+    #[test]
+    fn every_profile_has_its_own_progress() {
+        let db = Db::memory();
+        let lib = db.add_library("/m", "mixed").unwrap();
+        db.upsert_file(lib, "/m/heat.mkv", 10, 1, "movie", "Heat", Some(1995), None, None, None).unwrap();
+        let heat: i64 = db.conn().query_row("SELECT id FROM files", [], |r| r.get(0)).unwrap();
+        // Progress saved before profiles existed goes to the admin (the first profile).
+        db.conn().execute("INSERT INTO progress(file_id, position, duration, watched, updated_at) VALUES(?1, 900, 6000, 0, 1)", [heat]).unwrap();
+        let admin = db.add_profile("Ana", 0, Some("secret1")).unwrap();
+        assert!(admin.admin);
+        let kid = db.add_profile("Rui", 1, None).unwrap();
+        assert!(!kid.admin);
+        assert_eq!(db.continue_watching(admin.id, 10).len(), 1);
+        assert!(db.continue_watching(kid.id, 10).is_empty());
+        db.save_progress(kid.id, heat, 3000.0, 6000.0, None);
+        assert_eq!(db.continue_watching(kid.id, 10)[0]["position"], 3000.0);
+        assert_eq!(db.continue_watching(admin.id, 10)[0]["position"], 900.0);
+        let t = db.title(db.continue_watching(kid.id, 10)[0]["title_id"].as_i64().unwrap(), kid.id).unwrap();
+        assert_eq!(t["files"][0]["position"], 3000.0);
+        // Names are unique, whatever the case.
+        assert!(db.add_profile("rui", 2, None).is_err());
+        // Removing a profile removes its progress; the admin can't be removed.
+        assert!(!db.remove_profile(admin.id));
+        assert!(db.remove_profile(kid.id));
+        let n: i64 = db.conn().query_row("SELECT COUNT(*) FROM watch WHERE profile_id = ?1", [kid.id], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
     }
 }

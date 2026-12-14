@@ -36,6 +36,8 @@
     return fetch(path, init).then(function (r) {
       return r.text().then(function (t) {
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+        // Signed out (or the session ran out): back to Who's watching.
+        if (r.status === 401 && j && j.signin && page !== 'setup') toPicker();
         if (!r.ok) throw new Error((j && j.error) || ('The server answered ' + r.status));
         return j;
       });
@@ -43,6 +45,46 @@
   }
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
+
+  // ---------- profiles ----------
+  // Profile colours: [tile, letter]. The same list is in profiles.html.
+  var PCOLS = [['#3a2f22', '#F5A524'], ['#2b3a3f', '#7fd0e0'], ['#3a2234', '#f09ad8'], ['#25323a', '#9cc0ff'], ['#2f3a24', '#b8e07a'], ['#3a2a24', '#ff9a7a']];
+  function pcol(c) { return PCOLS[(c || 0) % PCOLS.length]; }
+  function toPicker() {
+    if (S.leaving) return;
+    S.leaving = true;
+    try { sessionStorage.removeItem('flux-who'); } catch (e) { }
+    location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
+  }
+  function loadMe() {
+    return api('/api/me').then(function (v) {
+      S.me = v.me; S.meReqs = v.requests || 0; S.nProfiles = v.profiles;
+      if (page === 'setup') {
+        if (v.profiles > 0 && !(v.me && v.me.admin)) location.replace('profiles.html?next=setup.html');
+        return;
+      }
+      if (!v.me) { toPicker(); return; }
+      // Settings and Server change the server: the admin's pages only.
+      if (!v.me.admin && (page === 'settings' || page === 'server')) location.replace('index.html');
+    });
+  }
+  function isAdmin() { return !!(S.me && S.me.admin); }
+  function meVals() {
+    var m = S.me, c = pcol(m ? m.color : 0);
+    return {
+      initial: m ? m.name.charAt(0).toUpperCase() : '', name: m ? m.name : '', admin: isAdmin(),
+      role: m ? (m.admin ? 'Admin · this server' : 'Profile on this server') : '',
+      style: 'background:' + c[0] + ';color:' + c[1],
+      count: S.nProfiles ? plural(S.nProfiles, 'profile', 'profiles') : '',
+      reqs: isAdmin() && S.meReqs ? S.meReqs : 0,
+      signOut: function () {
+        api('/api/logout', { method: 'POST' }).catch(function () { }).then(function () {
+          try { sessionStorage.removeItem('flux-who'); } catch (e) { }
+          location.href = 'profiles.html';
+        });
+      }
+    };
+  }
   var qid = Number(new URLSearchParams(location.search).get('id')) || 0;
   // Library links from Home's "See all": library.html?tab=films|tv&sort=added
   if (page === 'library') {
@@ -260,12 +302,17 @@
     d.empty = !d.full && !!st;
     if (d.empty) {
       var scanning = libs.length > 0;
+      d.canAdd = isAdmin();
       d.kick = scanning ? 'Your library is on its way' : 'Flux is installed and running';
       d.headline = scanning ? 'Reading your folders.' : 'Nothing to watch yet.';
       d.lead = scanning
         ? (workText() || 'Flux looked in ' + libs.map(function (l) { return l.path; }).join(', ') + ' and found no videos yet. Add another folder or check the path.')
         : 'Show Flux where your films and shows live. It reads them where they are, finds posters and details, and keeps an eye out for new files. Nothing gets copied or moved.';
       d.addLabel = scanning ? 'Add another folder' : 'Add a media folder';
+      if (!d.canAdd) {
+        d.kick = 'Nothing here yet';
+        d.lead = scanning ? (workText() || 'Flux is reading the folders the admin added.') : 'The admin hasn\'t added any films or shows yet. Once they do, everything shows up here.';
+      }
       var found = S.suggest || [];
       d.found = found.map(function (f) {
         var done = f.added || S.added[f.path];
@@ -333,7 +380,7 @@
     var st = S.status, titles = S.titles || [];
     var libs = st ? st.libraries : [];
     var d = { work: workText(), path: S.path, err: S.err, br: browseVals() };
-    d.showAdd = !!st && (libs.length === 0 || S.adding);
+    d.showAdd = !!st && isAdmin() && (libs.length === 0 || S.adding);
     d.showGrid = !!st && libs.length > 0 && !S.adding;
     d.addTitle = libs.length ? 'Add another folder.' : 'Your library is empty.';
     d.addText = 'Add the folders where your films and shows are. Flux matches each file to its poster and details, and adds new files on its own.';
@@ -414,12 +461,13 @@
     var phase = st.work.phase;
     d.noneText = titles.length ? 'Nothing matches these filters.'
       : phase !== 'idle' ? 'Flux is reading your folders. Titles appear here as they are found.'
+        : !isAdmin() && !libs.length ? 'The admin hasn\'t added any films or shows yet.'
         : emptyWhy(libs, st.work.reports || {});
 
     // TMDB tip card: films without posters and no key yet.
     var filmsNoArt = titles.filter(function (t) { return t.kind === 'movie' && !t.poster; }).length;
     var skipped = false; try { skipped = localStorage.getItem('flux-tmdb-tip') === 'skip'; } catch (e) { }
-    d.tip = !st.tmdb && !skipped && filmsNoArt > 0 && phase === 'idle';
+    d.tip = !st.tmdb && !skipped && filmsNoArt > 0 && phase === 'idle' && isAdmin();
     d.tipText = plural(filmsNoArt, 'film has', 'films have') + ' no poster yet. Shows get artwork from TVmaze, and films get what Wikipedia has. A free TMDB key fills in the rest: posters, backdrops and cast.';
     d.key = S.key;
     d.keyErr = S.keyErr;
@@ -439,23 +487,50 @@
   PAGES.setup = function () {
     var st = S.status, d = {};
     var step = S.step || 0;
-    var WM = ['Welcome', 'Media', 'Posters', 'Ready'];
+    var WM = ['Welcome', 'Admin', 'Media', 'Posters', 'Ready'];
     d.wm = WM[step];
-    d.stepLabel = step === 0 ? 'Setup' : 'Step ' + step + ' of 3';
-    d.s1 = step > 1 ? 'done' : step === 1 ? 'cur' : '';
-    d.s2 = step > 2 ? 'done' : step === 2 ? 'cur' : '';
-    d.s3 = step === 3 ? 'cur' : '';
-    for (var i = 0; i < 4; i++) d['st' + i] = step === i;
+    d.stepLabel = step === 0 ? 'Setup' : 'Step ' + step + ' of 4';
+    for (var k = 1; k <= 4; k++) d['s' + k] = step > k ? 'done' : step === k ? 'cur' : '';
+    d.s4 = step === 4 ? 'cur' : '';
+    for (var i = 0; i < 5; i++) d['st' + i] = step === i;
     d.version = st ? st.version : '';
     d.hostNote = st ? (st.libraries.length ? plural(st.libraries.length, 'folder', 'folders') + ' already added' : 'No folders added yet') : '';
     d.showBack = step > 0; d.noBack = step === 0;
-    d.showSkip = step === 2;
-    d.hint = step === 1 ? 'You can add or remove folders any time in the Library' : '';
+    d.showSkip = step === 3;
+    d.hint = step === 2 ? 'You can add or remove folders any time in the Library' : step === 1 ? 'Only the admin can download and change the server' : '';
+
+    // Step 1: the admin profile (the first profile on this server).
+    var me = S.me, done = !!(me && me.admin);
+    d.adminForm = !done; d.adminDone = done;
+    d.adminTitle = done ? 'You\'re the admin' : 'Who runs this server?';
+    d.adminSub = done ? 'This browser is signed in as the admin. Carry on.' : 'Make the admin profile. It is the only one that can download, add folders and change settings, so it has a password.';
+    S.aColor = S.aColor || 0;
+    d.aName = S.aName || ''; d.aPass = S.aPass || ''; d.aPass2 = S.aPass2 || '';
+    d.typeAName = function (e) { S.aName = e.target.value; };
+    d.typeAPass = function (e) { S.aPass = e.target.value; };
+    d.typeAPass2 = function (e) { S.aPass2 = e.target.value; };
+    d.swatches = PCOLS.map(function (c, i) {
+      return { bg: c[1], label: ['Amber', 'Teal', 'Pink', 'Blue', 'Green', 'Coral'][i], cls: i === S.aColor ? 'on' : '', pick: function () { set({ aColor: i }); } };
+    });
+    if (done) { var pc = pcol(me.color); d.aStyle = 'background:' + pc[0] + ';color:' + pc[1]; d.aInitial = me.name.charAt(0).toUpperCase(); d.aDoneName = me.name; }
+    function makeAdmin() {
+      var name = (S.aName || '').trim();
+      if (!name) return set({ err: 'Type your name.' });
+      if ((S.aPass || '').length < 6) return set({ err: 'The password needs at least 6 characters.' });
+      if (S.aPass !== S.aPass2) return set({ err: 'The two passwords are different.' });
+      set({ busy: true, err: '' });
+      api('/api/profiles', { method: 'POST', body: { name: name, secret: S.aPass, color: S.aColor } }).then(function (v) {
+        try { sessionStorage.setItem('flux-who', String(v.profile.id)); } catch (e) { }
+        S.me = v.profile; S.nProfiles = 1; S.aPass = S.aPass2 = '';
+        loadSuggest();
+        set({ busy: false, step: 2 });
+      }).catch(function (e) { set({ busy: false, err: e.message }); });
+    }
     function go(n) { set({ step: n, err: '' }); }
     d.back = function () { go(step - 1); };
     d.skip = function () { go(step + 1); };
 
-    // Step 1: folders
+    // Step 2: folders
     var libs = st ? st.libraries : [];
     var have = {};
     libs.forEach(function (l) { have[l.path] = l; });
@@ -482,7 +557,7 @@
         .catch(function (e) { set({ err: e.message }); });
     };
 
-    // Step 2: TMDB key
+    // Step 3: TMDB key
     d.key = S.key;
     d.typeKey = function (e) { S.key = e.target.value; };
     d.testLabel = S.keyBusy ? 'Testing…' : 'Test';
@@ -496,7 +571,7 @@
         .catch(function (e) { set({ keyBusy: false, keyErr: e.message }); });
     };
 
-    // Step 3: summary
+    // Step 4: summary
     var films = st ? st.movies : 0, shows = st ? st.shows : 0;
     d.libSummary = plural(libs.length, 'folder', 'folders') + ' · ' + plural(films, 'film', 'films') + ' and ' + plural(shows, 'show', 'shows') + ' so far';
     d.libSub = 'Flux only reads these folders. It never renames or moves your files.';
@@ -508,18 +583,23 @@
     else { d.scanTitle = libs.length ? 'Library is up to date' : 'No folders yet'; d.scanNote = st ? plural(st.files, 'file', 'files') : ''; d.scanPct = libs.length ? '100%' : '0%'; }
 
     d.nextCls = S.busy ? 'off' : '';
-    d.nextLabel = step === 0 ? 'Get started' : step === 3 ? 'Go to Home' : S.busy ? 'Adding…' : 'Continue';
+    d.nextLabel = step === 0 ? 'Get started' : step === 4 ? 'Go to Home' : S.busy ? (step === 1 ? 'Saving…' : 'Adding…') : step === 1 && !done ? 'Create admin' : 'Continue';
+    d.profSummary = me ? 'Signed in as ' + me.name + ', the admin' : 'Admin profile';
     d.next = function () {
       if (S.busy) return;
       if (step === 1) {
+        if (S.me && S.me.admin) go(2); else makeAdmin();
+        return;
+      }
+      if (step === 2) {
         var todo = (S.suggest || []).filter(function (f) { return !have[f.path] && !f.added && !(S.untick && S.untick[f.path]); });
         set({ busy: true, err: '' });
         todo.reduce(function (p, f) { return p.then(function () { return addFolder(f.path, f.kind); }); }, Promise.resolve())
-          .then(function () { set({ busy: false, step: 2 }); })
+          .then(function () { set({ busy: false, step: 3 }); })
           .catch(function (e) { set({ busy: false, err: e.message }); });
         return;
       }
-      if (step === 3) {
+      if (step === 4) {
         api('/api/setup/done', { method: 'POST' }).then(function () { location.href = 'index.html'; });
         return;
       }
@@ -539,14 +619,17 @@
       meta: [h.source, h.size ? size(h.size) : '', h.added ? ago(h.added) : '', h.kind === 'usenet' ? 'Usenet' : h.kind === 'stream' ? 'Stream' : ''].filter(Boolean).join(' · '),
       magnet: h.magnet || '', link: !torrent && h.link ? h.link : '',
       canDl: !!torrent && !S.dlDone[id], dlDone: !!S.dlDone[id], err: S.dlErr[id] || '',
-      dlLabel: S.dlBusy[id] ? 'Adding…' : 'Download',
+      // Only the admin downloads; everyone else asks the admin.
+      dlLabel: S.dlBusy[id] ? (isAdmin() ? 'Adding…' : 'Asking…') : isAdmin() ? 'Download' : 'Ask to download',
+      doneLabel: S.dlDone[id] === 'asked' ? 'Asked the admin ›' : 'On its way ›',
+      doneHref: S.dlDone[id] === 'asked' ? 'wishlist.html#requests' : 'wishlist.html',
       dl: function () {
         if (S.dlBusy[id]) return;
         S.dlBusy[id] = true; S.dlErr[id] = ''; redraw();
-        var body = { magnet: h.magnet || null, link: h.magnet ? null : h.link, name: h.title };
+        var body = { magnet: h.magnet || null, link: h.magnet ? null : h.link, name: h.title, size: h.size || null };
         if (ctx) { body.kind = ctx.kind; body.title = ctx.title; body.year = ctx.year || null; body.poster = ctx.poster || null; body.wish_id = ctx.wish_id || null; }
         api('/api/downloads', { method: 'POST', body: body })
-          .then(function () { S.dlBusy[id] = false; S.dlDone[id] = true; redraw(); if (page === 'wishlist') loadDls(); })
+          .then(function (v) { S.dlBusy[id] = false; S.dlDone[id] = v && v.requested ? 'asked' : true; redraw(); if (page === 'wishlist') { loadDls(); loadReqs(); } })
           .catch(function (e) { S.dlBusy[id] = false; S.dlErr[id] = e.message; redraw(); });
       },
       copyLabel: S.copied === key ? 'Copied' : 'Copy',
@@ -723,6 +806,7 @@
     var active = dls.filter(function (x) { return x.state === 'downloading'; });
     var speed = active.reduce(function (a, x) { return a + (x.speed || 0); }, 0);
     d.dlSub = S.dlActErr ? S.dlActErr : active.length ? plural(active.length, 'download', 'downloads') + ' running' + (speed ? ' · ' + rate(speed) : '') : 'Downloads and where they were filed';
+    reqVals(d);
     d.get = list.filter(function (w) { return w.state === 'get'; }).map(row);
     d.saved = list.filter(function (w) { return w.state === 'saved'; }).map(row);
     d.anyGet = d.get.length > 0; d.noGet = !!S.wish && !d.anyGet;
@@ -730,10 +814,48 @@
     return d;
   };
 
+  // ---------- download requests (Wishlist › Requests) ----------
+  function loadReqs() {
+    return api('/api/requests').then(function (v) { S.reqs = v; S.meReqs = v.filter(function (r) { return r.state === 'waiting'; }).length; redraw(); }).catch(function () { });
+  }
+  S.reqBusy = {};
+  function reqAct(r, what) {
+    if (S.reqBusy[r.id]) return;
+    S.reqBusy[r.id] = what; S.reqErr = ''; redraw();
+    var req = what === 'cancel' ? api('/api/requests/' + r.id, { method: 'DELETE' }) : api('/api/requests/' + r.id + '/' + what, { method: 'POST' });
+    req.then(function () { S.reqBusy[r.id] = ''; if (what === 'approve') loadDls(); return loadReqs(); })
+      .catch(function (e) { S.reqBusy[r.id] = ''; set({ reqErr: e.message }); });
+  }
+  function reqVals(d) {
+    var list = S.reqs || [], admin = isAdmin();
+    d.reqs = list.map(function (r) {
+      var rmKey = 'req' + r.id, waiting = r.state === 'waiting';
+      var who = admin ? r.by.name + ' asked ' + ago(r.at) : 'You asked ' + ago(r.at);
+      var o = {
+        title: r.title ? r.title + (r.year && r.kind === 'movie' ? ' (' + r.year + ')' : '') : r.name, name: r.name,
+        bg: art(r.poster, r.title || r.name),
+        meta: [who, r.title ? r.name : '', r.size ? size(r.size) : ''].filter(Boolean).join(' · '),
+        canDecide: admin && waiting, canCancel: !admin || !waiting,
+        approveLabel: S.reqBusy[r.id] === 'approve' ? 'Starting…' : 'Approve',
+        approve: function () { reqAct(r, 'approve'); }, decline: function () { reqAct(r, 'decline'); },
+        rmLabel: S.confirm === rmKey ? (waiting ? 'Take it back? Click again' : 'Clear? Click again') : waiting ? 'Take back' : 'Clear',
+        rmCls: 'rm' + (S.confirm === rmKey ? ' on' : ''),
+        cancel: confirmClick(rmKey, function () { reqAct(r, 'cancel'); })
+      };
+      o.note = waiting ? (admin ? 'Nothing downloads until you approve it' : 'Waiting for the admin') : r.state === 'approved' ? 'Approved · on its way' : 'Declined';
+      o.noteCls = r.state === 'approved' ? 'ok' : r.state === 'declined' ? 'warn' : '';
+      return o;
+    });
+    d.anyReq = d.reqs.length > 0;
+    var wait = list.filter(function (r) { return r.state === 'waiting'; }).length;
+    d.reqSub = S.reqErr ? S.reqErr : admin ? (wait ? plural(wait, 'download', 'downloads') + ' waiting for you. Approve to start, or decline.' : 'What profiles asked for lately')
+      : 'Downloads you asked for. The admin approves them.';
+  }
+
   PAGES.explore = function () {
     var d = { work: workText() };
     var v = S.explore;
-    d.tip = !!v && v.source !== 'tmdb';
+    d.tip = !!v && v.source !== 'tmdb' && isAdmin();
     d.msgTitle = S.exploreErr ? 'Explore can\'t load right now' : 'Loading what\'s new…';
     d.msg = S.exploreErr ? S.exploreErr : !v ? 'This takes a few seconds the first time.' : '';
     if (v && !v.sections.some(function (x) { return x.items.length; })) { d.msgTitle = 'Nothing to show yet'; d.msg = 'The lists came back empty. Flux asks again in a few hours.'; }
@@ -757,8 +879,9 @@
     var w = st ? st.work : { phase: 'idle' };
     var sy = S.sys;
     d.noFolders = !!st && !libs.length;
-    var needs = (d.noFolders ? 1 : 0) + (sy && !sy.sources ? 1 : 0);
-    d.needsCount = needs ? plural(needs, 'thing', 'things') + ' to finish setting up' : 'All set';
+    d.reqWaiting = S.meReqs ? plural(S.meReqs, 'download request', 'download requests') + ' waiting' : '';
+    var needs = (d.noFolders ? 1 : 0) + (sy && !sy.sources ? 1 : 0) + (S.meReqs ? 1 : 0);
+    d.needsCount = needs ? (needs === 1 ? '1 thing needs you' : needs + ' things need you') : 'All set';
     d.allSet = !!sy && !needs;
     d.sys = sysVals(sy, st);
     d.metaNote = 'TVmaze, Wikidata' + (st && st.tmdb ? ', TMDB (your key)' : '');
@@ -1325,17 +1448,18 @@
   window.FluxPage = {
     mount: function (r) {
       redraw = r;
+      loadMe().then(redraw).catch(function () { });
       loadData().then(redraw).catch(function () { });
       // Coming back from the player: show the new progress.
       window.addEventListener('pageshow', function (e) { if (e.persisted) loadData().then(redraw).catch(function () { }); });
       poll();
-      if (page === 'index' || page === 'setup') loadSuggest();
+      if (page === 'index' || page === 'setup') S.meReady = loadMe().then(function () { if (isAdmin()) loadSuggest(); else set({ suggest: [] }); }).catch(function () { });
       if (page === 'explore' && LIST) {
         loadList();
         window.addEventListener('scroll', nearEnd, { passive: true });
         window.addEventListener('resize', nearEnd);
       } else if (page === 'explore') loadExplore();
-      if (page === 'wishlist') { loadWish(); loadDls(); }
+      if (page === 'wishlist') { loadWish(); loadDls(); loadReqs(); setInterval(function () { if (!document.hidden) loadReqs(); }, 20000); }
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
       if (page === 'index') {
@@ -1361,6 +1485,7 @@
       var f = PAGES[page];
       var d = f ? f() : {};
       d.q = searchVals();
+      d.me = meVals();
       return d;
     }
   };
