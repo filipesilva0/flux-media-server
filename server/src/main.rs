@@ -85,8 +85,9 @@ fn app(web_dir: PathBuf, state: api::State) -> Router {
     let not_found = ServeFile::new(web_dir.join("index.html"));
     Router::new()
         .route("/api/health", get(health))
-        .merge(api::routes(state))
+        .merge(api::routes(state.clone()))
         .fallback_service(ServeDir::new(&web_dir).fallback(not_found))
+        .layer(axum::middleware::from_fn_with_state(state, auth::pages))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -138,11 +139,25 @@ mod tests {
     #[tokio::test]
     async fn root_serves_the_web_ui() {
         let res = app(web())
-            .oneshot(Request::get("/").body(Body::empty()).unwrap())
+            .oneshot(Request::get("/").header("cookie", "flux_session=test-admin").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(res.status(), 200);
         let body = axum::body::to_bytes(res.into_body(), 1 << 22).await.unwrap();
         assert!(String::from_utf8_lossy(&body).contains("flux-ui.js"));
+    }
+
+    #[tokio::test]
+    async fn pages_need_a_profile_first() {
+        let get = |uri: &str| Request::get(uri).body(Body::empty()).unwrap();
+        let res = app(web()).oneshot(get("/library.html?x=1")).await.unwrap();
+        assert_eq!(res.status(), 302);
+        assert_eq!(res.headers()["location"], "/profiles.html?next=library.html%3Fx%3D1");
+        let res = app(web()).oneshot(get("/")).await.unwrap();
+        assert_eq!(res.headers()["location"], "/profiles.html");
+        // The picker, the setup and the scripts load without a profile.
+        for open in ["/profiles.html", "/setup.html", "/flux-ui.js", "/favicon.ico"] {
+            assert_eq!(app(web()).oneshot(get(open)).await.unwrap().status(), 200, "{open}");
+        }
     }
 }
