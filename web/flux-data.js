@@ -44,6 +44,12 @@
 
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
   var qid = Number(new URLSearchParams(location.search).get('id')) || 0;
+  // Library links from Home's "See all": library.html?tab=films|tv&sort=added
+  if (page === 'library') {
+    var lq = new URLSearchParams(location.search);
+    S.tab = { films: 1, tv: 2 }[lq.get('tab')] || 0;
+    if (/^(added|title|year|rating)$/.test(lq.get('sort') || '')) S.sort = lq.get('sort');
+  }
 
   // ---------- formatting ----------
   var PALETTE = [['#2b3a4a', '#11161c'], ['#4a2b2b', '#1a1010'], ['#2f4a3a', '#101a14'], ['#4a3f2b', '#1a160f'],
@@ -314,11 +320,11 @@
         })
       });
     }
-    rows.push({ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent });
-    if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30) });
-    if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30) });
+    rows.push({ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent, all: 'library.html?sort=added' });
+    if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30), all: 'library.html?tab=films' });
+    if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30), all: 'library.html?tab=tv' });
     d.rows = rows.map(function (r) {
-      return { wm: r.wm, title: r.title, sub: r.sub, items: r.cards || r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
+      return { wm: r.wm, title: r.title, sub: r.sub, all: r.all || '', items: r.cards || r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
     });
     return d;
   };
@@ -616,9 +622,38 @@
   function loadWish() {
     return api('/api/wishlist').then(function (v) { set({ wish: v }); }).catch(function () { });
   }
+  // "See all" (explore.html?list=trending): one whole list, the next page loads as you near the end.
+  var LIST = page === 'explore' ? new URLSearchParams(location.search).get('list') || '' : '';
+  var XL = { items: [], keys: {}, page: 0, more: true, busy: false, err: '', title: '', sub: '' };
+  function loadList() {
+    if (!LIST || XL.busy || !XL.more) return;
+    XL.busy = true; XL.err = ''; redraw();
+    api('/api/explore/' + encodeURIComponent(LIST) + '?page=' + (XL.page + 1)).then(function (v) {
+      XL.busy = false; XL.page = v.page || XL.page + 1;
+      XL.title = v.title || XL.title; XL.sub = v.sub || XL.sub;
+      var fresh = (v.items || []).filter(function (t) { if (XL.keys[t.key]) return false; XL.keys[t.key] = 1; return true; });
+      XL.items = XL.items.concat(fresh);
+      XL.more = !!v.more && (v.items || []).length > 0;
+      redraw();
+      setTimeout(nearEnd, 60);
+    }).catch(function (e) { XL.busy = false; XL.err = e.message; redraw(); });
+  }
+  function nearEnd() {
+    var se = document.scrollingElement || document.documentElement;
+    if (window.innerHeight + (window.scrollY || se.scrollTop || 0) > se.scrollHeight - 1400) loadList();
+  }
+  // After a wishlist change, update the marks on the cards already loaded.
+  function remarkList() {
+    return api('/api/wishlist').then(function (ws) {
+      var by = {};
+      (ws || []).forEach(function (w) { by[w.key] = { id: w.id, state: w.state }; });
+      XL.items.forEach(function (t) { if (by[t.key]) t.wish = by[t.key]; else delete t.wish; });
+      redraw();
+    }).catch(function () { });
+  }
   function wishAct(t, state) {
     S.open = '';
-    var done = function () { return page === 'explore' ? loadExplore() : loadWish(); };
+    var done = function () { return LIST ? remarkList() : page === 'explore' ? loadExplore() : loadWish(); };
     if (state === 'remove') return api('/api/wishlist/' + t.wish.id, { method: 'DELETE' }).then(done);
     if (t.wish) return api('/api/wishlist/' + t.wish.id, { method: 'PATCH', body: { state: state } }).then(done);
     return api('/api/wishlist', { method: 'POST', body: { item: t, state: state } }).then(done);
@@ -703,8 +738,16 @@
     d.msg = S.exploreErr ? S.exploreErr : !v ? 'This takes a few seconds the first time.' : '';
     if (v && !v.sections.some(function (x) { return x.items.length; })) { d.msgTitle = 'Nothing to show yet'; d.msg = 'The lists came back empty. Flux asks again in a few hours.'; }
     d.rows = v ? v.sections.filter(function (x) { return x.items.length; }).map(function (sec) {
-      return { title: sec.title, sub: sec.sub, left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
+      return { title: sec.title, sub: sec.sub, all: 'explore.html?list=' + encodeURIComponent(sec.id), left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
     }) : [];
+    d.listMode = !!LIST; d.rowsMode = !LIST;
+    if (LIST) {
+      d.gridTitle = XL.title || 'Loading…';
+      d.gridSub = XL.sub;
+      d.grid = XL.items.map(function (t) { return exploreCard(t, LIST); });
+      d.gridNote = XL.err ? XL.err : XL.busy ? 'Loading more…' : XL.more ? '' : XL.items.length ? 'That\'s the whole list.' : 'This list is empty right now.';
+      d.gridNoteCls = XL.err ? 'warn' : '';
+    }
     return d;
   };
 
@@ -1287,7 +1330,11 @@
       window.addEventListener('pageshow', function (e) { if (e.persisted) loadData().then(redraw).catch(function () { }); });
       poll();
       if (page === 'index' || page === 'setup') loadSuggest();
-      if (page === 'explore') loadExplore();
+      if (page === 'explore' && LIST) {
+        loadList();
+        window.addEventListener('scroll', nearEnd, { passive: true });
+        window.addEventListener('resize', nearEnd);
+      } else if (page === 'explore') loadExplore();
       if (page === 'wishlist') { loadWish(); loadDls(); }
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.

@@ -376,7 +376,7 @@ html.flight .fi{stroke:#5E6268}
 .hrt .hdesc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .rows{position:relative;z-index:3;margin:40px 64px 0}
 .rows .wsec:first-child{margin-top:0}
-.rows .wsec{margin-top:96px}
+.rows .wsec{margin-top:48px}
 .rows .cards::-webkit-scrollbar{display:none}
 .rows .nav2 div:first-child svg{stroke:var(--lfF2F2F2,#F2F2F2)}
 .wc .cm .mt{color:var(--lf9A9DA3,#9A9DA3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -411,6 +411,12 @@ html.flight .hreal .himg.pz{background:radial-gradient(120% 90% at 75% 30%,#EAE8
 /* continue watching */
 .pst .cwb{position:absolute;left:10px;right:10px;bottom:10px;height:4px;border-radius:2px;background:rgba(14,15,17,.6);pointer-events:none;overflow:hidden}
 .pst .cwb i{display:block;height:100%;background:#F5A524;border-radius:2px}
+
+/* rows: "See all" beside the arrows */
+.nav2{align-items:center}
+.nav2 .seeall{height:40px;padding:0 18px;border-radius:20px;display:flex;align-items:center;background:var(--lb1A1C20,#1A1C20);color:var(--lfF2F2F2,#F2F2F2);font-size:14px;font-weight:600;text-decoration:none;transition:background .18s}
+.nav2 .seeall:hover{background:var(--lb24272C,#24272C)}
+.nav2 .seeall:focus-visible{outline:2px solid #FFB84D;outline-offset:2px}
 
 </style>
 </helmet>
@@ -469,12 +475,12 @@ html.flight .hreal .himg.pz{background:radial-gradient(120% 90% at 75% 30%,#EAE8
 <sc-if value="{{d.full}}"><div class="rows">
 <sc-for list="{{d.rows}}" as="r"><div class="wsec" data-row="1">
   <div class="wm">{{r.wm}}</div>
-  <div class="nav2"><div><button class="hx" onClick="{{r.left}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div><button class="hx" onClick="{{r.right}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div>
+  <div class="nav2"><sc-if value="{{r.all}}"><a class="seeall" href="{{r.all}}">See all</a></sc-if><div><button class="hx" onClick="{{r.left}}" aria-label="Scroll left"></button><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"></path></svg></div><div><button class="hx" onClick="{{r.right}}" aria-label="Scroll right"></button><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></div></div>
   <div class="sh"><div class="dot"></div><h2>{{r.title}}</h2></div>
   <div class="sub">{{r.sub}}</div>
   <div class="cards rowx"><sc-for list="{{r.items}}" as="t"><div class="wc"><div class="pst" style="{{t.bg}}"><a class="hit" href="{{t.href}}" aria-label="Open {{t.title}}"></a><sc-if value="{{t.noart}}"><div class="ttl" style="color:#F2F2F2">{{t.title}}</div></sc-if><sc-if value="{{t.pct}}"><div class="cwb"><i style="width:{{t.pct}}"></i></div></sc-if></div>
 <div class="ct">{{t.title}}</div>
-<div class="cm"><sc-if value="{{t.rating}}"><span class="s"><svg viewBox="0 0 24 24" fill="#F5A524"><use href="#star"></use></svg>{{t.rating}}</span></sc-if><span class="s mt">{{t.meta}}</span><span class="info"><a class="hx" href="{{t.href}}" aria-label="More info"></a><svg viewBox="0 0 24 24" fill="#9A9DA3"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01" stroke="#1A1C20" stroke-width="2" stroke-linecap="round"></path></svg></span></div></div></sc-for></div>
+<div class="cm"><sc-if value="{{t.rating}}"><span class="s"><svg viewBox="0 0 24 24" fill="#F5A524"><use href="#star"></use></svg>{{t.rating}}</span></sc-if><span class="s mt">{{t.meta}}</span></div></div></sc-for></div>
 </div></sc-for>
 </div></sc-if>
 <sc-if value="{{mo.on}}" hint-placeholder-val="{{ false }}"><div class="ovb"><button class="hx" onClick="{{h.close}}" aria-label="Close"></button></div></sc-if>

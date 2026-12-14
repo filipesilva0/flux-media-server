@@ -113,18 +113,31 @@ fn today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
+/// The TMDB lists: (id, title, sub, path, forced media type).
+const TMDB_LISTS: [(&str, &str, &str, &str, Option<&str>); 4] = [
+    ("trending", "Trending this week", "What everyone is watching right now", "trending/all/week", None),
+    ("films", "Popular films", "The films people are looking at most", "movie/popular", Some("movie")),
+    ("shows", "Popular shows", "The shows people are looking at most", "tv/popular", Some("tv")),
+    ("soon", "Coming soon", "Films about to reach cinemas", "movie/upcoming", Some("movie")),
+];
+/// TMDB serves at most this many pages of a list.
+const TMDB_MAX_PAGE: i64 = 500;
+
+/// Items of one TMDB list page, and whether there is a next page.
+fn tmdb_page(list: &Value, forced: Option<&str>) -> (Vec<Value>, bool) {
+    let items = list["results"].as_array().into_iter().flatten().filter_map(|v| from_tmdb(v, forced)).collect();
+    let page = list["page"].as_i64().unwrap_or(1);
+    let total = list["total_pages"].as_i64().unwrap_or(1).min(TMDB_MAX_PAGE);
+    (items, page < total)
+}
+
 async fn fetch_lists(meta: &Client, key: Option<&str>) -> Result<Value, MetaError> {
     let mut sections = vec![];
     if let Some(k) = key {
-        for (id, title, sub, path, forced) in [
-            ("trending", "Trending this week", "What everyone is watching right now", "trending/all/week", None),
-            ("films", "Popular films", "The films people are looking at most", "movie/popular", Some("movie")),
-            ("shows", "Popular shows", "The shows people are looking at most", "tv/popular", Some("tv")),
-            ("soon", "Coming soon", "Films about to reach cinemas", "movie/upcoming", Some("movie")),
-        ] {
+        for (id, title, sub, path, forced) in TMDB_LISTS {
             let list = meta.tmdb_list(k, path).await?.unwrap_or(Value::Null);
-            let items: Vec<Value> = list["results"].as_array().into_iter().flatten().filter_map(|v| from_tmdb(v, forced)).collect();
-            sections.push(json!({"id": id, "title": title, "sub": sub, "items": items}));
+            let (items, more) = tmdb_page(&list, forced);
+            sections.push(json!({"id": id, "title": title, "sub": sub, "items": items, "more": more}));
         }
     } else {
         let day = today();
@@ -155,9 +168,53 @@ pub async fn lists(meta: &Client, key: Option<&str>) -> Result<Value, String> {
     }
 }
 
+/// Whether "See all" knows a list by this id.
+pub fn known(id: &str, tmdb: bool) -> bool {
+    if tmdb { TMDB_LISTS.iter().any(|l| l.0 == id) } else { id == "today" }
+}
+
+static PAGES: Mutex<Option<HashMap<(String, i64), (Instant, Value)>>> = Mutex::new(None);
+
+/// One whole list, a page at a time, for the "See all" page. Page 1 is the
+/// row Explore already shows; TVmaze's list has only the one page.
+pub async fn list_page(meta: &Client, key: Option<&str>, id: &str, page: i64) -> Result<Value, String> {
+    let page = page.clamp(1, TMDB_MAX_PAGE);
+    let Some(k) = key else {
+        let all = lists(meta, None).await?;
+        let sec = all["sections"].as_array().into_iter().flatten().find(|s| s["id"] == id).cloned();
+        let Some(mut sec) = sec else { return Err("there's no such list".into()) };
+        if page > 1 {
+            sec["items"] = json!([]);
+        }
+        sec["page"] = json!(page);
+        sec["more"] = json!(false);
+        return Ok(sec);
+    };
+    let Some((_, title, sub, path, forced)) = TMDB_LISTS.iter().find(|l| l.0 == id) else {
+        return Err("there's no such list".into());
+    };
+    let ck = (id.to_string(), page);
+    if let Some((at, v)) = PAGES.lock().unwrap().as_ref().and_then(|m| m.get(&ck)) {
+        if at.elapsed() < KEEP_FOR {
+            return Ok(v.clone());
+        }
+    }
+    let list = meta.tmdb_list(k, &format!("{path}?page={page}")).await.map_err(|e| e.to_string())?.unwrap_or(Value::Null);
+    let (items, more) = tmdb_page(&list, *forced);
+    let v = json!({"id": id, "title": title, "sub": sub, "items": items, "page": page, "more": more});
+    let mut m = PAGES.lock().unwrap();
+    let m = m.get_or_insert_with(HashMap::new);
+    if m.len() > 400 {
+        m.clear();
+    }
+    m.insert(ck, (Instant::now(), v.clone()));
+    Ok(v)
+}
+
 /// Forget the cached lists (a key was added or removed).
 pub fn forget() {
     *CACHE.lock().unwrap() = None;
+    *PAGES.lock().unwrap() = None;
 }
 
 impl Db {
@@ -294,6 +351,17 @@ mod tests {
         assert_eq!(items[1]["wish"]["state"], "get");
         assert!(db.unwish(id));
         assert!(db.wishlist().is_empty());
+    }
+
+    #[test]
+    fn tmdb_pages_know_when_there_is_more() {
+        let list = json!({"page": 2, "total_pages": 3, "results": [{"id": 603, "title": "The Matrix"}]});
+        let (items, more) = tmdb_page(&list, Some("movie"));
+        assert_eq!(items.len(), 1);
+        assert!(more);
+        assert!(!tmdb_page(&json!({"page": 3, "total_pages": 3, "results": []}), None).1);
+        assert!(!tmdb_page(&json!({"page": 500, "total_pages": 9000, "results": []}), None).1);
+        assert!(known("films", true) && !known("films", false) && known("today", false) && !known("x", true));
     }
 
     #[test]
