@@ -89,7 +89,7 @@
       themeToggle: function (e) { if (e) e.stopPropagation(); set({ themeOpen: !S.themeOpen }); },
       themes: [['dark', 'Dark'], ['light', 'Light']].map(function (x) {
         var on = curTheme() === x[0];
-        return { name: x[1], on: on, aria: on ? 'true' : 'false', go: function () { setTheme(x[0]); set({ themeOpen: false }); } };
+        return { name: x[1], on: on, cls: on ? 'on' : '', aria: on ? 'true' : 'false', go: function (e) { if (e) e.stopPropagation(); setTheme(x[0]); } };
       }),
       keys: function () { if (window.FluxFx) window.FluxFx.shortcuts(); },
       signOut: function () {

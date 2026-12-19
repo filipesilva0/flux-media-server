@@ -75,7 +75,7 @@
     '.fx-shade{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 62%,rgba(14,15,17,.86),rgba(14,15,17,.45) 70%),linear-gradient(180deg,rgba(14,15,17,.35),rgba(14,15,17,0) 30%,rgba(14,15,17,.92) 92%);transition:background .45s}',
     'html.fx-dim .fx-shade{background:rgba(14,15,17,.84)}',
     // account menu: right below the avatar, opening out of it
-    '.ddm.fxdd{position:fixed;width:280px;padding:6px;border-radius:16px;transform-origin:calc(100% - 18px) -18px;animation:fxDd .32s cubic-bezier(.16,1,.3,1) both}',
+    '.ddm.fxdd{position:fixed;top:var(--fx-dd-top,72px)!important;right:var(--fx-dd-right,56px)!important;width:280px;padding:6px;border-radius:16px;transform-origin:calc(100% - 18px) -18px;animation:fxDd .32s cubic-bezier(.16,1,.3,1) both}',
     '@keyframes fxDd{0%{opacity:0;transform:translateY(-10px) scale(.6);clip-path:inset(0 0 100% 40% round 16px)}60%{opacity:1}100%{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 16px)}}',
     '.ddm.fxdd>*{animation:fxDdi .3s cubic-bezier(.2,.8,.2,1) both}',
     '.ddm.fxdd>*:nth-child(2){animation-delay:.04s}.ddm.fxdd>*:nth-child(3){animation-delay:.07s}.ddm.fxdd>*:nth-child(4){animation-delay:.1s}.ddm.fxdd>*:nth-child(5){animation-delay:.13s}.ddm.fxdd>*:nth-child(6){animation-delay:.16s}.ddm.fxdd>*:nth-child(7){animation-delay:.19s}.ddm.fxdd>*:nth-child(8){animation-delay:.22s}.ddm.fxdd>*:nth-child(9){animation-delay:.25s}',
@@ -89,6 +89,11 @@
     '.ddm.fxdd .mi small+.chev{margin-left:6px}',
     '.ddm.fxdd .dds{height:1px;background:var(--ld24272C,#24272C);margin:6px 8px}',
     '.ddm.fxdd .msub{position:relative}',
+    '.ddm.fxdd .mtheme{cursor:default}.ddm.fxdd .mtheme:hover{background:transparent}',
+    '.ddm.fxdd .tseg{margin-left:auto;display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--lb0E0F11,#0E0F11);border:1px solid var(--ld24272C,#24272C)}',
+    '.ddm.fxdd .tseg button{border:0;background:transparent;color:var(--lf9A9DA3,#9A9DA3);font:600 12px Inter,sans-serif;padding:6px 10px;border-radius:7px;cursor:pointer;transition:background .15s,color .15s}',
+    '.ddm.fxdd .tseg button:hover{color:var(--lfF2F2F2,#F2F2F2)}',
+    '.ddm.fxdd .tseg button.on{background:#F5A524;color:#0E0F11}',
     '.ddm.fxdd .fly{display:none;position:absolute;right:calc(100% + 6px);top:-6px;width:190px;background:var(--lb1A1C20,#1A1C20);border:1px solid var(--ld242-242-242-p07,rgba(242,242,242,.07));border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.45);animation:fxFly .16s ease both}',
     '.ddm.fxdd .msub.open .fly,.ddm.fxdd .msub:hover .fly{display:block}',
     '@keyframes fxFly{from{opacity:0;transform:translateX(6px)}to{opacity:1;transform:none}}',
@@ -237,8 +242,9 @@
     // The page is drawn zoomed (see flux-ui.js): positions inside it are in its own units.
     var k = scr && scr.offsetWidth ? scr.getBoundingClientRect().width / scr.offsetWidth : 1;
     var r = av.getBoundingClientRect();
-    m.style.top = Math.round((r.bottom + 10) / k) + 'px';
-    m.style.right = Math.max(8, Math.round((H.clientWidth - r.right) / k)) + 'px';
+    // Kept on <html>: the page redraws the menu and would drop its own style.
+    H.style.setProperty('--fx-dd-top', Math.round((r.bottom + 10) / k) + 'px');
+    H.style.setProperty('--fx-dd-right', Math.max(8, Math.round((H.clientWidth - r.right) / k)) + 'px');
   }
   onBody(function () {
     new MutationObserver(placeMenu).observe(D.body, { childList: true, subtree: true });
