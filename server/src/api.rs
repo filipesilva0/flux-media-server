@@ -94,6 +94,7 @@ pub fn routes(state: State) -> Router {
         .route("/api/explore", get(explore))
         .route("/api/explore/{id}", get(explore_list))
         .route("/api/wishlist", get(wishlist).post(add_wish))
+        .route("/api/wishlist/others", get(others_wanted))
         .route("/api/wishlist/{id}", axum::routing::delete(remove_wish).patch(move_wish))
         .route("/api/play/{id}", get(crate::play::info))
         .route("/api/play/{id}/direct", get(crate::play::direct))
@@ -553,12 +554,12 @@ async fn remove_source(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response 
 
 // ---------- explore and wishlist ----------
 
-async fn explore(St(s): St<State>) -> Response {
+async fn explore(St(s): St<State>, Extension(me): crate::auth::Who) -> Response {
     let key = s.db.setting("tmdb_key");
     match crate::explore::lists(&s.meta, key.as_deref()).await {
         Ok(mut v) => {
             let lib = s.db.library_index();
-            let wish = s.db.wishlist();
+            let wish = s.db.wishlist(me.id);
             for sec in v["sections"].as_array_mut().into_iter().flatten() {
                 if let Some(items) = sec["items"].as_array_mut() {
                     crate::explore::mark(items, &lib, &wish);
@@ -576,7 +577,7 @@ struct PageQ {
 }
 
 /// "See all" on Explore: one list, a page at a time.
-async fn explore_list(St(s): St<State>, UrlPath(id): UrlPath<String>, Query(q): Query<PageQ>) -> Response {
+async fn explore_list(St(s): St<State>, Extension(me): crate::auth::Who, UrlPath(id): UrlPath<String>, Query(q): Query<PageQ>) -> Response {
     let key = s.db.setting("tmdb_key");
     if !crate::explore::known(&id, key.is_some()) {
         return err(StatusCode::NOT_FOUND, "Explore has no list by that name. Go back to Explore and pick one.");
@@ -584,7 +585,7 @@ async fn explore_list(St(s): St<State>, UrlPath(id): UrlPath<String>, Query(q): 
     match crate::explore::list_page(&s.meta, key.as_deref(), &id, q.page.unwrap_or(1)).await {
         Ok(mut v) => {
             if let Some(items) = v["items"].as_array_mut() {
-                crate::explore::mark(items, &s.db.library_index(), &s.db.wishlist());
+                crate::explore::mark(items, &s.db.library_index(), &s.db.wishlist(me.id));
             }
             Json(v).into_response()
         }
@@ -592,8 +593,16 @@ async fn explore_list(St(s): St<State>, UrlPath(id): UrlPath<String>, Query(q): 
     }
 }
 
-async fn wishlist(St(s): St<State>) -> Json<Value> {
-    let mut items = s.db.wishlist();
+/// The signed-in profile's own wishlist.
+async fn wishlist(St(s): St<State>, Extension(me): crate::auth::Who) -> Json<Value> {
+    let mut items = s.db.wishlist(me.id);
+    crate::explore::mark(&mut items, &s.db.library_index(), &[]);
+    Json(json!(items))
+}
+
+/// For the admin: what the other profiles are looking for.
+async fn others_wanted(St(s): St<State>, Extension(me): crate::auth::Who) -> Json<Value> {
+    let mut items = s.db.others_wanted(me.id);
     crate::explore::mark(&mut items, &s.db.library_index(), &[]);
     Json(json!(items))
 }
@@ -604,7 +613,7 @@ struct Wish {
     state: String,
 }
 
-async fn add_wish(St(s): St<State>, Json(b): Json<Wish>) -> Response {
+async fn add_wish(St(s): St<State>, Extension(me): crate::auth::Who, Json(b): Json<Wish>) -> Response {
     if !matches!(b.state.as_str(), "get" | "saved") {
         return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
     }
@@ -614,7 +623,7 @@ async fn add_wish(St(s): St<State>, Json(b): Json<Wish>) -> Response {
     if !ok {
         return err(StatusCode::BAD_REQUEST, "That isn't a title Flux knows.");
     }
-    match s.db.wish(&b.item, &b.state) {
+    match s.db.wish(me.id, &b.item, &b.state) {
         Ok(id) => Json(json!({ "id": id })).into_response(),
         Err(e) => err(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     }
@@ -625,15 +634,15 @@ struct WishState {
     state: String,
 }
 
-async fn move_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>, Json(b): Json<WishState>) -> Response {
+async fn move_wish(St(s): St<State>, Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>, Json(b): Json<WishState>) -> Response {
     if !matches!(b.state.as_str(), "get" | "saved") {
         return err(StatusCode::BAD_REQUEST, "Pick Get it or Save for later.");
     }
-    if s.db.set_wish_state(id, &b.state) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
+    if s.db.set_wish_state(me.id, id, &b.state) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
 }
 
-async fn remove_wish(St(s): St<State>, UrlPath(id): UrlPath<i64>) -> Response {
-    if s.db.unwish(id) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
+async fn remove_wish(St(s): St<State>, Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>) -> Response {
+    if s.db.unwish(me.id, id) { StatusCode::NO_CONTENT.into_response() } else { err(StatusCode::NOT_FOUND, "Not on the wishlist.") }
 }
 
 // ---------- indexers and search ----------

@@ -233,6 +233,7 @@ impl Db {
         conn.execute_batch(crate::explore::WISHLIST_SCHEMA)?;
         conn.execute_batch(crate::downloads::SCHEMA)?;
         migrate(&conn);
+        crate::explore::migrate_wishlist(&conn);
         Ok(Db(Arc::new(Mutex::new(conn))))
     }
 

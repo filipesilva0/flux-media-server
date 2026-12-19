@@ -144,6 +144,8 @@ impl Db {
                 [id],
             );
             let _ = tx.execute("DELETE FROM progress", []);
+            // So does a wishlist from before profiles existed.
+            let _ = tx.execute("UPDATE wishlist SET profile_id = ?1 WHERE profile_id IS NULL", [id]);
         }
         tx.commit().map_err(|e| e.to_string())?;
         Ok(Me { id, name: name.to_string(), admin, color })
@@ -299,7 +301,8 @@ fn need(m: &Method, path: &str) -> Need {
         _ => {}
     }
     if get {
-        let admin_reads = ["/api/settings", "/api/keys", "/api/folders", "/api/sources", "/api/indexers", "/api/system"];
+        // Searching indexers for releases is the admin's job; the others press Get it.
+        let admin_reads = ["/api/settings", "/api/keys", "/api/folders", "/api/sources", "/api/indexers", "/api/system", "/api/search", "/api/wishlist/others"];
         return if admin_reads.iter().any(|p| path == *p || path.starts_with(&format!("{p}/"))) { Need::Admin } else { Need::Profile };
     }
     // Writes anyone signed in may make. Requests and downloads decide inside.
@@ -341,13 +344,17 @@ pub async fn pages(St(s): St<State>, req: Request, next: Next) -> Response {
     let path = req.uri().path();
     let last = path.rsplit('/').next().unwrap_or("");
     let page = !path.starts_with("/api/") && (last.is_empty() || last.ends_with(".html") || !last.contains('.'));
-    let open = matches!(last, "profiles.html" | "setup.html");
+    let open = matches!(last, "profiles.html" | "setup.html" | "profiles" | "setup");
     if page && !open && req.method() == Method::GET && cookie(req.headers()).and_then(|t| s.db.session(&t)).is_none() {
-        let mut back = path.trim_start_matches('/').to_string();
+        // Back to the page's clean address (/library) once a profile is picked.
+        let mut back = path.trim_start_matches('/').trim_end_matches(".html").to_string();
+        if back == "index" {
+            back.clear();
+        }
         if let Some(q) = req.uri().query() {
             back = format!("{back}?{q}");
         }
-        let to = if back.is_empty() { "/profiles.html".to_string() } else { format!("/profiles.html?next={}", urlencoding::encode(&back)) };
+        let to = if back.is_empty() { "/profiles".to_string() } else { format!("/profiles?next={}", urlencoding::encode(&back)) };
         return (StatusCode::FOUND, [(header::LOCATION, to), (header::CACHE_CONTROL, "no-store".to_string())]).into_response();
     }
     next.run(req).await
@@ -587,6 +594,10 @@ mod tests {
         assert_eq!(need(&Method::POST, "/api/libraries"), Need::Admin);
         assert_eq!(need(&Method::GET, "/api/settings"), Need::Admin);
         assert_eq!(need(&Method::GET, "/api/folders/suggest"), Need::Admin);
+        assert_eq!(need(&Method::GET, "/api/search"), Need::Admin);
+        assert_eq!(need(&Method::GET, "/api/wishlist"), Need::Profile);
+        assert_eq!(need(&Method::GET, "/api/wishlist/others"), Need::Admin);
+        assert_eq!(need(&Method::POST, "/api/wishlist"), Need::Profile);
         assert_eq!(need(&Method::PATCH, "/api/profiles/2"), Need::Admin);
         assert_eq!(need(&Method::POST, "/api/setup/done"), Need::Admin);
     }

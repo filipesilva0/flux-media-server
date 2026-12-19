@@ -161,7 +161,7 @@ body.wait .spin{display:block}
 
 <div class="topb">
  <svg class="logo" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#0E0F11"></rect><rect x="52" y="48" width="152" height="82" rx="22" fill="#F2F2F2"></rect><path d="M116 70Q116 64 121 67L146 85Q150 89 146 93L121 111Q116 114 116 108Z" fill="#0E0F11"></path><rect x="52" y="138" width="152" height="30" rx="15" fill="#F5A524"></rect><rect x="52" y="176" width="152" height="30" rx="15" fill="#8A5A16"></rect></svg>
- <div class="crumb" id="crumb"><a class="back" id="back" href="library.html" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><a href="library.html">Library</a></div>
+ <div class="crumb" id="crumb"><a class="back" id="back" href="/library" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a><a href="/library">Library</a></div>
  <div class="ttl"><b id="ttl"></b><span id="sub"></span></div>
 </div>
 
@@ -185,12 +185,12 @@ body.wait .spin{display:block}
 
 <div class="next" id="upnext"><div class="nt"><div class="th" id="nth"></div><div><small id="ncount">Up next</small><b id="nname"></b></div></div><div class="nb"><button class="go" id="ngo">Play now</button><button class="no" id="nno">Cancel</button></div></div>
 <div class="toast" id="toast"></div>
-<div class="fail" id="fail"><div><h1 id="fh">This can't play right now.</h1><p id="fp"></p><a id="fa" href="library.html">Back to your library</a></div></div>
+<div class="fail" id="fail"><div><h1 id="fh">This can't play right now.</h1><p id="fp"></p><a id="fa" href="/library">Back to your library</a></div></div>
 
 <script>
 // Who's watching is asked every time the web UI is opened (once per tab).
 (function () {
-  try { if (!sessionStorage.getItem('flux-who')) location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search)); } catch (e) { }
+  try { if (!sessionStorage.getItem('flux-who')) location.replace('/profiles?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search)); } catch (e) { }
 })();
 </script>
 <script>
@@ -221,7 +221,7 @@ body.wait .spin{display:block}
         var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
         if (r.status === 401 && j && j.signin) {
           try { sessionStorage.removeItem('flux-who'); } catch (e) { }
-          location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search));
+          location.replace('/profiles?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search));
         }
         if (!r.ok) throw new Error((j && j.error) || ('The server answered ' + r.status));
         return j;
@@ -646,7 +646,7 @@ body.wait .spin{display:block}
   }
   function go(fid, t) {
     save(true);
-    location.href = 'player.html?file=' + fid + (t != null ? '&t=' + t : '');
+    location.href = '/player?file=' + fid + (t != null ? '&t=' + t : '');
   }
   function upNext() {
     var n = neighbour(1);
@@ -753,10 +753,10 @@ body.wait .spin{display:block}
     I = info; M = info.media;
     var t = info.title || {}, show = t.kind === 'show';
     document.title = (t.title || 'Flux') + (info.episode && info.episode.season != null ? ' · S' + info.episode.season + 'E' + info.episode.episode : '') + ' · Flux';
-    var back = (show ? 'series.html' : 'film.html') + '?id=' + t.id;
+    var back = (show ? '/series' : '/film') + '?id=' + t.id;
     $('back').href = back; $('fa').href = back; $('fa').textContent = 'Back to ' + (t.title || 'the title');
     var cr = $('crumb');
-    [[show ? 'TV shows' : 'Films', 'library.html'], [t.title, back]].forEach(function (c) {
+    [[show ? 'TV shows' : 'Films', '/library'], [t.title, back]].forEach(function (c) {
       cr.appendChild(el('span', 'sep', '/'));
       var a = el('a', '', c[0]); a.href = c[1]; cr.appendChild(a);
     });
