@@ -78,6 +78,7 @@ pub fn routes(state: State) -> Router {
         .route("/api/folders", get(folders))
         .route("/api/folders/suggest", get(suggest))
         .route("/api/titles", get(titles))
+        .route("/api/backdrop", get(backdrop))
         .route("/api/titles/{id}", get(title))
         .route("/api/titles/{id}/rematch", post(rematch))
         .route("/api/settings/tmdb", put(set_tmdb).delete(clear_tmdb))
@@ -260,6 +261,12 @@ async fn suggest(St(s): St<State>) -> Json<Value> {
 
 async fn titles(St(s): St<State>) -> Json<Value> {
     Json(json!(s.db.titles()))
+}
+
+/// GET /api/backdrop: poster pictures for the wall behind Who's watching.
+/// Shown before anyone signs in, so it gives the pictures and nothing else.
+async fn backdrop(St(s): St<State>) -> Json<Value> {
+    Json(json!({ "posters": s.db.posters(60) }))
 }
 
 async fn title(St(s): St<State>, Extension(me): crate::auth::Who, UrlPath(id): UrlPath<i64>) -> Response {

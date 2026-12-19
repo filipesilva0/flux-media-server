@@ -298,6 +298,8 @@ fn need(m: &Method, path: &str) -> Need {
         // Listing profiles for the picker; adding one checks inside (the first is free).
         "/api/profiles" => return Need::Nobody,
         "/api/status" if get => return Need::Nobody,
+        // Poster pictures only (no names) for the moving wall behind Who's watching.
+        "/api/backdrop" if get => return Need::Nobody,
         _ => {}
     }
     if get {
@@ -599,6 +601,7 @@ mod tests {
         assert_eq!(need(&Method::GET, "/api/wishlist/others"), Need::Admin);
         assert_eq!(need(&Method::POST, "/api/wishlist"), Need::Profile);
         assert_eq!(need(&Method::PATCH, "/api/profiles/2"), Need::Admin);
+        assert_eq!(need(&Method::GET, "/api/backdrop"), Need::Nobody);
         assert_eq!(need(&Method::POST, "/api/setup/done"), Need::Admin);
     }
 

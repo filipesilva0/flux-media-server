@@ -68,6 +68,12 @@
       if (!v.me.admin && (page === 'settings' || page === 'server')) location.replace('/');
     });
   }
+  function curTheme() { return window.FluxFx ? window.FluxFx.getTheme() : 'dark'; }
+  function setTheme(v) {
+    if (window.FluxFx) window.FluxFx.theme(v);
+    else { try { localStorage.setItem('flux-theme', v); } catch (e) { } document.documentElement.classList.toggle('flight', v === 'light'); }
+    redraw();
+  }
   function isAdmin() { return !!(S.me && S.me.admin); }
   function meVals() {
     var m = S.me, c = pcol(m ? m.color : 0);
@@ -77,6 +83,15 @@
       style: 'background:' + c[0] + ';color:' + c[1],
       count: S.nProfiles ? plural(S.nProfiles, 'profile', 'profiles') : '',
       reqs: isAdmin() && S.meReqs ? S.meReqs : 0,
+      // Theme lives in the account menu (and in Settings › Playback).
+      themeCls: S.themeOpen ? 'open' : '',
+      themeName: curTheme() === 'light' ? 'Light' : 'Dark',
+      themeToggle: function (e) { if (e) e.stopPropagation(); set({ themeOpen: !S.themeOpen }); },
+      themes: [['dark', 'Dark'], ['light', 'Light']].map(function (x) {
+        var on = curTheme() === x[0];
+        return { name: x[1], on: on, aria: on ? 'true' : 'false', go: function () { setTheme(x[0]); set({ themeOpen: false }); } };
+      }),
+      keys: function () { if (window.FluxFx) window.FluxFx.shortcuts(); },
       signOut: function () {
         api('/api/logout', { method: 'POST' }).catch(function () { }).then(function () {
           try { sessionStorage.removeItem('flux-who'); } catch (e) { }
@@ -1453,6 +1468,8 @@
 
   // ---------- hooks for flux-ui.js ----------
   window.FluxPage = {
+    // Something changed outside the page (e.g. Mark as watched from a poster's menu).
+    refresh: function () { loadData().then(redraw).catch(function () { }); },
     mount: function (r) {
       redraw = r;
       loadMe().then(redraw).catch(function () { });
