@@ -44,28 +44,28 @@
     });
   }
 
-  var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
+  var page = (location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index';
 
   // ---------- profiles ----------
-  // Profile colours: [tile, letter]. The same list is in profiles.html.
+  // Profile colours: [tile, letter]. The same list is in /profiles.
   var PCOLS = [['#3a2f22', '#F5A524'], ['#2b3a3f', '#7fd0e0'], ['#3a2234', '#f09ad8'], ['#25323a', '#9cc0ff'], ['#2f3a24', '#b8e07a'], ['#3a2a24', '#ff9a7a']];
   function pcol(c) { return PCOLS[(c || 0) % PCOLS.length]; }
   function toPicker() {
     if (S.leaving) return;
     S.leaving = true;
     try { sessionStorage.removeItem('flux-who'); } catch (e) { }
-    location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
+    location.replace('/profiles?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
   }
   function loadMe() {
     return api('/api/me').then(function (v) {
       S.me = v.me; S.meReqs = v.requests || 0; S.nProfiles = v.profiles;
       if (page === 'setup') {
-        if (v.profiles > 0 && !(v.me && v.me.admin)) location.replace('profiles.html?next=setup.html');
+        if (v.profiles > 0 && !(v.me && v.me.admin)) location.replace('/profiles?next=/setup');
         return;
       }
       if (!v.me) { toPicker(); return; }
       // Settings and Server change the server: the admin's pages only.
-      if (!v.me.admin && (page === 'settings' || page === 'server')) location.replace('index.html');
+      if (!v.me.admin && (page === 'settings' || page === 'server')) location.replace('/');
     });
   }
   function isAdmin() { return !!(S.me && S.me.admin); }
@@ -80,13 +80,13 @@
       signOut: function () {
         api('/api/logout', { method: 'POST' }).catch(function () { }).then(function () {
           try { sessionStorage.removeItem('flux-who'); } catch (e) { }
-          location.href = 'profiles.html';
+          location.href = '/profiles';
         });
       }
     };
   }
   var qid = Number(new URLSearchParams(location.search).get('id')) || 0;
-  // Library links from Home's "See all": library.html?tab=films|tv&sort=added
+  // Library links from Home's "See all": /library?tab=films|tv&sort=added
   if (page === 'library') {
     var lq = new URLSearchParams(location.search);
     S.tab = { films: 1, tv: 2 }[lq.get('tab')] || 0;
@@ -141,12 +141,12 @@
   function airday(s) { return s ? new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
   // Long titles get a smaller headline instead of being cut off.
   function tsize(title) { var n = (title || '').length; return n > 40 ? 'txl' : n > 24 ? 'tl' : ''; }
-  function href(t) { return (t.kind === 'show' ? 'series.html' : 'film.html') + '?id=' + t.id; }
+  function href(t) { return (t.kind === 'show' ? '/series' : '/film') + '?id=' + t.id; }
   function metaLine(t) {
     if (t.kind === 'show') return [t.year, t.seasons ? plural(t.seasons, 'season', 'seasons') : '', plural(t.episodes, 'episode', 'episodes')].filter(Boolean).join(' · ');
     return [t.year, t.runtime ? runtime(t.runtime) : ''].filter(Boolean).join(' · ');
   }
-  function playHref(fileId, from) { return 'player.html?file=' + fileId + (from != null ? '&t=' + from : ''); }
+  function playHref(fileId, from) { return '/player?file=' + fileId + (from != null ? '&t=' + from : ''); }
   function clock(s) {
     s = Math.max(0, Math.floor(s || 0));
     var h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60;
@@ -222,7 +222,7 @@
         st.waiting !== S.status.waiting || (was !== 'idle' && st.work.phase === 'idle') ||
         (st.work.phase === 'matching' && S.status && st.work.matched !== S.status.work.matched && st.work.matched % 5 === 0);
       S.status = st;
-      if (!st.setup_done && page !== 'setup' && SETUP_GUARD[page]) { location.replace('setup.html'); return; }
+      if (!st.setup_done && page !== 'setup' && SETUP_GUARD[page]) { location.replace('/setup'); return; }
       var next = st.work.phase === 'idle' ? 20000 : 2500;
       timer = setTimeout(poll, next);
       if (changed) return loadData().then(redraw);
@@ -367,9 +367,9 @@
         })
       });
     }
-    rows.push({ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent, all: 'library.html?sort=added' });
-    if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30), all: 'library.html?tab=films' });
-    if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30), all: 'library.html?tab=tv' });
+    rows.push({ wm: 'New', title: 'Recently added', sub: 'The latest files Flux found in your folders', items: recent, all: '/library?sort=added' });
+    if (films.length) rows.push({ wm: 'Films', title: 'Films', sub: plural(films.length, 'film', 'films') + ' on this server', items: films.slice(0, 30), all: '/library?tab=films' });
+    if (shows.length) rows.push({ wm: 'Shows', title: 'TV shows', sub: plural(shows.length, 'show', 'shows') + ' on this server', items: shows.slice(0, 30), all: '/library?tab=tv' });
     d.rows = rows.map(function (r) {
       return { wm: r.wm, title: r.title, sub: r.sub, all: r.all || '', items: r.cards || r.items.map(function (t) { var c = card(t); c.meta = t.kind === 'show' ? (t.seasons ? plural(t.seasons, 'season', 'seasons') : '') : (t.year || ''); return c; }), left: pageRow(-1), right: pageRow(1) };
     });
@@ -600,7 +600,7 @@
         return;
       }
       if (step === 4) {
-        api('/api/setup/done', { method: 'POST' }).then(function () { location.href = 'index.html'; });
+        api('/api/setup/done', { method: 'POST' }).then(function () { location.href = '/'; });
         return;
       }
       go(step + 1);
@@ -622,14 +622,14 @@
       // Only the admin downloads; everyone else asks the admin.
       dlLabel: S.dlBusy[id] ? (isAdmin() ? 'Adding…' : 'Asking…') : isAdmin() ? 'Download' : 'Ask to download',
       doneLabel: S.dlDone[id] === 'asked' ? 'Asked the admin ›' : 'On its way ›',
-      doneHref: S.dlDone[id] === 'asked' ? 'wishlist.html#requests' : 'wishlist.html',
+      doneHref: S.dlDone[id] === 'asked' ? '/wishlist#requests' : '/wishlist',
       dl: function () {
         if (S.dlBusy[id]) return;
         S.dlBusy[id] = true; S.dlErr[id] = ''; redraw();
         var body = { magnet: h.magnet || null, link: h.magnet ? null : h.link, name: h.title, size: h.size || null };
         if (ctx) { body.kind = ctx.kind; body.title = ctx.title; body.year = ctx.year || null; body.poster = ctx.poster || null; body.wish_id = ctx.wish_id || null; }
         api('/api/downloads', { method: 'POST', body: body })
-          .then(function (v) { S.dlBusy[id] = false; S.dlDone[id] = v && v.requested ? 'asked' : true; redraw(); if (page === 'wishlist') { loadDls(); loadReqs(); } })
+          .then(function (v) { S.dlBusy[id] = false; S.dlDone[id] = v && v.requested ? 'asked' : true; redraw(); if (page === 'wishlist') { loadDls(); loadReqs(); loadWish(); } })
           .catch(function (e) { S.dlBusy[id] = false; S.dlErr[id] = e.message; redraw(); });
       },
       copyLabel: S.copied === key ? 'Copied' : 'Copy',
@@ -703,9 +703,11 @@
       .catch(function (e) { set({ exploreErr: e.message }); });
   }
   function loadWish() {
+    // The admin also finds releases for what the other profiles asked for.
+    if (isAdmin()) api('/api/wishlist/others').then(function (v) { set({ others: v }); }).catch(function () { });
     return api('/api/wishlist').then(function (v) { set({ wish: v }); }).catch(function () { });
   }
-  // "See all" (explore.html?list=trending): one whole list, the next page loads as you near the end.
+  // "See all" (/explore?list=trending): one whole list, the next page loads as you near the end.
   var LIST = page === 'explore' ? new URLSearchParams(location.search).get('list') || '' : '';
   var XL = { items: [], keys: {}, page: 0, more: true, busy: false, err: '', title: '', sub: '' };
   function loadList() {
@@ -750,11 +752,11 @@
     var future = t.date && new Date(t.date) > new Date();
     var meta = [row === 'soon' || future ? shortDay(t.date) : t.year, t.episode || '', t.kind === 'show' ? 'Show' : 'Film'].filter(Boolean).join(' · ');
     var opts = state ? [
-      state === 'get' ? { label: 'Save for later instead', note: 'Flux stops looking for it', go: function () { wishAct(t, 'saved'); } }
-        : { label: 'Get it', note: 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      state === 'get' ? { label: 'Save for later instead', note: isAdmin() ? 'Flux stops looking for it' : 'The admin stops looking for it', go: function () { wishAct(t, 'saved'); } }
+        : { label: 'Get it', note: isAdmin() ? 'Flux looks for a release' : 'The admin gets it for you', go: function () { wishAct(t, 'get'); } },
       { label: 'Remove from wishlist', note: '', go: function () { wishAct(t, 'remove'); } }
     ] : [
-      { label: 'Get it', note: future ? 'Flux looks for it once it\'s out' : 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
+      { label: 'Get it', note: !isAdmin() ? 'The admin gets it for you' : future ? 'Flux looks for it once it\'s out' : 'Flux looks for a release', go: function () { wishAct(t, 'get'); } },
       { label: 'Save for later', note: 'On your wishlist, nothing downloads', go: function () { wishAct(t, 'saved'); } }
     ];
     return {
@@ -773,10 +775,11 @@
     S.finds = S.finds || {};
     function row(w) {
       var f = S.finds[w.id];
+      var by = w.by ? w.by.name + ' wants this' : '';
       var rmKey = 'wish' + w.id;
       var o = {
         title: w.title, bg: art(w.poster, w.title),
-        meta: [w.year, w.kind === 'show' ? 'Show' : 'Film', w.library_id != null ? 'Already in your library' : ''].filter(Boolean).join(' · '),
+        meta: [by, w.year, w.kind === 'show' ? 'Show' : 'Film', w.library_id != null ? 'Already in your library' : ''].filter(Boolean).join(' · '),
         rmLabel: S.confirm === rmKey ? 'Remove? Click again' : 'Remove', rmCls: 'rm' + (S.confirm === rmKey ? ' on' : ''),
         remove: confirmClick(rmKey, function () { wishAct(w, 'remove'); }),
         get: function () { wishAct(w, 'get'); }, later: function () { wishAct(w, 'saved'); }
@@ -808,6 +811,10 @@
     d.dlSub = S.dlActErr ? S.dlActErr : active.length ? plural(active.length, 'download', 'downloads') + ' running' + (speed ? ' · ' + rate(speed) : '') : 'Downloads and where they were filed';
     reqVals(d);
     d.get = list.filter(function (w) { return w.state === 'get'; }).map(row);
+    d.others = isAdmin() ? (S.others || []).map(row) : [];
+    d.anyOthers = d.others.length > 0;
+    d.getSub = isAdmin() ? 'You pressed Get it. Find releases for these on your indexers.' : 'You pressed Get it. The admin finds a release and downloads it for you.';
+    d.noDlText = isAdmin() ? 'Nothing downloading. Press Find releases on anything you\'re looking for, then Download.' : 'Nothing downloading right now.';
     d.saved = list.filter(function (w) { return w.state === 'saved'; }).map(row);
     d.anyGet = d.get.length > 0; d.noGet = !!S.wish && !d.anyGet;
     d.anySaved = d.saved.length > 0; d.noSaved = !!S.wish && !d.anySaved;
@@ -860,7 +867,7 @@
     d.msg = S.exploreErr ? S.exploreErr : !v ? 'This takes a few seconds the first time.' : '';
     if (v && !v.sections.some(function (x) { return x.items.length; })) { d.msgTitle = 'Nothing to show yet'; d.msg = 'The lists came back empty. Flux asks again in a few hours.'; }
     d.rows = v ? v.sections.filter(function (x) { return x.items.length; }).map(function (sec) {
-      return { title: sec.title, sub: sec.sub, all: 'explore.html?list=' + encodeURIComponent(sec.id), left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
+      return { title: sec.title, sub: sec.sub, all: '/explore?list=' + encodeURIComponent(sec.id), left: pageRow(-1), right: pageRow(1), items: sec.items.map(function (t) { return exploreCard(t, sec.id); }) };
     }) : [];
     d.listMode = !!LIST; d.rowsMode = !LIST;
     if (LIST) {
@@ -1400,9 +1407,9 @@
 
   // ---------- top-bar search (every page) ----------
   var JUMP = [
-    ['Page', 'Home', 'index.html', 'Ctrl 1'], ['Page', 'Library', 'library.html', 'Ctrl 2'], ['Page', 'Explore', 'explore.html', 'Ctrl 3'],
-    ['Page', 'Wishlist', 'wishlist.html', 'Ctrl 4'], ['Page', 'Server', 'server.html', 'Ctrl 5'], ['Page', 'Settings', 'settings.html', ''],
-    ['Action', 'Switch profile', 'profiles.html', ''], ['Action', 'Run first-time setup', 'setup.html', '']
+    ['Page', 'Home', '/', 'Ctrl 1'], ['Page', 'Library', '/library', 'Ctrl 2'], ['Page', 'Explore', '/explore', 'Ctrl 3'],
+    ['Page', 'Wishlist', '/wishlist', 'Ctrl 4'], ['Page', 'Server', '/server', 'Ctrl 5'], ['Page', 'Settings', '/settings', ''],
+    ['Action', 'Switch profile', '/profiles', ''], ['Action', 'Run first-time setup', '/setup', '']
   ].map(function (x) { return { kind: x[0], name: x[1], href: x[2], note: x[3] }; });
   function searchList() {
     var q = (S.q || '').trim().toLowerCase();
@@ -1459,7 +1466,7 @@
         window.addEventListener('scroll', nearEnd, { passive: true });
         window.addEventListener('resize', nearEnd);
       } else if (page === 'explore') loadExplore();
-      if (page === 'wishlist') { loadWish(); loadDls(); loadReqs(); setInterval(function () { if (!document.hidden) loadReqs(); }, 20000); }
+      if (page === 'wishlist') { loadWish(); loadMe().then(function () { if (isAdmin()) loadWish(); }).catch(function () { }); loadDls(); loadReqs(); setInterval(function () { if (!document.hidden) loadReqs(); }, 20000); }
       if (page === 'server') { loadSys(); setInterval(function () { if (!document.hidden) loadSys(); }, 5000); }
       // Banner: a new title every 20 s, never while the pointer rests on it or the tab is hidden.
       if (page === 'index') {

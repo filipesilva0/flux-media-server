@@ -23,7 +23,10 @@ mod worker;
 use std::{env, net::SocketAddr, path::PathBuf};
 
 use axum::{
-    http::{header, HeaderValue},
+    extract::{Request, State as St},
+    http::{header, HeaderValue, StatusCode},
+    middleware::Next,
+    response::{IntoResponse, Response},
     routing::get,
     Json, Router,
 };
@@ -99,7 +102,28 @@ fn app(web_dir: PathBuf, state: api::State) -> Router {
             HeaderValue::from_static("no-cache"),
         ))
         .layer(axum::middleware::from_fn_with_state(state, auth::pages))
+        .layer(axum::middleware::from_fn_with_state(web_dir, clean_urls))
         .layer(TraceLayer::new_for_http())
+}
+
+/// Pages live at clean addresses: /library, /explore, and / for Home. An old
+/// /library.html link moves to /library; /library serves the file library.html.
+async fn clean_urls(St(web): St<PathBuf>, mut req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_string();
+    let query = req.uri().query().map(|q| format!("?{q}")).unwrap_or_default();
+    if let Some(name) = path.strip_prefix('/').and_then(|p| p.strip_suffix(".html")) {
+        if !name.contains('/') && web.join(format!("{name}.html")).is_file() {
+            let to = if name == "index" { format!("/{query}") } else { format!("/{name}{query}") };
+            return (StatusCode::MOVED_PERMANENTLY, [(header::LOCATION, to)]).into_response();
+        }
+    }
+    let name = path.trim_start_matches('/');
+    if !name.is_empty() && !name.contains(['/', '.']) && web.join(format!("{name}.html")).is_file() {
+        if let Ok(uri) = format!("/{name}.html{query}").parse() {
+            *req.uri_mut() = uri;
+        }
+    }
+    next.run(req).await
 }
 
 async fn health() -> Json<Value> {
@@ -160,15 +184,31 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn pages_have_clean_addresses() {
+        let get = |uri: &str| Request::get(uri).header("cookie", "flux_session=test-admin").body(Body::empty()).unwrap();
+        let res = app(web()).oneshot(get("/library.html?tab=films")).await.unwrap();
+        assert_eq!(res.status(), 301);
+        assert_eq!(res.headers()["location"], "/library?tab=films");
+        let res = app(web()).oneshot(get("/index.html")).await.unwrap();
+        assert_eq!(res.headers()["location"], "/");
+        let res = app(web()).oneshot(get("/library?tab=films")).await.unwrap();
+        assert_eq!(res.status(), 200);
+        let body = axum::body::to_bytes(res.into_body(), 1 << 22).await.unwrap();
+        assert!(String::from_utf8_lossy(&body).contains("Flux · Library"));
+        // Scripts keep their names.
+        assert_eq!(app(web()).oneshot(get("/flux-ui.js")).await.unwrap().status(), 200);
+    }
+
+    #[tokio::test]
     async fn pages_need_a_profile_first() {
         let get = |uri: &str| Request::get(uri).body(Body::empty()).unwrap();
-        let res = app(web()).oneshot(get("/library.html?x=1")).await.unwrap();
+        let res = app(web()).oneshot(get("/library?x=1")).await.unwrap();
         assert_eq!(res.status(), 302);
-        assert_eq!(res.headers()["location"], "/profiles.html?next=library.html%3Fx%3D1");
+        assert_eq!(res.headers()["location"], "/profiles?next=library%3Fx%3D1");
         let res = app(web()).oneshot(get("/")).await.unwrap();
-        assert_eq!(res.headers()["location"], "/profiles.html");
+        assert_eq!(res.headers()["location"], "/profiles");
         // The picker, the setup and the scripts load without a profile.
-        for open in ["/profiles.html", "/setup.html", "/flux-ui.js", "/favicon.ico"] {
+        for open in ["/profiles", "/setup", "/flux-ui.js", "/favicon.ico"] {
             assert_eq!(app(web()).oneshot(get(open)).await.unwrap().status(), 200, "{open}");
         }
     }

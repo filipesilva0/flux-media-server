@@ -11,12 +11,12 @@
 (function () {
   'use strict';
   // Who's watching is asked every time the web UI is opened: each new tab or
-  // window starts at the profile picker (profiles.html), which marks the tab.
-  var file = location.pathname.split('/').pop() || 'index.html';
-  if (!/^(profiles|setup)\.html$/.test(file)) {
+  // window starts at the profile picker (/profiles), which marks the tab.
+  var file = location.pathname.split('/').pop() || 'index';
+  if (!/^(profiles|setup)(\.html)?$/.test(file)) {
     try {
       if (!sessionStorage.getItem('flux-who')) {
-        location.replace('profiles.html?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
+        location.replace('/profiles?next=' + encodeURIComponent(location.pathname.replace(/^\//, '') + location.search + location.hash));
         return;
       }
     } catch (e) { }

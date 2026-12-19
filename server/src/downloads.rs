@@ -652,7 +652,7 @@ impl Downloads {
         filed(moved, None);
         if plan.kind == "film" {
             if let Some(w) = row.wish_id {
-                self.0.db.unwish(w);
+                self.0.db.wish_done(w);
             }
         }
         Ok(())

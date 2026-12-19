@@ -305,12 +305,15 @@ class Component extends DCLogic {
   // Where to go once a profile is picked: only pages of this web UI.
   next() {
     const n = new URLSearchParams(location.search).get('next') || '';
-    return /^[a-z]+\.html([?#][^\s]*)?$/.test(n) && !/^profiles\.html/.test(n) ? n : 'index.html';
+    // Pages have clean addresses (library, explore?list=x); old links end in .html.
+    const m = /^\/?([a-z]*)(?:\.html)?([?#][^\s]*)?$/.exec(n);
+    if (!m || m[1] === 'profiles') return '/';
+    return '/' + (m[1] === 'index' ? '' : m[1]) + (m[2] || '');
   }
   load() {
     return Promise.all([this.api('/api/profiles'), this.api('/api/me')]).then(([p, m]) => {
       // Nothing set up yet: the setup makes the admin profile.
-      if (!p.profiles.length && !p.setup_done) { location.replace('setup.html'); return; }
+      if (!p.profiles.length && !p.setup_done) { location.replace('/setup'); return; }
       this.setState({ list: p.profiles, me: m.me, loaded: true, loadErr: '' });
       if (!p.profiles.length) this.openForm(null);
     }).catch((e) => this.setState({ loadErr: e.message }));

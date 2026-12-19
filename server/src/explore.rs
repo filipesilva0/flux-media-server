@@ -19,10 +19,13 @@ const TMDB_IMG: &str = "https://image.tmdb.org/t/p/";
 
 static CACHE: Mutex<Option<(Instant, String, Value)>> = Mutex::new(None);
 
+/// Each profile has its own wishlist. profile_id is NULL only for titles wished
+/// for before any profile existed; the admin takes those over.
 pub const WISHLIST_SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS wishlist (
   id INTEGER PRIMARY KEY,
-  key TEXT NOT NULL UNIQUE,      -- tmdb:movie:603 | tmdb:tv:1396 | tvmaze:169
+  profile_id INTEGER REFERENCES profiles(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,             -- tmdb:movie:603 | tmdb:tv:1396 | tvmaze:169
   kind TEXT NOT NULL,            -- movie | show
   title TEXT NOT NULL,
   year INTEGER,
@@ -31,9 +34,44 @@ CREATE TABLE IF NOT EXISTS wishlist (
   overview TEXT,
   ids TEXT NOT NULL DEFAULT '{}',
   state TEXT NOT NULL,           -- get | saved
-  added_at INTEGER NOT NULL
+  added_at INTEGER NOT NULL,
+  UNIQUE (profile_id, key)
 );
 "#;
+
+/// Wishlists from before profiles had one each: rebuild the table with a
+/// profile column and give the titles to the admin.
+pub fn migrate_wishlist(c: &rusqlite::Connection) {
+    let has: bool = c
+        .query_row("SELECT COUNT(*) FROM pragma_table_info('wishlist') WHERE name = 'profile_id'", [], |r| r.get::<_, i64>(0))
+        .map(|n| n > 0)
+        .unwrap_or(true);
+    if has {
+        return;
+    }
+    let _ = c.execute_batch(&format!(
+        "BEGIN;
+         ALTER TABLE wishlist RENAME TO wishlist_old;
+         {WISHLIST_SCHEMA}
+         INSERT INTO wishlist (id, profile_id, key, kind, title, year, poster, backdrop, overview, ids, state, added_at)
+           SELECT id, (SELECT id FROM profiles WHERE admin = 1 ORDER BY id LIMIT 1), key, kind, title, year, poster, backdrop, overview, ids, state, added_at
+           FROM wishlist_old;
+         DROP TABLE wishlist_old;
+         COMMIT;"
+    ));
+}
+
+const WISH_COLS: &str = "w.id, w.key, w.kind, w.title, w.year, w.poster, w.backdrop, w.overview, w.ids, w.state, w.added_at";
+
+fn wish_row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
+    Ok(json!({
+        "id": r.get::<_, i64>(0)?, "key": r.get::<_, String>(1)?, "kind": r.get::<_, String>(2)?,
+        "title": r.get::<_, String>(3)?, "year": r.get::<_, Option<i64>>(4)?, "poster": r.get::<_, Option<String>>(5)?,
+        "backdrop": r.get::<_, Option<String>>(6)?, "overview": r.get::<_, Option<String>>(7)?,
+        "ids": serde_json::from_str::<Value>(&r.get::<_, String>(8)?).unwrap_or(Value::Null),
+        "state": r.get::<_, String>(9)?, "added_at": r.get::<_, i64>(10)?,
+    }))
+}
 
 fn year(s: &Value) -> Option<i64> {
     s.as_str().and_then(|d| d.get(..4)).and_then(|y| y.parse().ok())
@@ -231,33 +269,41 @@ impl Db {
         .collect()
     }
 
-    pub fn wishlist(&self) -> Vec<Value> {
+    /// One profile's wishlist, newest first.
+    pub fn wishlist(&self, profile: i64) -> Vec<Value> {
+        let c = self.conn();
+        let mut st = c.prepare(&format!("SELECT {WISH_COLS} FROM wishlist w WHERE w.profile_id = ?1 ORDER BY w.added_at DESC")).unwrap();
+        st.query_map([profile], wish_row).unwrap().flatten().collect()
+    }
+
+    /// What the other profiles pressed Get it on: the admin finds releases for them.
+    pub fn others_wanted(&self, admin: i64) -> Vec<Value> {
         let c = self.conn();
         let mut st = c
-            .prepare("SELECT id, key, kind, title, year, poster, backdrop, overview, ids, state, added_at FROM wishlist ORDER BY added_at DESC")
+            .prepare(&format!(
+                "SELECT {WISH_COLS}, p.id, p.name, p.color FROM wishlist w JOIN profiles p ON p.id = w.profile_id
+                 WHERE w.profile_id != ?1 AND w.state = 'get' ORDER BY w.added_at DESC"
+            ))
             .unwrap();
-        st.query_map([], |r| {
-            Ok(json!({
-                "id": r.get::<_, i64>(0)?, "key": r.get::<_, String>(1)?, "kind": r.get::<_, String>(2)?,
-                "title": r.get::<_, String>(3)?, "year": r.get::<_, Option<i64>>(4)?, "poster": r.get::<_, Option<String>>(5)?,
-                "backdrop": r.get::<_, Option<String>>(6)?, "overview": r.get::<_, Option<String>>(7)?,
-                "ids": serde_json::from_str::<Value>(&r.get::<_, String>(8)?).unwrap_or(Value::Null),
-                "state": r.get::<_, String>(9)?, "added_at": r.get::<_, i64>(10)?,
-            }))
+        st.query_map([admin], |r| {
+            let mut v = wish_row(r)?;
+            v["by"] = json!({ "id": r.get::<_, i64>(11)?, "name": r.get::<_, String>(12)?, "color": r.get::<_, i64>(13)? });
+            Ok(v)
         })
         .unwrap()
         .flatten()
         .collect()
     }
 
-    /// Add (or move) a title on the wishlist.
-    pub fn wish(&self, item: &Value, state: &str) -> rusqlite::Result<i64> {
+    /// Add (or move) a title on a profile's wishlist.
+    pub fn wish(&self, profile: i64, item: &Value, state: &str) -> rusqlite::Result<i64> {
         let c = self.conn();
         c.execute(
-            "INSERT INTO wishlist (key, kind, title, year, poster, backdrop, overview, ids, state, added_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
-             ON CONFLICT(key) DO UPDATE SET state = excluded.state",
+            "INSERT INTO wishlist (profile_id, key, kind, title, year, poster, backdrop, overview, ids, state, added_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+             ON CONFLICT(profile_id, key) DO UPDATE SET state = excluded.state",
             params![
+                profile,
                 item["key"].as_str(),
                 item["kind"].as_str(),
                 item["title"].as_str(),
@@ -270,15 +316,21 @@ impl Db {
                 db::now()
             ],
         )?;
-        c.query_row("SELECT id FROM wishlist WHERE key = ?1", [item["key"].as_str()], |r| r.get(0))
+        c.query_row("SELECT id FROM wishlist WHERE profile_id = ?1 AND key = ?2", params![profile, item["key"].as_str()], |r| r.get(0))
     }
 
-    pub fn unwish(&self, id: i64) -> bool {
-        self.conn().execute("DELETE FROM wishlist WHERE id = ?1", [id]).unwrap_or(0) > 0
+    /// Take a title off a profile's wishlist.
+    pub fn unwish(&self, profile: i64, id: i64) -> bool {
+        self.conn().execute("DELETE FROM wishlist WHERE id = ?1 AND profile_id = ?2", [id, profile]).unwrap_or(0) > 0
     }
 
-    pub fn set_wish_state(&self, id: i64, state: &str) -> bool {
-        self.conn().execute("UPDATE wishlist SET state = ?2 WHERE id = ?1", params![id, state]).unwrap_or(0) > 0
+    /// A download for this wish was filed into the library: whoever wished for it has it now.
+    pub fn wish_done(&self, id: i64) {
+        let _ = self.conn().execute("DELETE FROM wishlist WHERE id = ?1", [id]);
+    }
+
+    pub fn set_wish_state(&self, profile: i64, id: i64, state: &str) -> bool {
+        self.conn().execute("UPDATE wishlist SET state = ?3 WHERE id = ?1 AND profile_id = ?2", params![id, profile, state]).unwrap_or(0) > 0
     }
 }
 
@@ -343,14 +395,55 @@ mod tests {
             json!({"key": "tmdb:movie:603", "kind": "movie", "title": "The Matrix", "year": 1999, "ids": {"tmdb": 603}}),
             json!({"key": "tmdb:movie:604", "kind": "movie", "title": "The Matrix Reloaded", "year": 2003, "ids": {"tmdb": 604}}),
         ];
-        let id = db.wish(&items[1], "saved").unwrap();
-        assert_eq!(db.wish(&items[1], "get").unwrap(), id);
-        mark(&mut items, &db.library_index(), &db.wishlist());
+        let me = db.add_profile("Ana", 0, Some("secret1")).unwrap().id;
+        let id = db.wish(me, &items[1], "saved").unwrap();
+        assert_eq!(db.wish(me, &items[1], "get").unwrap(), id);
+        mark(&mut items, &db.library_index(), &db.wishlist(me));
         assert!(items[0]["library_id"].is_i64());
         assert!(items[1]["library_id"].is_null());
         assert_eq!(items[1]["wish"]["state"], "get");
-        assert!(db.unwish(id));
-        assert!(db.wishlist().is_empty());
+        assert!(db.unwish(me, id));
+        assert!(db.wishlist(me).is_empty());
+    }
+
+    #[test]
+    fn every_profile_has_its_own_wishlist() {
+        let db = Db::memory();
+        let admin = db.add_profile("Ana", 0, Some("secret1")).unwrap().id;
+        let kid = db.add_profile("Rui", 1, None).unwrap().id;
+        let t = json!({"key": "tmdb:movie:603", "kind": "movie", "title": "The Matrix", "year": 1999, "ids": {"tmdb": 603}});
+        let mine = db.wish(admin, &t, "saved").unwrap();
+        let theirs = db.wish(kid, &t, "get").unwrap();
+        assert_ne!(mine, theirs);
+        assert_eq!(db.wishlist(admin)[0]["state"], "saved");
+        assert_eq!(db.wishlist(kid)[0]["state"], "get");
+        // A profile can't change or remove someone else's wish.
+        assert!(!db.set_wish_state(kid, mine, "get"));
+        assert!(!db.unwish(kid, mine));
+        // The admin sees what the others are looking for, not their own.
+        let others = db.others_wanted(admin);
+        assert_eq!(others.len(), 1);
+        assert_eq!(others[0]["by"]["name"], "Rui");
+        db.wish_done(theirs);
+        assert!(db.wishlist(kid).is_empty());
+        assert_eq!(db.wishlist(admin).len(), 1);
+    }
+
+    #[test]
+    fn old_wishlists_go_to_the_admin() {
+        let c = rusqlite::Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE profiles (id INTEGER PRIMARY KEY, admin INTEGER NOT NULL DEFAULT 0);
+             INSERT INTO profiles VALUES (4, 0), (7, 1);
+             CREATE TABLE wishlist (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, title TEXT NOT NULL, year INTEGER,
+               poster TEXT, backdrop TEXT, overview TEXT, ids TEXT NOT NULL DEFAULT '{}', state TEXT NOT NULL, added_at INTEGER NOT NULL);
+             INSERT INTO wishlist (key, kind, title, state, added_at) VALUES ('tmdb:movie:603', 'movie', 'The Matrix', 'get', 1);",
+        )
+        .unwrap();
+        migrate_wishlist(&c);
+        migrate_wishlist(&c);
+        let owner: i64 = c.query_row("SELECT profile_id FROM wishlist", [], |r| r.get(0)).unwrap();
+        assert_eq!(owner, 7);
     }
 
     #[test]
