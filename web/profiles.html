@@ -449,7 +449,7 @@ class Component extends DCLogic {
     try { sessionStorage.setItem('flux-who', String(p.id)); } catch (e) { }
     if (this.state.thenManage) { this.setState({ me: p, editing: true, thenManage: false, sel: null, secret: '', msg: '' }); return; }
     if (this.state.thenAdd) { this.setState({ me: p, editing: true, thenAdd: false, sel: null, secret: '', msg: '' }); this.openForm(null); return; }
-    if (window.FluxFx) window.FluxFx.cut(this.next(), p.name); else location.href = this.next();
+    location.href = this.next();
   }
   login(p, secret) {
     if (this.state.busy) return;
