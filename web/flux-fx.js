@@ -3,8 +3,6 @@
  *
  *  - FluxFx.intro(done)      the Flux logo animation before Who's watching
  *  - FluxFx.wall(posters)    the endless, slowly flowing rows of posters behind it
- *  - FluxFx.cut(href, name)  a clapperboard snaps shut, then the next page opens
- *                            by lifting it away (the "cut" after signing in)
  *  - FluxFx.theme(v)         dark or light, kept for every page
  *  - FluxFx.shortcuts()      the keyboard shortcuts sheet
  *  - the account menu sits right below the avatar, wherever the avatar is
@@ -44,8 +42,6 @@
     '.fx-intro{position:fixed;inset:0;z-index:9998;background:#0E0F11;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .45s ease,transform .45s ease}',
     '.fx-intro.fx-out{opacity:0;transform:scale(1.04);pointer-events:none}',
     '.fx-lock{display:flex;align-items:center}',
-    '.fx-stage{position:relative;width:min(34vmin,260px);aspect-ratio:1;flex:none}',
-    '.fx-stage>*{position:absolute;box-sizing:border-box}',
     '.fx-ba{background:#F5A524;animation:fxBa 2.6s cubic-bezier(.5,0,.2,1) both}',
     '.fx-bb{background:#8A5A16;animation:fxBb 2.6s cubic-bezier(.5,0,.2,1) both}',
     '.fx-gl{border-radius:8.6%/26.8%;background:rgba(242,242,242,.14);border:1px solid rgba(242,242,242,.32);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 20px 50px rgba(0,0,0,.35);animation:fxGl 2.6s cubic-bezier(.5,0,.2,1) both}',
@@ -78,30 +74,13 @@
     '@keyframes fxFlow{from{transform:translateX(0)}to{transform:translateX(-50%)}}',
     '.fx-shade{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 62%,rgba(14,15,17,.86),rgba(14,15,17,.45) 70%),linear-gradient(180deg,rgba(14,15,17,.35),rgba(14,15,17,0) 30%,rgba(14,15,17,.92) 92%);transition:background .45s}',
     'html.fx-dim .fx-shade{background:rgba(14,15,17,.84)}',
-    // clapperboard
-    '.fx-clap{position:fixed;inset:0;z-index:9999;pointer-events:all;display:flex;flex-direction:column;transform:translateY(105%);font-family:Inter,system-ui,sans-serif}',
-    '.fx-clap.fx-in{transform:none;transition:transform .34s cubic-bezier(.2,.9,.25,1)}',
-    '.fx-clap.fx-shut{transform:none}',
-    '.fx-clap.fx-lift{transform:translateY(-105%);transition:transform .5s cubic-bezier(.6,0,.3,1)}',
-    '.fx-clap.fx-bang{animation:fxBang .22s ease}',
-    '@keyframes fxBang{0%{transform:none}30%{transform:translate(0,6px) rotate(.4deg)}60%{transform:translate(0,-3px) rotate(-.2deg)}100%{transform:none}}',
-    '.fx-sticks{position:relative;height:22vh;flex:none}',
-    '.fx-st{position:absolute;left:0;right:0;height:50%;background:repeating-linear-gradient(115deg,#F2F2F2 0 7vh,#0E0F11 7vh 14vh);border:3px solid #0E0F11;box-sizing:border-box}',
-    '.fx-st.fx-up{top:0;transform-origin:0 100%;transform:rotate(-14deg);background:repeating-linear-gradient(65deg,#F5A524 0 7vh,#0E0F11 7vh 14vh)}',
-    '.fx-clap.fx-shut .fx-st.fx-up,.fx-clap.fx-closed .fx-st.fx-up{transform:none;transition:transform .16s cubic-bezier(.7,0,1,1)}',
-    '.fx-clap.fx-lift .fx-st.fx-up{transform:rotate(-8deg);transition:transform .2s ease-out}',
-    '.fx-st.fx-dn{bottom:0}',
-    '.fx-board{flex:1;background:#16181B;border:3px solid #0E0F11;border-top:0;display:grid;grid-template-rows:auto 1fr auto;padding:4vh 6vw;gap:3vh;color:#E8E6E1}',
-    '.fx-board .fx-b1{display:flex;align-items:center;gap:2vw;font-weight:800;font-size:min(11vh,9vw);letter-spacing:-.03em;line-height:1}',
-    '.fx-board .fx-b1 svg{height:.9em;width:.9em}',
-    '.fx-board .fx-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:2px solid #3a3d44;border-bottom:2px solid #3a3d44}',
-    '.fx-board .fx-grid div{padding:2.4vh 1.6vw;border-left:2px solid #3a3d44;font-size:min(5.5vh,4vw);font-weight:600}',
-    '.fx-board .fx-grid div:first-child{border-left:0}',
-    '.fx-board small{display:block;font-size:min(1.9vh,12px);font-weight:600;letter-spacing:.16em;color:#9A9DA3;text-transform:uppercase;margin-bottom:1.2vh}',
-    '.fx-board .fx-b3{display:flex;justify-content:space-between;font-size:min(2.2vh,16px);color:#9A9DA3;letter-spacing:.06em}',
     // account menu: right below the avatar, opening out of it
-    '.ddm.fxdd{position:fixed;width:280px;padding:6px;border-radius:16px;transform-origin:top right;animation:fxDd .18s cubic-bezier(.2,.8,.2,1) both}',
-    '@keyframes fxDd{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}',
+    '.ddm.fxdd{position:fixed;width:280px;padding:6px;border-radius:16px;transform-origin:calc(100% - 18px) -18px;animation:fxDd .32s cubic-bezier(.16,1,.3,1) both}',
+    '@keyframes fxDd{0%{opacity:0;transform:translateY(-10px) scale(.6);clip-path:inset(0 0 100% 40% round 16px)}60%{opacity:1}100%{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 16px)}}',
+    '.ddm.fxdd>*{animation:fxDdi .3s cubic-bezier(.2,.8,.2,1) both}',
+    '.ddm.fxdd>*:nth-child(2){animation-delay:.04s}.ddm.fxdd>*:nth-child(3){animation-delay:.07s}.ddm.fxdd>*:nth-child(4){animation-delay:.1s}.ddm.fxdd>*:nth-child(5){animation-delay:.13s}.ddm.fxdd>*:nth-child(6){animation-delay:.16s}.ddm.fxdd>*:nth-child(7){animation-delay:.19s}.ddm.fxdd>*:nth-child(8){animation-delay:.22s}.ddm.fxdd>*:nth-child(9){animation-delay:.25s}',
+    '@keyframes fxDdi{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}',
+    '.top .av{transition:box-shadow .2s,transform .2s}.top .av:hover{transform:scale(1.06);box-shadow:0 0 0 2px #F5A524}',
     '.ddm.fxdd .mi{gap:14px;min-height:44px;border-radius:10px;padding:0 12px;transition:background .1s}',
     '.ddm.fxdd .mi:hover,.ddm.fxdd .mi:focus-visible,.ddm.fxdd .msub.open>.mi{background:var(--lb24272C,#24272C);outline:none}',
     '.ddm.fxdd .mi>svg.mic{width:20px;height:20px;flex:none;fill:none;stroke:var(--lfC9CBD0,#C9CBD0);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}',
@@ -137,7 +116,7 @@
     '.fx-cm .fx-sep{height:1px;background:#24272C;margin:4px 6px}',
     '.fx-cm .fx-wait{padding:10px;font-size:13px;color:#9A9DA3}',
     '.fx-toast{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:9200;background:#24272C;color:#F2F2F2;font:600 14px Inter,system-ui,sans-serif;padding:12px 18px;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5);animation:fxPop .2s ease both}',
-    '@media (prefers-reduced-motion: reduce){.fx-row{animation:none}.ddm.fxdd,.fx-cm,.fx-sheet,.fx-veil{animation:none}}'
+    '@media (prefers-reduced-motion: reduce){.fx-row{animation:none}.ddm.fxdd,.ddm.fxdd>*,.fx-cm,.fx-sheet,.fx-veil{animation:none}}'
   ].join('\n');
   var style = el('style');
   style.textContent = CSS;
@@ -201,48 +180,6 @@
     box.appendChild(w);
     box.appendChild(el('div', 'fx-shade'));
   }
-
-  // ---------- clapperboard ----------
-  function clapper(name) {
-    var c = el('div', 'fx-clap');
-    var d = new Date();
-    var date = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-    c.innerHTML = '<div class="fx-sticks"><i class="fx-st fx-up"></i><i class="fx-st fx-dn"></i></div>' +
-      '<div class="fx-board"><div class="fx-b1">' + MARK + 'Flux</div>' +
-      '<div class="fx-grid"><div><small>Profile</small>' + esc(name || 'Guest') + '</div><div><small>Scene</small>1</div><div><small>Take</small>1</div></div>' +
-      '<div class="fx-b3"><span>Your films and shows, at home</span><span>' + esc(date) + '</span></div></div>';
-    return c;
-  }
-  function cut(href, name) {
-    if (calm) { location.href = href; return; }
-    try { sessionStorage.setItem('flux-cut', JSON.stringify({ name: name || '', at: Date.now() })); } catch (e) { }
-    var c = clapper(name);
-    D.body.appendChild(c);
-    c.getBoundingClientRect();
-    c.classList.add('fx-in');
-    setTimeout(function () { c.classList.add('fx-shut'); }, 380);
-    setTimeout(function () { c.classList.add('fx-bang'); }, 560);
-    setTimeout(function () { location.href = href; }, 760);
-  }
-  // The page after a cut opens by lifting the board away.
-  (function () {
-    var v = null;
-    try { v = JSON.parse(sessionStorage.getItem('flux-cut') || 'null'); sessionStorage.removeItem('flux-cut'); } catch (e) { }
-    if (!v || calm || Date.now() - v.at > 15000) return;
-    var c = clapper(v.name);
-    c.classList.add('fx-closed');
-    c.style.transform = 'none';
-    H.appendChild(c);
-    function lift() {
-      setTimeout(function () {
-        c.style.transform = '';
-        c.classList.add('fx-lift');
-        setTimeout(function () { c.remove(); }, 620);
-      }, 380);
-    }
-    // Give the page a moment to draw behind the board, then lift it.
-    onBody(lift);
-  })();
 
   // ---------- sheets ----------
   function sheet(html) {
@@ -433,5 +370,5 @@
   window.addEventListener('scroll', closeMenu, { passive: true });
   window.addEventListener('blur', closeMenu);
 
-  window.FluxFx = { intro: intro, wall: wall, cut: cut, theme: theme, getTheme: getTheme, shortcuts: shortcuts, toast: toast, placeMenu: placeMenu };
+  window.FluxFx = { intro: intro, wall: wall, theme: theme, getTheme: getTheme, shortcuts: shortcuts, toast: toast, placeMenu: placeMenu };
 })();
