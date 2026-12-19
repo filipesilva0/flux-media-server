@@ -208,7 +208,7 @@ mod tests {
         let res = app(web()).oneshot(get("/")).await.unwrap();
         assert_eq!(res.headers()["location"], "/profiles");
         // The picker, the setup and the scripts load without a profile.
-        for open in ["/profiles", "/setup", "/flux-ui.js", "/favicon.ico"] {
+        for open in ["/profiles", "/setup", "/flux-ui.js", "/flux-fx.js", "/favicon.ico"] {
             assert_eq!(app(web()).oneshot(get(open)).await.unwrap().status(), 200, "{open}");
         }
     }

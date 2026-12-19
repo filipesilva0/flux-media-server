@@ -546,6 +546,15 @@ impl Db {
         )
     }
 
+    /// Up to `max` poster pictures of matched titles, in random order.
+    pub fn posters(&self, max: i64) -> Vec<String> {
+        let c = self.conn();
+        let mut st = c
+            .prepare("SELECT poster FROM titles WHERE poster IS NOT NULL AND poster != '' ORDER BY RANDOM() LIMIT ?1")
+            .unwrap();
+        st.query_map([max], |r| r.get::<_, String>(0)).unwrap().filter_map(Result::ok).collect()
+    }
+
     pub fn titles(&self) -> Vec<Value> {
         let c = self.conn();
         let mut st = c

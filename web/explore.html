@@ -5,6 +5,7 @@
 <title>Flux · Explore</title>
 <link rel="icon" href="/favicon.ico">
 <script src="/flux-ui.js"></script>
+<script src="/flux-fx.js"></script>
 <script src="/flux-data.js"></script>
 </head>
 <body>
@@ -695,8 +696,16 @@ html.flight .hreal .himg.pz{background:radial-gradient(120% 90% at 75% 30%,#EAE8
 <ul class="ul"><li>Library scans are about twice as fast</li><li>Fixes subtitles drifting out of sync after seeking</li><li>Wishlist shows why a title is still waiting</li></ul>
 <div class="upb"><i style="width:{{mo.up}}"></i></div><div class="os">{{mo.upl}}</div><button class="ob pri" style="text-align:center" onClick="{{h.install}}">{{mo.ubtn}}</button></div></sc-if>
 <sc-if value="{{mo.ddb}}" hint-placeholder-val="{{ false }}"><div class="ovb" style="background:transparent"><button class="hx" onClick="{{h.close}}" aria-label="Close menu"></button></div></sc-if>
-<sc-if value="{{mo.dd}}" hint-placeholder-val="{{ false }}"><div class="ddm"><div class="ddh"><div class="dda" style="{{d.me.style}}">{{d.me.initial}}</div><div>{{d.me.name}}<small>{{d.me.role}}</small></div></div>
-<sc-if value="{{d.me.reqs}}"><a class="mi" href="/wishlist#requests">Download requests<small>{{d.me.reqs}} waiting</small></a></sc-if><a class="mi" href="/profiles">Switch profile<small>{{d.me.count}}</small></a><sc-if value="{{d.me.admin}}"><button class="mi" onClick="{{h.ddSettings}}">Settings</button><a class="mi" href="/server">Server</a></sc-if><button class="mi" onClick="{{d.me.signOut}}">Sign out</button></div></sc-if>
+<sc-if value="{{mo.dd}}" hint-placeholder-val="{{ false }}"><div class="ddm fxdd" role="menu"><div class="ddh"><div class="dda" style="{{d.me.style}}">{{d.me.initial}}</div><div>{{d.me.name}}<small>{{d.me.role}}</small></div></div>
+<sc-if value="{{d.me.reqs}}"><a class="mi" href="/wishlist#requests"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Download requests<small>{{d.me.reqs}} waiting</small></a></sc-if>
+<a class="mi" href="/profiles" role="menuitem"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"></path></svg>Switch profile<small>{{d.me.count}}</small></a>
+<sc-if value="{{d.me.admin}}"><button class="mi" role="menuitem" onClick="{{h.ddSettings}}"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l7.9 4.6v9.2L12 21.2l-7.9-4.6V7.4z"></path><circle cx="12" cy="12" r="3"></circle></svg>Settings</button></sc-if>
+<div class="msub {{d.me.themeCls}}"><button class="mi" role="menuitem" aria-haspopup="true" onClick="{{d.me.themeToggle}}"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="9" height="18" rx="3"></rect><path d="M13 7l4.5-2a2 2 0 0 1 2.6 1.1l.8 2a2 2 0 0 1-1.1 2.6L13 13.5"></path><circle cx="8.5" cy="16.5" r="1"></circle></svg>Theme<small>{{d.me.themeName}}</small><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<div class="fly" role="menu"><sc-for list="{{d.me.themes}}" as="t"><button class="mi" role="menuitemradio" aria-checked="{{t.aria}}" onClick="{{t.go}}">{{t.name}}<sc-if value="{{t.on}}"><svg class="fx-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if></button></sc-for></div></div>
+<div class="dds"></div>
+<button class="mi" role="menuitem" onClick="{{d.me.keys}}"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9V6.5A2.5 2.5 0 1 0 6.5 9H9zm0 0h6m-6 0v6m6-6V6.5A2.5 2.5 0 1 1 17.5 9H15zm0 0v6m0 0h-6m6 0v2.5a2.5 2.5 0 1 0 2.5-2.5H15zm-6 0v2.5A2.5 2.5 0 1 1 6.5 15H9z"></path></svg>Keyboard shortcuts<span class="kb">?</span></button>
+<a class="mi" role="menuitem" href="https://github.com/filipesilva0/flux-media-server#readme" target="_blank" rel="noopener"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.01"></path></svg>Help center</a>
+<button class="mi" role="menuitem" onClick="{{d.me.signOut}}"><svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10"></path></svg>Log out</button></div></sc-if>
 <sc-if value="{{mo.toast}}" hint-placeholder-val="{{ false }}"><div class="tst">{{mo.toast}}</div></sc-if>
 </div>
 </x-dc>
